@@ -43,3 +43,16 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: Claude Code 2.1.334; hook SessionStart menyuntik 80 baris terakhir worklog; `claude -p` dari folder project OK.
 - Next step: mulai task HR; setiap agent wajib append entri setelah kerja.
 - Blocker: tidak ada.
+
+### 2026-12-03 - OpenCode - HR-100 checklist dibuat + dokumen acuan diperbarui
+- Task: Buat checklist eksekusi HR-100 (Fase 0-5), pindahkan ke HR/, tautkan dari CLAUDE.md/AGENTS.md/HR_PRD.md.
+- File berubah: `HR/HR_PROTOTYPE_100_CHECKLIST.md` (baru), `CLAUDE.md`, `AGENTS.md`, `HR_PRD.md`, `HR/HR_REPAIR_CHECKLIST.md`, `HR/HR_WORKLOG.md`.
+- Validasi: checklist 744 baris, 259 task; blocker nyata 5 (B-01..B-05); HR_PRD non-goal cuti diperbarui; SET-03 diperluas.
+- Next step: Fase 0.8 baseline route/screenshot, lalu Fase 1.1 demo clock & periode payroll.
+- Blocker: B-01 sidebar shared, B-02 auth produksi, B-03 PDF overlay, B-04 tax/BPJS, B-05 storage template backend.
+### 2026-12-03 - OpenCode - DOC-004, DOC-006, SEC-004 (prototype)
+- Task: Bereskan item yang bisa diselesaikan sekarang dari 6 blocker: DOC-004 (hapus duplikasi resume PM), DOC-006 (scope Finance = versi lengkap), SEC-004 (label simulasi di prototype).
+- File berubah: `resume_module_MP.md` (dihapus), `PRD_Finance.md`, `HR/HR_REPAIR_CHECKLIST.md`, `HR/hr.html`, `HR/hr.css`, `HR/hr.js`, `HR/HR_PROTOTYPE_100_CHECKLIST.md`.
+- Validasi: `node --check HR/hr.js` lulus; hash kedua resume identik sebelum hapus; label simulasi dicek via grep.
+- Next step: SEC-001/002/003 tetap backend; lanjut HR-100 0.8 baseline + 1.1 demo clock.
+- Blocker: SEC-001 authorization, SEC-002 upload validation, SEC-003 data sensitif.

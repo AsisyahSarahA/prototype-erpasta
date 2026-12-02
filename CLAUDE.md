@@ -3,7 +3,7 @@
 ## Project
 Prototype ERP multi-modul (CRM, Finance, HR, Marketing, MP, Project). Frontend statis di root; modul di subfolder (`HR/`, `finance/`, `crm/`, `MP/`, ...). Modul yang sedang dikerjakan user: **HR** (`HR/`).
 
-Sumber kebenaran: `MASTER_PRD.md`, `MASTER_PROMPT_ERP.md`, `HR_PRD.md`, `HR/HR_REPAIR_CHECKLIST.md`, `PM.md`, `PRD_Finance.md`.
+Sumber kebenaran: `MASTER_PRD.md`, `MASTER_PROMPT_ERP.md`, `HR_PRD.md`, `HR/HR_REPAIR_CHECKLIST.md`, `HR/HR_PROTOTYPE_100_CHECKLIST.md`, `PM.md`, `PRD_Finance.md`.
 
 ## Collaboration: OpenCode â†” Claude Code
 Dua agent (OpenCode dan Claude Code) mengerjakan repo yang sama. Agar pekerjaan sinkron:
@@ -18,6 +18,7 @@ Dua agent (OpenCode dan Claude Code) mengerjakan repo yang sama. Agar pekerjaan 
 ## HR key files
 - `HR/hr.html`, `HR/hr.css`, `HR/hr.js` â€” prototype HR.
 - `HR/HR_REPAIR_CHECKLIST.md` â€” status & log.
+- `HR/HR_PROTOTYPE_100_CHECKLIST.md` â€” checklist eksekusi HR-100 (baca sebelum mulai kerja).
 - `HR/HR_WORKLOG.md` â€” log berbagi (baca/update tiap sesi).
 - `HR_PRD.md` (root) â€” detail HR + blueprint backend.
 - `HR/prototype-erpasta.code-workspace`.

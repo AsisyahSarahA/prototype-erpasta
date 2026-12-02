@@ -1,0 +1,747 @@
+# HR-100 — Checklist Prototype HR 100%
+
+> **Nama pendek:** HR-100  
+> **Nama file:** `HR_PROTOTYPE_100_CHECKLIST.md`  
+> **Lokasi final di project:** `HR/HR_PROTOTYPE_100_CHECKLIST.md`  
+> **Dibuat:** 2026-12-03  
+> **Agent pembuat:** OpenCode  
+> **Branch kerja:** `dev-azi`  
+> **Status keseluruhan:** `[~]` Fase 0 — dokumen & checklist siap, mulai Fase 1
+
+---
+
+## 0. Cara pakai file ini
+
+### Untuk user
+- Sebut cukup **“HR-100”** atau **“lanjut HR-100”**.
+- File ini adalah checklist kerja aktif untuk menyelesaikan prototype HR sampai 100% sebelum backend.
+- Setiap fase punya gate. Jangan lanjut ke fase berikutnya kalau gate fase sebelumnya belum lulus.
+- Kalau ingin melihat progres, buka bagian **Progress Ringkas** dan **Log Pekerjaan** di bawah.
+
+### Untuk agent (OpenCode / Claude Code)
+1. **Wajib baca file ini sebelum mulai kerja.**
+2. Baca juga:
+   - `HR/HR_WORKLOG.md` — log kronologis lintas agent.
+   - `HR/HR_REPAIR_CHECKLIST.md` — riwayat audit/perbaikan dan item backend yang masih blocked.
+   - `HR_PRD.md` — spesifikasi produk/backend.
+3. Sebelum mulai satu task:
+   - ubah status task dari `[ ]` menjadi `[~]`;
+   - tulis nama agent dan tanggal di log.
+4. Setelah task selesai:
+   - ubah `[~]` menjadi `[x]`;
+   - tambahkan baris di **Log Pekerjaan**;
+   - tulis file yang berubah, validasi yang dijalankan, dan catatan/blocker.
+5. Jangan mencentang `[x]` tanpa bukti validasi.
+6. Jangan menghapus baris lama. Append log di bawah.
+7. Kalau ada keputusan yang belum jelas, tandai `[!]` dan tulis pertanyaannya. Jangan menebak.
+8. Satu task = satu perubahan yang bisa diverifikasi. Hindari mencampur banyak task dalam satu commit.
+
+### Status yang dipakai
+- `[ ]` belum dikerjakan
+- `[~]` sedang dikerjakan
+- `[x]` selesai dan tervalidasi
+- `[!]` blocked / butuh keputusan
+
+### Aturan umum
+- **Jangan menyentuh backend/build** pada fase 0–5 ini. Fokus prototype.
+- **Jangan commit** `HR/prototype-erpasta.code-workspace` (file personal).
+- Setiap fase diakhiri dengan:
+  - smoke test route terkait;
+  - cek role terkait;
+  - cek desktop + mobile;
+  - update log;
+  - commit dengan pesan `feat(hr): ...` atau `fix(hr): ...`.
+- Kalau perubahan menyentuh file shared (`sidebar.js`, `sidebar.css`, `HR_PRD.md`, `MASTER_PRD.md`), catat di log karena berpotensi memengaruhi modul lain.
+
+---
+
+## 1. Tujuan dan batas scope
+
+### Tujuan
+Membuat prototype HR:
+- konsisten secara data dan identitas;
+- navigasi dan RBAC-nya jelas;
+- lengkap untuk alur HR inti;
+- nyaman di desktop dan mobile;
+- punya desain yang satu bahasa dengan modul lain;
+- siap dijadikan acuan backend.
+
+### Di luar scope fase ini
+- Implementasi backend/API nyata.
+- Payroll tax engine penuh (PPh 21/BPJS dihitung otomatis).
+- Mobile app native.
+- Performance review karyawan penuh.
+- E-signature/TTE produksi.
+- Dark mode CRM-style (boleh dievaluasi nanti, bukan target sekarang).
+
+### Dokumen acuan
+| Dokumen | Fungsi |
+|---|---|
+| `HR_PROTOTYPE_100_CHECKLIST.md` | Checklist eksekusi aktif (file ini) |
+| `HR/HR_WORKLOG.md` | Log kronologis antar-agent |
+| `HR/HR_REPAIR_CHECKLIST.md` | Riwayat audit/perbaikan + blocker backend |
+| `HR_PRD.md` | Spesifikasi produk & blueprint backend |
+| `MASTER_PRD.md` | Arsitektur lintas modul |
+| `CLAUDE.md` / `AGENTS.md` | Aturan kolaborasi agent |
+
+---
+
+## 2. Keputusan yang sudah dikunci (Fase 0)
+
+| ID | Keputusan | Nilai final |
+|---|---|---|
+| D-01 | Demo date | **3 Desember 2026** sebagai `DEMO_TODAY` tetap. Payroll: **November 2026 = Paid**, **Desember 2026 = Draft**. Semua tanggal, pengumuman, dan notifikasi mengikuti konstanta ini. Bisa diubah di satu tempat. |
+| D-02 | Identitas demo | **Rina Anggraini — HR Admin** sebagai user default HR. Topbar, profil, actor audit, presensi, dan daily log memakai identitas yang sama. “Asisyah” dan “Aldyana” tidak boleh muncul bersamaan di layar HR. |
+| D-03 | Cuti & Izin | **Masuk v1 minimal**: saldo, pengajuan, approval, kalender tim, dan feed ke PM. |
+| D-04 | Navigasi | **Sidebar global + subnav ringkas role-aware** (maksimal 7 item + “Lainnya”). Tidak ada dua navigasi yang menampilkan daftar berbeda. |
+| D-05 | Auth/demo | **Demo banner + guard sederhana**. Bukan auth produksi; hanya agar konsisten dengan Finance dan tidak terlihat seperti aplikasi terbuka. |
+| D-06 | Template sertifikat & surat | **Masuk scope.** HR bisa upload/ganti desain sertifikat dan surat tanpa ubah kode. Prototype memakai penyimpanan lokal; backend nanti memakai tabel template. |
+| D-07 | Arah visual | **Plus Jakarta Sans** untuk heading/UI, **Inter** untuk body (atau semuanya Plus Jakarta). Primary tetap **#305BA3** agar nyambung dengan sidebar. Radius: card 12px, button/input 8px, modal 16px. Jangan meniru CRM dark. |
+| D-08 | Scope guard | Tidak ada backend, tax engine penuh, mobile native, atau performance review pada fase ini. |
+| D-09 | Branch & commit | Kerja di `dev-azi`. Commit per fase. Jangan commit file workspace personal. |
+| D-10 | Definition of Done | Route bisa dibuka, tidak ada console error, role diuji, responsive 390/768/1440, data konsisten, log diperbarui. |
+
+---
+
+## 3. Progress ringkas
+
+| Fase | Fokus | Status | Gate |
+|---|---|---|---|
+| 0 | Keputusan & baseline | `[~]` | Semua keputusan dikunci, dokumen diperbarui |
+| 1 | Trust & data integrity | `[ ]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
+| 2 | IA, RBAC, responsive | `[ ]` | Navigasi role-aware, mobile & a11y dasar lulus |
+| 3 | Kelengkapan fitur | `[ ]` | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
+| 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
+| 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
+
+---
+
+## 4. FASE 0 — Keputusan & baseline
+
+**Tujuan:** mengunci arah kerja supaya tidak ada rework besar di fase berikutnya.
+
+- [x] **0.1 — Buat checklist HR-100**
+  - File: `HR_PROTOTYPE_100_CHECKLIST.md`
+  - Kriteria: checklist fase 0–5, status, log, dan cara pakai tersedia.
+  - Validasi: file bisa dibaca OpenCode/Claude Code.
+  - Catatan: dibuat 2026-12-03 oleh OpenCode.
+
+- [x] **0.2 — Kunci keputusan produk**
+  - Kriteria: D-01 s.d. D-10 di atas disetujui user.
+  - Status: disetujui 2026-12-03.
+
+- [x] **0.3 — Kunci demo date & periode payroll**
+  - Nilai: `DEMO_TODAY = 2026-12-03`; November 2026 Paid; Desember 2026 Draft.
+  - Kriteria: tidak ada lagi teks “Payroll Oktober ditutup” atau “September telah dibayar” yang bertentangan dengan tanggal demo.
+
+- [x] **0.4 — Kunci identitas demo**
+  - Nilai: Rina Anggraini — HR Admin.
+  - Kriteria: topbar, profil, audit actor, presensi, daily log, dan sidebar footer memakai identitas yang sama.
+
+- [x] **0.5 — Kunci scope cuti & template upload**
+  - Nilai: Cuti & Izin minimal v1; upload desain sertifikat & surat masuk v1.
+  - Kriteria: task 3.1 dan 3.8 masuk checklist.
+
+- [x] **0.6 — Kunci arah desain & navigasi**
+  - Nilai: Plus Jakarta + Inter, primary #305BA3, radius 12/8/16; sidebar + subnav ringkas.
+  - Kriteria: tidak ada lagi diskusi “mau ikut CRM atau MP” saat eksekusi.
+
+- [x] **0.7 — Update dokumen project**
+  - File: `HR_PRD.md`, `HR/HR_REPAIR_CHECKLIST.md`, `HR/HR_WORKLOG.md`, `CLAUDE.md`, `AGENTS.md`
+  - Isi:
+    - tambahkan Cuti & Izin ke scope v1 (sebelumnya non-goal);
+    - tambahkan template upload sertifikat/surat;
+    - tautkan HR-100 sebagai checklist aktif;
+    - catat keputusan D-01 s.d. D-10.
+  - Kriteria: agent lain bisa menemukan HR-100 dari worklog/AGENTS/CLAUDE.
+  - Status: selesai 2026-12-03 — HR-100 ditautkan dari `CLAUDE.md`, `AGENTS.md`, `HR_PRD.md`, dan `HR_REPAIR_CHECKLIST.md`.
+
+- [ ] **0.8 — Baseline route & screenshot**
+  - Simpan daftar 20 route HR dan screenshot baseline desktop/mobile di folder kerja (bukan commit besar-besaran).
+  - Kriteria: sebelum/sesudah perubahan bisa dibandingkan.
+
+**Gate Fase 0:** 0.7 dan 0.8 selesai; semua keputusan tidak berubah lagi tanpa catatan.
+
+---
+## 5. FASE 1 — Trust & data integrity
+
+**Tujuan:** menghilangkan kontradiksi yang paling terlihat saat demo. Fase ini **wajib selesai sebelum fitur baru**.
+
+### 1.1 — Demo clock & periode payroll
+- [ ] Buat konstanta `DEMO_TODAY` (default `2026-12-03`) dan helper `demoNow()`.
+- [ ] Ganti pemakaian `new Date()` untuk tanggal bisnis agar memakai `DEMO_TODAY`.
+- [ ] Generate periode payroll:
+  - November 2026 — `Paid`
+  - Desember 2026 — `Draft`
+- [ ] Dashboard: pengumuman payroll mengikuti periode berjalan.
+- [ ] Notifikasi: “Payroll November telah dibayar”, bukan September.
+- [ ] Tambahkan banner kecil “Mode demo — 3 Desember 2026” di topbar atau page header.
+- **File:** `HR/hr.js`, `HR/hr.html`, `HR/hr.css`
+- **Kriteria selesai:** tidak ada tanggal/periode yang bertentangan di Beranda, Payroll, Notifikasi, dan Pengumuman.
+- **Validasi:** buka `#beranda`, `#payroll`, klik notifikasi; cek teks tanggal.
+
+### 1.2 — Satu `currentUser`
+- [ ] Buat objek `currentUser` berisi: `employee_id`, `user_id`, `nama`, `role`, `jabatan`, `avatar`, `email`.
+- [ ] Default HR = Rina Anggraini.
+- [ ] Topbar, profil, audit actor, dan role switch memakai `currentUser`.
+- [ ] Hapus hardcode “Asisyah Sarah A.” dari `hr.html`.
+- [ ] Samakan sidebar footer dengan user aktif; kalau `sidebar.js` shared belum bisa, sembunyikan/override footer di halaman HR dan catat sebagai task shared.
+- **File:** `HR/hr.html`, `HR/hr.js`, `sidebar.js` (jika perlu)
+- **Kriteria selesai:** tidak ada dua nama berbeda di layar HR.
+- **Validasi:** ganti role HR → Manager → Employee; cek topbar, profil, audit.
+
+### 1.3 — Presensi & Daily Log per user
+- [ ] Ganti `S.attendance` menjadi map per `user_id` atau simpan di `ATTENDANCE[userId]`.
+- [ ] Hapus hardcode `me = 'Dewi Lestari'`, `USR-003`, `EMP-003`.
+- [ ] Presensi memakai `currentUser.employee_id` dan `currentUser.user_id`.
+- [ ] Daily Log memakai user aktif; log masuk ke `LOGS` dengan nama yang benar.
+- [ ] Setelah presensi, ringkasan tim dan KPI berubah sesuai user aktif.
+- [ ] Reset presensi hanya lewat “Reset demo”, bukan reload.
+- **File:** `HR/hr.js`
+- **Kriteria selesai:** HR presensi → tercatat Rina; Employee presensi → tercatat Dewi; role lain tidak ikut “sudah hadir”.
+- **Validasi:** login HR, presensi, ganti role employee, cek status; ulangi sebaliknya.
+
+### 1.4 — Satukan identitas `EMP` / `APP` / `PKL`
+- [ ] Tambahkan `person_id` atau `employee_id` yang konsisten.
+- [ ] Pastikan `ME_PKL_ID` menunjuk peserta yang benar dan statusnya sesuai role PKL.
+- [ ] Ganti seed `EMP` id 9 “Nadin”/email `kevin@...` agar konsisten.
+- [ ] Hubungkan pelamar yang di-hire ke `EMP` dan `PKL` bila relevan.
+- **File:** `HR/hr.js`
+- **Kriteria selesai:** role PKL melihat data dirinya sendiri; tidak ada Fikri/Nadin/Kevin bercampur.
+- **Validasi:** ganti role PKL; buka evaluasi saya, profil, presensi.
+
+### 1.5 — Hire conversion memakai `employeeIdentity()`
+- [ ] `aHire` memanggil `employeeIdentity()`.
+- [ ] Isi `skills`, `availability`, `capacity_weekly_hours`, `employee_id`, `user_id`.
+- [ ] Set `gaji`/`rate` default dan arahkan HR untuk melengkapi.
+- **File:** `HR/hr.js`
+- **Kriteria selesai:** karyawan hasil hire muncul di feed PM dan payroll tanpa error.
+- **Validasi:** hire satu pelamar; cek drawer karyawan, payroll, dan feed PM.
+
+### 1.6 — Perbaiki KPI & notifikasi
+- [ ] `badges()` menambahkan `workload: NIGHT.filter(n => n.status === 'Pending').length`.
+- [ ] KPI “Menunggu approval” = workload + pengajuan + evaluasi.
+- [ ] KPI “Progres terkirim” menghitung Daily Log hari ini, bukan `load > 0`.
+- [ ] Badge notifikasi memakai angka yang sama.
+- [ ] Hapus angka hardcode yang tidak berasal dari data.
+- **File:** `HR/hr.js`
+- **Kriteria selesai:** angka KPI, badge, dan isi notifikasi konsisten.
+- **Validasi:** approve satu klaim malam; angka turun; klik notifikasi.
+
+### 1.7 — Presensi: state & copy
+- [ ] Ganti “Waktu server” menjadi “Waktu sekarang” (atau implementasi mock server time).
+- [ ] Status validasi jangan menampilkan centang hijau seolah sudah presensi; bedakan “Siap presensi” vs “Sudah presensi”.
+- [ ] Samakan aturan: apakah Daily Log boleh tanpa presensi? Pilih satu, lalu samakan banner di Presensi dan Daily Log.
+- [ ] Tampilkan tanggal demo di hero.
+- **File:** `HR/hr.js`
+- **Kriteria selesai:** tidak ada teks yang saling bertentangan di halaman Presensi.
+- **Validasi:** buka `#presensi` sebelum dan sesudah presensi.
+
+### 1.8 — Payroll: angka & format
+- [ ] Right-align kolom Pendapatan, Potongan, Bersih.
+- [ ] Format negatif potongan konsisten (`-Rp ...`).
+- [ ] Tambahkan total potongan yang bisa ditelusuri.
+- [ ] Pastikan `computePayslip` tidak menghasilkan `NaN`.
+- **File:** `HR/hr.js`, `HR/hr.css`
+- **Kriteria selesai:** tabel payroll mudah dibaca dan totalnya cocok.
+- **Validasi:** jumlahkan manual 8 baris; bandingkan dengan KPI.
+
+### 1.9 — Persistence & reset demo
+- [ ] Simpan state demo penting di `localStorage`/`sessionStorage`:
+  - role aktif;
+  - presensi per user;
+  - settings;
+  - payroll status;
+  - template desain (nanti di 3.8).
+- [ ] Tambahkan tombol “Reset demo” di Pengaturan/Profil.
+- [ ] Jangan persist data yang bisa merusak baseline tanpa reset.
+- **File:** `HR/hr.js`
+- **Kriteria selesai:** reload tidak menghilangkan presensi/role; reset mengembalikan seed awal.
+- **Validasi:** presensi → reload → cek; reset → cek.
+
+### 1.10 — Label simulasi & error overlay
+- [x] Tandai aksi simulasi: email, sync Jira/GitHub/Slack, download dokumen, QR verify, pengumuman.
+- [x] Buat komponen badge “Simulasi” atau banner demo.
+- [ ] `bulkExport` benar-benar membuat CSV; laporan export juga.
+- [ ] Gate error overlay merah di balik `?debug=1`; jangan tampilkan stack trace ke user biasa.
+- **File:** `HR/hr.js`, `HR/hr.css`
+- **Kriteria selesai:** user tidak mengira integrasi palsu sebagai koneksi nyata.
+- **Validasi:** klik semua aksi simulasi; cek label.
+
+### 1.11 — Gate Fase 1
+- [ ] `node --check HR/hr.js` lulus.
+- [ ] Semua route utama dibuka tanpa error.
+- [ ] Role HR, Manager, Employee, PKL, Finance diuji.
+- [ ] Log diperbarui.
+- **Gate:** tidak ada kontradiksi identitas/tanggal/KPI yang tersisa.
+
+---
+## 6. FASE 2 — IA, RBAC, responsive, aksesibilitas dasar
+
+**Tujuan:** navigasi jelas, menu sesuai role, dan mobile tidak terpotong.
+
+### 2.1 — Satu model navigasi role-aware
+- [ ] Tentukan sumber kebenaran menu: `NAV` di `HR/hr.js`.
+- [ ] Pastikan `allowed(route)` dipakai untuk sidebar **dan** subnav.
+- [ ] Hapus `#sbNav` dead code atau hubungkan ke sidebar yang benar.
+- [ ] Kalau `sidebar.js` shared tidak bisa difilter per role, buat mekanisme `data-hr-role`/localStorage + event.
+- **File:** `HR/hr.js`, `sidebar.js`
+- **Kriteria selesai:** role Employee tidak melihat menu Payroll/Pengaturan; role Finance hanya melihat yang relevan.
+- **Validasi:** ganti role; cek sidebar + subnav.
+
+### 2.2 — Subnav ringkas + “Lainnya”
+- [ ] Kurangi subnav menjadi maksimal 7 item utama.
+- [ ] Tambahkan dropdown “Lainnya” untuk Dokumen, Laporan, Pengaturan.
+- [ ] Tambahkan indikator scroll/fade di mobile.
+- [ ] Pindahkan badge “HR System Sync” ke page header atau integration panel.
+- **File:** `HR/hr.html`, `HR/hr.js`, `HR/hr.css`
+- **Kriteria selesai:** semua halaman bisa dijangkau tanpa scroll horizontal tersembunyi.
+- **Validasi:** 1440px dan 390px; klik semua item.
+
+### 2.3 — Lengkapi route yang hilang
+- [ ] Tambahkan `payslip` (“Slip Gaji Saya”) ke navigasi role Employee/Finance/HR.
+- [ ] Tambahkan `evaluasi_saya` ke navigasi role PKL.
+- [ ] Pastikan label konsisten: “Data Karyawan” vs “Karyawan”, “Laporan HR” vs “Laporan”.
+- **File:** `HR/hr.js`, `HR/hr.html`, `sidebar.js`
+- **Kriteria selesai:** tidak ada route yang hanya bisa diakses lewat command palette.
+- **Validasi:** login Employee/PKL; cek menu.
+
+### 2.4 — Active state & breadcrumb
+- [ ] Sidebar dan subnav sama-sama menandai halaman aktif.
+- [ ] Breadcrumb mengikuti hierarki route.
+- [ ] Hashchange memperbarui keduanya tanpa reload.
+- **File:** `HR/hr.js`, `sidebar.js`
+- **Kriteria selesai:** pindah halaman via sidebar/subnav/back browser selalu konsisten.
+
+### 2.5 — Mobile topbar
+- [ ] Notifikasi dan profil tidak terpotong di 390px.
+- [ ] Gunakan overflow menu / avatar menu.
+- [ ] Role selector tetap bisa diakses (di menu).
+- **File:** `HR/hr.html`, `HR/hr.css`, `HR/hr.js`
+- **Kriteria selesai:** semua aksi topbar bisa dijangkau di mobile.
+- **Validasi:** screenshot 390×844.
+
+### 2.6 — Mobile layout
+- [ ] KPI jadi 2 kolom di mobile, bukan 1 kolom.
+- [ ] Tap target minimal 40–44px untuk button/chip/icon.
+- [ ] Drawer full-screen atau 100vw di mobile.
+- [ ] Tabel tetap bisa discroll; pertimbangkan card view untuk tabel utama.
+- **File:** `HR/hr.css`
+- **Kriteria selesai:** tidak ada konten terpotong; nyaman di 390px.
+
+### 2.7 — Modal/drawer accessibility
+- [ ] Focus trap di modal dan drawer.
+- [ ] Scroll lock saat modal/drawer terbuka.
+- [ ] Return focus ke tombol pemicu saat ditutup.
+- [ ] Drawer punya scrim/overlay dan bisa ditutup klik luar.
+- [ ] `aria-hidden`/`inert` pada background.
+- **File:** `HR/hr.js`, `HR/hr.css`
+- **Kriteria selesai:** keyboard hanya berputar di dalam dialog.
+
+### 2.8 — Keyboard & ARIA
+- [ ] Kanban bisa dipindah stage dengan keyboard/menu, bukan hanya drag.
+- [ ] Baris tabel clickable bisa difokuskan dan diaktifkan dengan Enter.
+- [ ] Tabs memakai `role="tab"`/`aria-selected`.
+- [ ] Icon dekoratif `aria-hidden="true"`.
+- [ ] `prefers-reduced-motion` untuk animasi.
+- **File:** `HR/hr.js`, `HR/hr.css`
+- **Kriteria selesai:** alur utama bisa diselesaikan tanpa mouse.
+
+### 2.9 — Gate Fase 2
+- [ ] Semua role melihat menu yang sesuai.
+- [ ] Semua route bisa dijangkau dari navigasi.
+- [ ] Mobile 390px lulus screenshot.
+- [ ] Keyboard test modal/drawer/kanban lulus.
+- [ ] Log diperbarui.
+
+---
+## 7. FASE 3 — Kelengkapan fitur
+
+**Tujuan:** menutup fitur HR inti yang belum ada dan membuat integrasi terlihat di UI.
+
+### 3.1 — Cuti & Izin (v1 minimal)
+- [ ] Model data: `leave_id`, `employee_id`, `type` (tahunan/sakit/izin), `start_date`, `end_date`, `reason`, `status`, `approver`, `balance`.
+- [ ] Halaman “Cuti & Izin”:
+  - saldo cuti per karyawan;
+  - form pengajuan;
+  - list pengajuan saya;
+  - approval untuk HR/Manager;
+  - kalender tim.
+- [ ] Employee drawer: tab “Cuti” dengan saldo dan riwayat.
+- [ ] Dashboard: kartu “Cuti hari ini” / “Anggota cuti”.
+- [ ] Feed ke PM: `employee_id`, tanggal cuti, availability.
+- [ ] Notifikasi: pengajuan baru, approval/reject.
+- [ ] Validasi: tanggal mulai ≤ selesai; saldo cukup; tidak overlap.
+- **File:** `HR/hr.js`, `HR/hr.html`, `HR/hr.css`, `HR_PRD.md`
+- **Kriteria selesai:** karyawan bisa ajukan cuti; HR approve; PM melihat dampak kapasitas.
+- **Validasi:** ajukan → approve → cek kalender & dashboard.
+
+### 3.2 — Employee 360
+- [ ] Drawer karyawan menjadi tabs:
+  - Data pribadi
+  - Kontrak & probation
+  - Dokumen
+  - Cuti
+  - Payroll
+  - Proyek/PM
+  - Aset/Onboarding (bisa read-only)
+- [ ] Tampilkan `employee_id`/`user_id` kecil di drawer.
+- [ ] Tampilkan skills, availability, capacity, atasan, tanggal masuk.
+- [ ] Kontrak: mulai, selesai, status, alert jika < 30/60 hari.
+- [ ] Riwayat payroll: periode, gross, net, status.
+- [ ] Proyek: project_id, role, jam approved dari PM.
+- **File:** `HR/hr.js`, `HR/hr.css`
+- **Kriteria selesai:** HR bisa menjawab “siapa orang ini, kontraknya sampai kapan, project apa, gajinya berapa” dari satu drawer.
+
+### 3.3 — Payroll breakdown & sinkron Finance
+- [ ] Tabel payroll bisa expand per karyawan:
+  - gaji pokok;
+  - tunjangan;
+  - insentif workload malam;
+  - potongan (absence/BPJS/PPh placeholder);
+  - take-home pay.
+- [ ] Komponen potongan configurable di Pengaturan (minimal BPJS/PPh sebagai placeholder, bukan tax engine).
+- [ ] Approval history: siapa, kapan, status.
+- [ ] Panel “Sinkron ke Finance”: last sync, status, link ke Finance.
+- [ ] Slip gaji: print/PDF, komponen lengkap, tombol download.
+- [ ] Status `DRAFT → REVIEW → APPROVED → PAID` konsisten dengan Finance.
+- **File:** `HR/hr.js`, `HR/hr.html`, `finance/finance.js` (jika perlu)
+- **Kriteria selesai:** HR dan Finance melihat angka/status yang sama.
+- **Validasi:** ubah status di Finance; reload HR; cek status dan total.
+
+### 3.4 — Rekrutmen
+- [ ] Tombol “Tambah Pelamar” di halaman Pipeline.
+- [ ] Form pelamar: nama, email, telepon, posisi, sumber, CV.
+- [ ] Import CV (simulasi parsing) atau minimal upload file.
+- [ ] Candidate drawer tabs: Profil, Stage history, Interview, Scorecard, Catatan.
+- [ ] Stage history: siapa memindahkan, kapan, dari → ke.
+- [ ] Jadwal interview (tanggal, interviewer, mode, link).
+- [ ] Offer/hire: konversi ke karyawan dengan `employeeIdentity()`.
+- [ ] Career page: form lamaran nyata, bukan “Pelamar Baru N”.
+- **File:** `HR/hr.js`, `HR/hr.css`, `HR_PRD.md`
+- **Kriteria selesai:** pelamar bisa ditambah, diinterview, dipindah stage, dan di-hire tanpa data placeholder.
+
+### 3.5 — PKL logbook
+- [ ] Model logbook: `pkl_id`, tanggal, aktivitas, jam, bukti/foto, status, komentar pembimbing.
+- [ ] Halaman “Logbook PKL” atau tab di Peserta Aktif.
+- [ ] Peserta bisa isi logbook harian/mingguan.
+- [ ] Pembimbing bisa approve/komentar.
+- [ ] Progress peserta dihitung dari logbook yang approved, bukan sekadar tanggal.
+- [ ] Gate evaluasi/sertifikat: minimal X logbook approved + nilai.
+- [ ] Dashboard: peserta tanpa logbook minggu ini.
+- **File:** `HR/hr.js`, `HR/hr.html`, `HR_PRD.md`
+- **Kriteria selesai:** progress dan kelayakan sertifikat punya dasar kerja nyata.
+- **Validasi:** isi logbook → approve → progress naik.
+
+### 3.6 — Laporan berbasis data
+- [ ] Ganti `bars = [92, 88, 95, ...]` dengan perhitungan dari data.
+- [ ] Metrics:
+  - headcount per tipe/tim;
+  - attendance rate;
+  - cuti;
+  - payroll cost;
+  - recruitment funnel;
+  - PKL quota.
+- [ ] Date range filter.
+- [ ] Export CSV/Excel.
+- [ ] Empty state jika data kosong.
+- **File:** `HR/hr.js`, `HR/hr.css`
+- **Kriteria selesai:** angka laporan berubah saat data berubah.
+- **Validasi:** tambah karyawan/cuti; cek laporan.
+
+### 3.7 — Integration status panel
+- [ ] Satu panel untuk HR–PM–Finance:
+  - nama integrasi;
+  - status (success/error/not configured);
+  - last sync;
+  - error terakhir;
+  - tombol retry (simulasi).
+- [ ] Tampilkan di Payroll, Employee drawer, dan Pengaturan.
+- [ ] Jangan hanya di Pengaturan.
+- **File:** `HR/hr.js`, `HR/hr.css`
+- **Kriteria selesai:** user tahu data mana yang sudah tersinkron dan mana yang belum.
+
+---
+### 3.8 — Upload desain sertifikat & surat
+
+**Tujuan:** HR bisa mengganti desain sertifikat/surat dari UI tanpa mengubah kode.
+
+#### 3.8.1 — Definisi template
+- [ ] Jenis template:
+  - `sertifikat_pkl`
+  - `surat_penerimaan_pkl`
+  - `surat_penolakan_pkl`
+  - `surat_offer` (opsional)
+- [ ] Metadata: `template_id`, `type`, `name`, `file`, `mime`, `orientation`, `paper_size`, `version`, `is_active`, `uploaded_by`, `updated_at`.
+- [ ] Hanya satu template aktif per type.
+
+#### 3.8.2 — UI di “Dokumen & Template”
+- [ ] Tabs: “Template Surat” (teks) dan “Desain Template” (upload).
+- [ ] Kartu per template: preview, nama file, ukuran, versi, status aktif, tanggal upload.
+- [ ] Tombol: Upload, Ganti, Hapus, Reset ke default, Preview, Aktifkan.
+
+#### 3.8.3 — Upload component
+- [ ] Drag & drop + file picker.
+- [ ] Format: PNG, JPG, PDF (PDF untuk preview; overlay teks memakai gambar hasil render/convert).
+- [ ] Maksimal 5 MB.
+- [ ] Validasi MIME dan ekstensi.
+- [ ] Preview sebelum simpan.
+- [ ] Ganti file tanpa mengubah data lain.
+- [ ] Simpan ke `localStorage` untuk prototype (base64/object URL) atau IndexedDB jika terlalu besar.
+- [ ] Tampilkan progress/error yang jelas.
+
+#### 3.8.4 — Layout & field mapping
+- [ ] Dukung A4 portrait/landscape.
+- [ ] Placeholder teks:
+  - `{{nama}}`, `{{instansi}}`, `{{jurusan}}`, `{{periode}}`, `{{nomor}}`, `{{nilai}}`, `{{divisi}}`, `{{pembimbing}}`, `{{qr}}`, `{{ttd}}`.
+- [ ] Untuk MVP: posisi field memakai preset (bukan drag-drop bebas).
+- [ ] Untuk versi lanjut: editor drag field di atas preview, simpan posisi.
+- [ ] Pastikan area aman (safe margin) dan teks tidak menabrak border.
+
+#### 3.8.5 — Generate & preview
+- [ ] Halaman Sertifikat PKL memakai template aktif.
+- [ ] Halaman Pengajuan PKL (surat) memakai template aktif.
+- [ ] Preview menampilkan data asli peserta/pengajuan.
+- [ ] Tombol Cetak/PDF memakai template aktif.
+- [ ] Jika template belum ada, fallback ke desain default.
+
+#### 3.8.6 — Validasi & edge case
+- [ ] File rusak/kosong ditolak.
+- [ ] Resolusi terlalu kecil diberi peringatan.
+- [ ] PDF multi-page: ambil halaman pertama atau tolak dengan pesan.
+- [ ] Template tanpa placeholder wajib diberi peringatan.
+- [ ] Nama file sanitasi; jangan simpan path berbahaya.
+- [ ] Hanya role HR yang bisa upload/hapus/aktifkan.
+
+#### 3.8.7 — Audit & keamanan
+- [ ] Setiap upload/ganti/hapus/aktifkan masuk audit log.
+- [ ] Catat `uploaded_by`, `updated_at`, `version`.
+- [ ] Tandai “Simulasi” untuk penyimpanan lokal; backend nanti storage privat + virus scan.
+- [ ] Catat SEC-002 sebagai blocker backend.
+
+#### 3.8.8 — Data model backend (dokumentasi)
+- [ ] Tulis di `HR_PRD.md`:
+  - tabel `document_templates`;
+  - storage path;
+  - endpoint upload/list/activate/delete;
+  - kontrak render PDF;
+  - RBAC.
+- [ ] Jangan implementasi backend sekarang.
+
+#### 3.8.9 — Acceptance criteria
+- [ ] Upload desain baru → preview muncul.
+- [ ] Aktifkan template → sertifikat/surat berikutnya memakai desain baru.
+- [ ] Ganti template lagi tanpa mengubah kode.
+- [ ] Reset ke default berfungsi.
+- [ ] File invalid ditolak dengan pesan jelas.
+- [ ] Reload tidak menghilangkan template aktif.
+- [ ] Audit log mencatat perubahan.
+- [ ] Print/PDF tetap rapi di A4.
+
+**File utama:** `HR/hr.js`, `HR/hr.html`, `HR/hr.css`, `HR_PRD.md`  
+**Catatan:** kalau PDF overlay terlalu kompleks untuk prototype, gunakan PNG/JPG sebagai background + overlay HTML; PDF diterima sebagai preview dan diproses backend nanti. Tulis batas ini di UI.
+
+---
+### 3.9 — Notification center
+- [ ] Notifikasi actionable:
+  - approval cuti/klaim/evaluasi;
+  - payroll closing;
+  - kontrak habis;
+  - peserta PKL tanpa logbook;
+  - sync error.
+- [ ] Tandai sudah dibaca.
+- [ ] Link ke halaman terkait.
+- [ ] Badge angka akurat.
+
+### 3.10 — Gate Fase 3
+- [ ] Cuti & Izin end-to-end.
+- [ ] Employee 360 tabs.
+- [ ] Payroll breakdown + sync.
+- [ ] Rekrutmen tambah pelamar + hire.
+- [ ] PKL logbook + progress.
+- [ ] Laporan dari data.
+- [ ] Template upload sertifikat/surat.
+- [ ] Log diperbarui.
+
+---
+
+## 8. FASE 4 — Design system polish
+
+**Tujuan:** HR terasa satu produk dengan sidebar/MP, bukan modul terpisah.
+
+### 4.1 — Token desain
+- [ ] Tambahkan token:
+  - font heading/body;
+  - primary `#305BA3`;
+  - semantic success/warning/danger/info;
+  - radius card 12, button/input 8, modal 16;
+  - shadow card/popover;
+  - spacing 4/8/12/16/20/24/32.
+- [ ] Ganti hardcoded hex di `hr.js`/`hr.css` dengan token.
+- **File:** `HR/hr.css`, `HR/hr.js`
+
+### 4.2 — Tipografi
+- [ ] Load Plus Jakarta Sans.
+- [ ] Heading/UI pakai Plus Jakarta; body Inter (atau semua Plus Jakarta).
+- [ ] Skala:
+  - page title 24/32;
+  - card title 16/24;
+  - body 14/22;
+  - caption 12/16;
+  - table 13/20.
+- [ ] Hapus font-size aneh/inline.
+- **File:** `HR/hr.html`, `HR/hr.css`
+
+### 4.3 — Komponen konsisten
+- [ ] Button: primary/secondary/danger/ghost, height 36 desktop/44 mobile.
+- [ ] Card: radius 12, padding 18–20.
+- [ ] Table: header sticky, row 12px, numeric right.
+- [ ] Form: label, help, error, required.
+- [ ] Badge/lozenge, tabs, toolbar, empty state, skeleton.
+- [ ] Modal/drawer: header/body/footer konsisten.
+- [ ] Toast: icon, color, close.
+- **File:** `HR/hr.css`, `HR/hr.js`
+
+### 4.4 — Bersihkan inline style
+- [ ] Audit 291 `style=` di `hr.js`.
+- [ ] Pindahkan yang statis ke class.
+- [ ] Sisakan inline hanya untuk nilai dinamis (width bar, posisi map).
+- [ ] Target: turun signifikan, bukan harus 0.
+- **File:** `HR/hr.js`, `HR/hr.css`
+
+### 4.5 — Print styles
+- [ ] `@media print` untuk:
+  - slip gaji;
+  - sertifikat;
+  - surat PKL.
+- [ ] A4, margin aman, hilangkan sidebar/topbar/tombol.
+- [ ] Pastikan template upload tetap tampil.
+- **File:** `HR/hr.css`
+
+### 4.6 — Motion & aksesibilitas visual
+- [ ] Transisi halus untuk hover/drawer/modal.
+- [ ] `prefers-reduced-motion`.
+- [ ] Kontras teks minimal WCAG AA.
+- [ ] Fokus terlihat di semua elemen.
+
+### 4.7 — Visual QA
+- [ ] Screenshot 390/768/1440.
+- [ ] Bandingkan dengan sidebar/MP.
+- [ ] Tidak ada layout shift/overflow.
+- [ ] Tidak ada font fallback aneh.
+
+### 4.8 — Gate Fase 4
+- [ ] Font/radius/spacing konsisten.
+- [ ] Print lulus.
+- [ ] Inline style berkurang.
+- [ ] Log diperbarui.
+
+---
+## 9. FASE 5 — QA & freeze
+
+**Tujuan:** memastikan prototype stabil dan siap jadi acuan backend.
+
+### 5.1 — Matrix route × role
+- [ ] 20 route × 6 role:
+  - HR, Manager, Employee, PKL, Pembimbing, Finance.
+- [ ] Catat hasil: OK / access denied / error.
+- [ ] Tidak ada route yang hanya bisa diakses lewat command palette.
+- **File:** `HR/HR_PROTOTYPE_100_CHECKLIST.md` (tabel hasil)
+
+### 5.2 — Responsive
+- [ ] 390×844, 768×1024, 1440×900, 1500×1000.
+- [ ] Cek topbar, subnav, KPI, tabel, modal, drawer, kanban, kalender.
+- [ ] Tidak ada horizontal scroll yang tidak disengaja.
+
+### 5.3 — Data integrity
+- [ ] Headcount = jumlah karyawan aktif.
+- [ ] Kuota PKL tidak over.
+- [ ] Total payroll = jumlah slip.
+- [ ] Jumlah approval = badge.
+- [ ] Presensi per user benar.
+- [ ] Template aktif benar.
+
+### 5.4 — Accessibility
+- [ ] Tab order logis.
+- [ ] Modal/drawer focus trap.
+- [ ] Kanban/table keyboard.
+- [ ] ARIA tabs/expanded/selected.
+- [ ] Kontras.
+- [ ] `prefers-reduced-motion`.
+
+### 5.5 — Cross-module
+- [ ] HR → PM: employee feed, leave, time log.
+- [ ] PM → HR: approved hours, task/commit.
+- [ ] HR → Finance: payroll draft/status.
+- [ ] Finance → HR: approved/paid.
+- [ ] Tidak ada data ganda yang bertentangan.
+
+### 5.6 — Dokumentasi
+- [ ] Update `HR/HR_WORKLOG.md` dengan ringkasan fase.
+- [ ] Update `HR/HR_REPAIR_CHECKLIST.md` untuk item yang selesai/blocked.
+- [ ] Update `HR_PRD.md` untuk cuti, template upload, dan kontrak data baru.
+- [ ] Update `CLAUDE.md`/`AGENTS.md` agar menunjuk HR-100.
+- [ ] Catat item backend yang masih `[!]` (SEC-001..004, DOC-004/006).
+
+### 5.7 — Baseline & handoff
+- [ ] Freeze versi prototype (tag/commit).
+- [ ] Simpan screenshot baseline.
+- [ ] Tulis “Definition of Done” final.
+- [ ] Handoff ke backend: daftar route, data model, event, endpoint.
+
+### 5.8 — Gate Fase 5
+- [ ] Semua matrix lulus atau terdokumentasi.
+- [ ] Tidak ada console error.
+- [ ] Dokumentasi lengkap.
+- [ ] User menerima demo.
+
+---
+
+## 10. Log Pekerjaan
+
+> Tambahkan baris baru di bawah. Jangan hapus baris lama.
+
+| Tanggal | Fase | ID | Agent | Status | File | Validasi | Catatan |
+|---|---|---|---|---|---|---|---|
+| 2026-12-03 | 0 | 0.1 | OpenCode | `[x]` | `HR/HR_PROTOTYPE_100_CHECKLIST.md` | File dibuat, dibaca, dan disalin ke `HR/` | Checklist HR-100 dibuat dan dipindahkan dari `.opencode/plan/` |
+| 2026-12-03 | 0 | 0.2 | OpenCode | `[x]` | file ini | Keputusan dicatat | D-01 s.d. D-10 disetujui user |
+| 2026-12-03 | 0 | 0.3 | OpenCode | `[x]` | file ini | — | Demo date 2026-12-03; Nov Paid, Dec Draft |
+| 2026-12-03 | 0 | 0.4 | OpenCode | `[x]` | file ini | — | Identitas default: Rina Anggraini |
+| 2026-12-03 | 0 | 0.5 | OpenCode | `[x]` | file ini | — | Cuti & template upload masuk scope |
+| 2026-12-03 | 0 | 0.6 | OpenCode | `[x]` | file ini | — | Plus Jakarta/Inter, biru #305BA3, sidebar + subnav ringkas |
+| 2026-12-03 | 0 | 0.7 | OpenCode | `[x]` | `HR_PRD.md`, `HR/HR_REPAIR_CHECKLIST.md`, `CLAUDE.md`, `AGENTS.md` | `git diff --check` | HR-100 ditautkan; cuti masuk scope; SET-03 diperluas |
+| 2026-12-03 | 1 | 1.10 (partial) | OpenCode | `[~]` | `HR/hr.js`, `HR/hr.html`, `HR/hr.css` | `node --check HR/hr.js` | SEC-004: banner demo, badge Simulasi, toast "Simulasi:"; CSV & error overlay belum |
+
+---
+
+## 11. Blocker & keputusan terbuka
+
+| ID | Hal | Status | Catatan |
+|---|---|---|---|
+| B-01 | `sidebar.js` shared dipakai semua modul | `[!]` | Perlu koordinasi jika ingin footer/user dan menu HR role-aware tanpa merusak modul lain |
+| B-02 | Auth produksi | `[!]` | Di luar scope; hanya demo guard |
+| B-03 | PDF overlay template | `[!]` | Prototype pakai gambar background + overlay; PDF penuh butuh backend/pdf.js |
+| B-04 | Tax/BPJS | `[!]` | Placeholder/configurable; bukan tax engine |
+| B-05 | Backend storage template | `[!]` | Perlu tabel/storage privat + virus scan (SEC-002) |
+
+---
+
+## 12. Next task
+
+Setelah file ini dipindahkan ke `HR/` dan Fase 0.7–0.8 selesai:
+
+1. **1.1** — Demo clock & periode payroll.
+2. **1.2** — Satu `currentUser`.
+3. **1.3** — Presensi & Daily Log per user.
+4. **1.4** — Satukan identitas `EMP`/`APP`/`PKL`.
+5. **1.5** — Hire conversion.
+6. **1.6** — KPI & notifikasi.
+7. **1.7** — Presensi state/copy.
+8. **1.8** — Payroll numeric.
+9. **1.9** — Persistence & reset.
+10. **1.10** — Label simulasi & error overlay.
+11. **1.11** — Gate Fase 1.
+
+**Cara memanggil:** cukup bilang **“lanjut HR-100”**.
+
+**Lokasi file:** `HR/HR_PROTOTYPE_100_CHECKLIST.md` (dipindahkan dari `.opencode/plan/` pada 2026-12-03).

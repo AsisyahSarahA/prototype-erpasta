@@ -119,9 +119,15 @@ Modul Finance Astacode ERP dirancang spesifik untuk model bisnis Software House 
 
 ---
 
-## 6. FITUR YANG TIDAK DIGUNAKAN (DEPRECATED & REMOVED)
-Berdasarkan arahan kebutuhan modul Finance software house yang ramping dan efisien, fitur-fitur berikut telah **dihapus sepenuhnya** dari UI, subnavigasi, sidebar master, dan logic controller:
-- ❌ **Rekonsiliasi Bank Otomatis (Dynamic CSV & Tinder Matching)**: Ditiadakan karena mutasi bank telah dikelola langsung melalui pencatatan saldo akun kas dan mutasi internal pindah dana.
-- ❌ **Aset Tetap & Depresiasi**: Ditiadakan karena software house tidak membutuhkan inventarisasi mesin pabrik / depresiasi terpisah.
-- ❌ **Kepatuhan Pajak DJP Terpisah**: Ditiadakan; PPN 11% dan PPh 23 diintegrasikan langsung pada pencatatan invoice dan transaksi riil.
-- ❌ **Budgeting & Cost Centers Terpisah**: Ditiadakan; evaluasi plafon dan serapan biaya telah dicakup secara langsung pada laporan Profitabilitas per Proyek.
+## 6. KEPUTUSAN SCOPE FINANCE (2026-12-03)
+
+**Keputusan:** Finance mengikuti **versi lengkap** sesuai `PRD.md` §3 — General Ledger, AR, AP, Cash & Bank, **Fixed Asset**, **Taxation**, **Budgeting/Costing**, dan Financial Reporting. Keputusan sebelumnya untuk menghapus fitur-fitur tersebut **dibatalkan**.
+
+| Fitur | Status | Catatan |
+|---|---|---|
+| Aset Tetap & Depresiasi | ✅ Dalam scope | Dikembalikan ke roadmap; UI/controller prototype menyusul. |
+| Kepatuhan Pajak (PPN/PPh) | ✅ Dalam scope | Perhitungan dan pelaporan pajak masuk roadmap, bukan dihapus. |
+| Budgeting & Cost Centers | ✅ Dalam scope | Anggaran, cost center, dan analisis serapan masuk roadmap. |
+| Rekonsiliasi Bank Otomatis | ⏸️ Ditunda | Tidak termasuk daftar scope lengkap `PRD.md`; dapat dipertimbangkan sebagai fase lanjutan. |
+
+**Dampak prototype:** menu/UI untuk Aset Tetap, Taxation, dan Budgeting belum ada di `finance/` saat ini. Statusnya **belum diimplementasikan**, bukan dihapus dari scope. Penambahan UI masuk backlog pengembangan Finance.

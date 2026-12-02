@@ -2,6 +2,8 @@
 
 Dokumen ini adalah sumber status utama untuk pekerjaan perbaikan modul HR dan integrasinya dengan Project Management (PM) serta Finance.
 
+> **Checklist eksekusi aktif:** `HR/HR_PROTOTYPE_100_CHECKLIST.md` (HR-100). Dokumen ini menyimpan riwayat audit dan item backend yang terblokir; HR-100 menyimpan rencana kerja Fase 0-5 dan log progres.
+
 ## Status
 
 - `[x]` Selesai
@@ -156,16 +158,17 @@ Catatan: status `Selesai` pada bagian audit berarti masalah sudah diverifikasi, 
   - `PRD_Finance.md`: detail Finance.
   - `MASTER_PROMPT_ERP.md`: urutan implementasi teknis.
 
-- [!] **DOC-004 — Hapus duplikasi resume PM**
-  - Pilih salah satu dari `resume_module_MP.md` dan `MP/docs/resume_module_MP.md`.
+- [x] **DOC-004 — Hapus duplikasi resume PM**
+  - Keputusan: simpan `MP/docs/resume_module_MP.md`; hapus duplikat di root.
+  - Validasi: kedua file identik (SHA256 sama) sebelum penghapusan; tidak ada referensi lain ke path root.
 
 - [x] **DOC-005 — Tetapkan lokasi HR PRD**
   - Satu lokasi aktif yang tersedia: `HR_PRD.md` di root project. `HR/HR_PRD.md` sudah tidak digunakan.
 
-- [!] **DOC-006 — Putuskan scope Finance**
-  - `PRD.md` masih memuat Fixed Asset, Taxation, dan Budgeting.
-  - `PRD_Finance.md` menyatakan fitur tersebut dihapus.
-  - Development tidak boleh dimulai sebelum satu keputusan scope dipilih.
+- [x] **DOC-006 — Putuskan scope Finance**
+  - Keputusan 2026-12-03: Finance mengikuti **versi lengkap** (`PRD.md`) — termasuk Fixed Asset, Taxation, dan Budgeting/Costing.
+  - `PRD_Finance.md` §6 diperbarui: penghapusan fitur dibatalkan; status menjadi "belum diimplementasikan", bukan dihapus.
+  - Rekonsiliasi Bank Otomatis tetap ditunda karena tidak termasuk daftar scope lengkap `PRD.md`.
 
 ## F. Keamanan dan Kesiapan Produksi
 
@@ -178,8 +181,9 @@ Catatan: status `Selesai` pada bagian audit berarti masalah sudah diverifikasi, 
 - [!] **SEC-003 — Lindungi data sensitif**
   - Dokumen KTP/NPWP, koordinat WFH, gaji, slip, dan data pelamar memerlukan RBAC, enkripsi, dan audit.
 
-- [!] **SEC-004 — Bedakan prototype dan integrasi nyata**
-  - Tombol sinkronisasi, email, PDF, QR, SSO, Jira, GitHub, Slack, dan LinkedIn harus diberi status simulasi sampai backend tersedia.
+- [~] **SEC-004 — Bedakan prototype dan integrasi nyata**
+  - Prototype 2026-12-03: banner "Mode demo", badge "Simulasi", dan toast "Simulasi:" untuk email, sinkronisasi, PDF, QR, pengumuman, ekspor, dan lamaran.
+  - Sisa: integrasi nyata dan status per tombol saat backend tersedia.
 
 ## G. Acceptance Test Sebelum Development Dimulai
 

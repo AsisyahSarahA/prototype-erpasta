@@ -2,6 +2,8 @@
 # HR Product Requirements Document (PRD)
 
 > **Dokumen acuan utama backend HR.** Versi prototype yang menjadi baseline: `HR/hr.html` + `HR/hr.js`. Bagian 1-15 mempertahankan kebutuhan produk awal; **Bagian 16-26 adalah spesifikasi implementasi final dan wajib dibaca sebelum backend dibuat**. Jika ada perbedaan, bagian final ini dan kontrak data lintas modul menjadi acuan.
+>
+> **Checklist eksekusi aktif:** `HR/HR_PROTOTYPE_100_CHECKLIST.md` (HR-100) — status task, gate per fase, dan log antar-agent.
 
 **Versi:** 2.0 — Prototype parity + Backend blueprint  
 **Status:** Ready for backend design, dengan provider eksternal tetap configurable  
@@ -37,7 +39,7 @@ Perbedaan utama dari software HR konvensional: presensi tidak lagi berfokus pada
 - Manajemen performa/OKR penuh
 - Learning Management System
 - Integrasi pajak langsung ke pemerintah (hanya ekspor data)
-- Manajemen cuti & izin
+- ~~Manajemen cuti & izin~~ → **Dipindah ke v1.0 (minimal)** pada 2026-12-03: saldo, pengajuan, approval, kalender tim, dan feed kapasitas ke PM. Detail: `HR/HR_PROTOTYPE_100_CHECKLIST.md` §3.1.
 - Pengganti Project Management Tool (Jira/ClickUp), hanya terintegrasi
 
 ## 4. Persona & Hak Akses
@@ -255,7 +257,7 @@ GROUP BY d;
 |---|---|:-:|
 | SET-01 | Manajemen role & permission (RBAC) | P0 |
 | SET-02 | Konfigurasi lokasi kantor (SSID/BSSID/IP), radius WFH, ambang jam malam, **ambang progres untuk pengajuan evaluasi PKL** (default 80%) | P0 |
-| SET-03 | Template dokumen (surat, sertifikat, slip gaji) | P1 |
+| SET-03 | Template dokumen (surat, sertifikat, slip gaji): template teks + **upload desain (PNG/JPG/PDF)** dengan versi aktif, preview, dan audit | P1 |
 | SET-04 | Audit log seluruh aksi sensitif | P0 |
 | SET-05 | Integrasi (Jira/Trello/ClickUp, GitHub/GitLab, Slack, LinkedIn, Email) | P1 |
 | SET-06 | Notifikasi (in-app, email, push) | P1 |
