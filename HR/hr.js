@@ -21,7 +21,9 @@ const pad = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
+const DEMO_TODAY = new Date(2026, 11, 3); // 3 Desember 2026 — ubah di satu tempat
+const TODAY = new Date(DEMO_TODAY); TODAY.setHours(0, 0, 0, 0);
+const demoNow = () => { const n = new Date(); n.setFullYear(DEMO_TODAY.getFullYear(), DEMO_TODAY.getMonth(), DEMO_TODAY.getDate()); return n; };
 const dOff = n => iso(addDays(TODAY, n));
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const fmtD = s => { const d = parse(s); return `${d.getDate()} ${BULAN[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`; };
@@ -167,7 +169,7 @@ const PKL = [
   { id: 5, nama: 'Omar Hakim', instansi: 'SMKN 4 Bandung', jurusan: 'RPL', mulai: dOff(-3), selesai: dOff(87), status: 'Aktif', divisi: 'Engineering', pembimbing: 'Fajar Nugroho', nomor: '005/ASTA-HR/PKL/2026', kontak: 'omar@smkn4.sch.id', mulaiLog: 2 },
   { id: 6, nama: 'Putra Mahendra', instansi: 'Universitas Gunadarma', jurusan: 'Sistem Informasi', mulai: dOff(20), selesai: dOff(110), status: 'Menunggu', divisi: '', pembimbing: '', nomor: '', kontak: 'putra@gunadarma.ac.id' },
   { id: 7, nama: 'Qonita Aulia', instansi: 'SMK Negeri 2 Depok', jurusan: 'Multimedia', mulai: dOff(10), selesai: dOff(70), status: 'Menunggu', divisi: '', pembimbing: '', nomor: '', kontak: 'qonita@smkn2.sch.id' },
-  { id: 8, nama: 'Raka Aditya', instansi: 'Universitas Brawijaya', jurusan: 'Teknik Informatika', mulai: dOff(-200), selesai: dOff(-110), status: 'Selesai', divisi: 'Engineering', pembimbing: 'Bagas Prakoso', nomor: '098/ASTA-HR/PKL/2025', kontak: 'raka@ub.ac.id', score: 86 },
+  { id: 8, nama: 'Raka Aditya', instansi: 'Universitas Brawijaya', jurusan: 'Teknik Informatika', mulai: dOff(-200), selesai: dOff(-110), status: 'Selesai', divisi: 'Engineering', pembimbing: 'Bagas Prakoso', nomor: '098/ASTA-HR/PKL/2026', kontak: 'raka@ub.ac.id', score: 86 },
   { id: 9, nama: 'Fikri Pratama', instansi: 'SMKN 1 Jakarta', jurusan: 'RPL', mulai: dOff(-80), selesai: dOff(-1), status: 'Selesai', divisi: 'Engineering', pembimbing: 'Fajar Nugroho', nomor: '006/ASTA-HR/PKL/2026', kontak: 'fikri@smkn1.sch.id', mulaiLog: 15 },
   { id: 10, nama: 'Rizky Ramadhan', instansi: 'SMK Telkom Bandung', jurusan: 'TKJ', mulai: dOff(-75), selesai: dOff(-1), status: 'Selesai', divisi: 'Engineering', pembimbing: 'Bagas Prakoso', nomor: '007/ASTA-HR/PKL/2026', kontak: 'rizky@smktelkom.sch.id', mulaiLog: 12 }
 ];
@@ -179,7 +181,7 @@ const EVALS = {
   1: { 'Code Quality': 88, Teamwork: 85, Punctuality: 90, Communication: 80, 'Problem Solving': 85, _note: 'Sangat proaktif dan cepat beradaptasi dengan stack Vue/Node.js.' },
   8: { 'Code Quality': 85, Teamwork: 90, Punctuality: 82, Communication: 85, 'Problem Solving': 88, _note: 'Menyelesaikan seluruh modul tepat waktu dengan standar kode yang sangat rapi.' }
 };
-const CERTS = [{ no: 'CERT/ASTA/2025/013', placement: 8, nama: 'Raka Aditya', tampil: true, tgl: dOff(-100), token: 'a1b2c3' }];
+const CERTS = [{ no: 'CERT/ASTA/2026/013', placement: 8, nama: 'Raka Aditya', tampil: true, tgl: dOff(-100), token: 'a1b2c3' }];
 
 // Evaluasi PKL berbasis pengajuan peserta (PKL-17 s/d PKL-22)
 // status: Belum Diajukan (tidak ada entri) → Diajukan → Disetujui | Revisi
@@ -202,14 +204,14 @@ const evPending = () => PKL.filter(p => EVALREQ[p.id]?.status === 'Diajukan' && 
 
 const PAYROLL_SYNC = (() => { try { return JSON.parse(localStorage.getItem('asta.hr.payroll.sync') || '{}'); } catch (_) { return {}; } })();
 const PAYRUN = [
-  { id: 'PR-2026-09', periode: 'September 2026', status: 'Paid', total: 0 },
-  { id: 'PR-2026-10', periode: 'Oktober 2026', status: ({ DRAFT: 'Draft', REVIEW: 'Review', APPROVED: 'Approved', PAID: 'Paid' }[PAYROLL_SYNC.status] || PAYROLL_SYNC.status || 'Draft'), total: 0 }
+  { id: 'PR-2026-11', periode: 'November 2026', status: 'Paid', total: 0 },
+  { id: 'PR-2026-12', periode: 'Desember 2026', status: ({ DRAFT: 'Draft', REVIEW: 'Review', APPROVED: 'Approved', PAID: 'Paid' }[PAYROLL_SYNC.status] || PAYROLL_SYNC.status || 'Draft'), total: 0 }
 ];
 const AUDIT = [
   { t: dOff(-1) + ' 16:20', actor: 'Rina Anggraini', aksi: 'Approve', entitas: 'Klaim malam #2', detail: 'Carryover 1.5 jam — Dewi Lestari' },
-  { t: dOff(-2) + ' 10:05', actor: 'Rina Anggraini', aksi: 'Terbitkan', entitas: 'Sertifikat PKL', detail: 'CERT/ASTA/2025/013 — Raka Aditya' },
+  { t: dOff(-2) + ' 10:05', actor: 'Rina Anggraini', aksi: 'Terbitkan', entitas: 'Sertifikat PKL', detail: 'CERT/ASTA/2026/013 — Raka Aditya' },
   { t: dOff(-3) + ' 09:12', actor: 'Super Admin', aksi: 'Ubah', entitas: 'Pengaturan', detail: 'Radius WFH default 200 m' },
-  { t: dOff(-5) + ' 14:41', actor: 'Finance', aksi: 'Finalisasi', entitas: 'PR-2026-09', detail: 'Payroll September dibayar' }
+  { t: dOff(-5) + ' 14:41', actor: 'Finance', aksi: 'Finalisasi', entitas: 'PR-2026-11', detail: 'Payroll November dibayar' }
 ];
 const EVENT_LOG = [];
 const SYNC_STATUS = {
@@ -222,7 +224,7 @@ const SYNC_STATUS = {
   LinkedIn: { status: 'not_configured', last_synced_at: null, last_error: 'Akses partner resmi diperlukan' }
 };
 function emitEvent(type, payload) {
-  EVENT_LOG.unshift({ event_id: `EV-${Date.now()}-${EVENT_LOG.length}`, type, occurred_at: new Date().toISOString(), payload });
+  EVENT_LOG.unshift({ event_id: `EV-${Date.now()}-${EVENT_LOG.length}`, type, occurred_at: demoNow().toISOString(), payload });
 }
 const TEMPLATES = {
   accept: { nama: 'Surat Balasan Penerimaan PKL', body: 'Nomor: {{nomor_surat}}\n\nKepada Yth.\nPimpinan {{sekolah}}\n\nDengan hormat,\nMenindaklanjuti surat permohonan PKL, kami dengan senang hati menerima:\n\nNama      : {{nama_siswa}}\nInstansi  : {{sekolah}}\nPeriode   : {{tanggal_mulai}} s.d. {{tanggal_selesai}}\n\nDemikian surat ini kami sampaikan. Atas perhatiannya kami ucapkan terima kasih.' },
@@ -282,7 +284,7 @@ function toast(msg, type = 'info') {
 function simToast(msg, type = 'info') { toast('Simulasi: ' + msg, type); }
 function audit(aksi, entitas, detail) {
   const u = ACTOR[S.role];
-  const n = new Date(); AUDIT.unshift({ t: `${iso(n)} ${nowTime()}`, actor: u, aksi, entitas, detail });
+  const n = demoNow(); AUDIT.unshift({ t: `${iso(n)} ${nowTime()}`, actor: u, aksi, entitas, detail });
 }
 function openDrawer(title, body, foot = '') {
   $('#drawerTitle').textContent = title; $('#drawerBody').innerHTML = body; $('#drawerFoot').innerHTML = foot;
@@ -440,7 +442,7 @@ reg('beranda', 'Beranda', ['Beranda'], () => {
         ${evTasks()}
       </div></div>
       <div class="card"><div class="card-h"><h3>Pengumuman</h3></div><div class="card-b stack">
-        <div class="banner info" style="margin:0"><i class=fi-rr-megaphone></i> <span>Payroll Oktober ditutup tanggal 25. Pastikan Daily Log lengkap.</span></div>
+        <div class="banner info" style="margin:0"><i class=fi-rr-megaphone></i> <span>Payroll ${PAYRUN.find(r => r.status !== 'Paid')?.periode || 'Desember 2026'} ditutup tanggal 25. Pastikan Daily Log lengkap.</span></div>
         <div class="banner ok" style="margin:0"><i class=fi-rr-graduation-cap></i> <span>${PKL.filter(p => p.status === 'Aktif').length} peserta PKL aktif bulan ini.</span></div>
       </div></div>
     </div>
@@ -2031,7 +2033,7 @@ reg('sertifikat', 'Sertifikat PKL', ['Manajemen PKL', 'Sertifikat'], () => `
 });
 
 /* ===== Payroll ===== */
-let payTab = 'PR-2026-10';
+let payTab = 'PR-2026-12';
 reg('payroll', 'Payroll Engine', ['Payroll'], () => {
   const run = PAYRUN.find(r => r.id === payTab), sl = slips(), tot = sl.reduce((a, s) => a + s.net, 0);
   const flow = ['Draft', 'Review', 'Approved', 'Paid'], idx = flow.indexOf(run.status);
@@ -2058,7 +2060,7 @@ reg('payroll', 'Payroll Engine', ['Payroll'], () => {
 });
 function slipModal(id) {
   const s = computePayslip(EMP.find(e => e.id === id));
-  openModal('Slip Gaji — ' + s.e.nama, `<div class="paper letter" style="aspect-ratio:auto;min-height:420px"><div class="brandline">ASTACODE · SLIP GAJI</div><div class="caption">Periode ${PAYRUN.find(r => r.id === payTab)?.periode || 'Oktober 2026'}</div><hr style="margin:10px 0">
+  openModal('Slip Gaji — ' + s.e.nama, `<div class="paper letter" style="aspect-ratio:auto;min-height:420px"><div class="brandline">ASTACODE · SLIP GAJI</div><div class="caption">Periode ${PAYRUN.find(r => r.id === payTab)?.periode || 'Desember 2026'}</div><hr style="margin:10px 0">
     <dl class="kv"><dt>Nama</dt><dd>${esc(s.e.nama)}</dd><dt>Tipe</dt><dd>${esc(s.e.tipe)}</dd><dt>Jabatan</dt><dd>${esc(s.e.jabatan)}</dd></dl><div class="sep"></div>
     <table class="transcript">${s.items.map(i => `<tr><td>${esc(i.n)}</td><td style="text-align:right">${rp(i.v)}</td></tr>`).join('')}${s.ded ? `<tr><td class="down">${esc(s.dedNote)}</td><td style="text-align:right" class="down">-${rp(s.ded)}</td></tr>` : ''}<tr><th>Take-home pay</th><th style="text-align:right">${rp(s.net)}</th></tr></table></div>`,
     '<button class="btn" onclick="window.print()">Cetak PDF</button><button class="btn btn-primary" id="slipSend">Kirim via Email <span class="sim-badge">Simulasi</span></button>');
@@ -2066,7 +2068,7 @@ function slipModal(id) {
 }
 reg('payslip', 'Slip Gaji Saya', ['Payroll', 'Slip Gaji Saya'], () => {
   const me = EMP.find(e => e.nama === 'Dewi Lestari'), s = computePayslip(me);
-  return `<div class="card card-b" style="max-width:560px"><h3>Oktober 2026</h3><div class="num" style="font-size:32px;font-weight:600;margin:8px 0">${rp(s.net)}</div>
+  return `<div class="card card-b" style="max-width:560px"><h3>${PAYRUN[PAYRUN.length - 1].periode}</h3><div class="num" style="font-size:32px;font-weight:600;margin:8px 0">${rp(s.net)}</div>
   ${s.items.map(i => `<div class="row" style="padding:4px 0"><span>${esc(i.n)}</span><span class="spacer"></span><span class="num">${rp(i.v)}</span></div>`).join('')}<button class="btn btn-primary" style="margin-top:12px" id="mySlip">Lihat slip lengkap</button></div>`;
 }, () => { $('#mySlip').onclick = () => slipModal(3); });
 
@@ -2205,7 +2207,7 @@ _on('#btnNotif', 'onclick', () => {
     if (st === 'Revisi') items.push('<div class="banner danger"><i class=fi-rr-triangle-warning></i> Pembimbing meminta revisi evaluasi Anda</div>');
     if (st === 'Disetujui') items.push('<div class="banner ok"><i class=fi-rr-check-circle></i> Evaluasi Anda telah disetujui</div>');
   }
-  if (S.role !== 'pkl') items.push('<div class="banner ok"><i class=fi-rr-check-circle></i> Payroll September telah dibayar</div>');
+  if (S.role !== 'pkl') items.push(`<div class="banner ok"><i class=fi-rr-check-circle></i> Payroll ${PAYRUN.find(r => r.status === 'Paid')?.periode || 'November 2026'} telah dibayar</div>`);
   openDrawer('Notifikasi', `<div class="stack">${items.join('')}</div>`);
 });
 _on('#btnHelp', 'onclick', () => openModal('Bantuan', '<p>Gunakan <kbd>Ctrl</kbd>+<kbd>K</kbd> untuk pencarian cepat. Ganti peran di top bar untuk melihat hak akses berbeda.</p><div class="banner warn" style="margin-top:12px"><i class=fi-rr-triangle-warning></i> Browser tidak bisa membaca SSID/BSSID — validasi onsite memakai Public IP statis.</div>'));
@@ -2239,6 +2241,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------------- Boot ---------------- */
+const db = $('#demoBannerText'); if (db) db.innerHTML = `<b>Mode demo</b> — ${fmtD(iso(DEMO_TODAY))} · data lokal; email, sinkronisasi, PDF, dan QR masih simulasi.`;
 // Skeleton first, then render (PRD: skeleton loading)
 $('#view').innerHTML = '<div class="skel" style="height:120px"></div><div class="skel"></div><div class="skel" style="width:70%"></div>';
 setTimeout(render, 250);

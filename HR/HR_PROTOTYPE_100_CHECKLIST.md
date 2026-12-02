@@ -6,7 +6,7 @@
 > **Dibuat:** 2026-12-03  
 > **Agent pembuat:** OpenCode  
 > **Branch kerja:** `dev-azi`  
-> **Status keseluruhan:** `[~]` Fase 0 — dokumen & checklist siap, mulai Fase 1
+> **Status keseluruhan:** `[~]` Fase 1 — trust & data integrity
 
 ---
 
@@ -107,8 +107,8 @@ Membuat prototype HR:
 
 | Fase | Fokus | Status | Gate |
 |---|---|---|---|
-| 0 | Keputusan & baseline | `[~]` | Semua keputusan dikunci, dokumen diperbarui |
-| 1 | Trust & data integrity | `[ ]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
+| 0 | Keputusan & baseline | `[x]` | Semua keputusan dikunci, dokumen diperbarui |
+| 1 | Trust & data integrity | `[~]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
 | 2 | IA, RBAC, responsive | `[ ]` | Navigasi role-aware, mobile & a11y dasar lulus |
 | 3 | Kelengkapan fitur | `[ ]` | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
@@ -156,9 +156,10 @@ Membuat prototype HR:
   - Kriteria: agent lain bisa menemukan HR-100 dari worklog/AGENTS/CLAUDE.
   - Status: selesai 2026-12-03 — HR-100 ditautkan dari `CLAUDE.md`, `AGENTS.md`, `HR_PRD.md`, dan `HR_REPAIR_CHECKLIST.md`.
 
-- [ ] **0.8 — Baseline route & screenshot**
-  - Simpan daftar 20 route HR dan screenshot baseline desktop/mobile di folder kerja (bukan commit besar-besaran).
-  - Kriteria: sebelum/sesudah perubahan bisa dibandingkan.
+- [x] **0.8 — Baseline route & screenshot**
+  - Daftar 20 route + cara ambil ulang ada di `HR/HR_BASELINE_ROUTES.md`.
+  - Screenshot baseline 20 route × 2 viewport (1500×1000 dan 390×844) tersimpan di `%TEMP%\oc-shots\hr-baseline\`.
+  - Kriteria: sebelum/sesudah perubahan bisa dibandingkan. Selesai 2026-12-03.
 
 **Gate Fase 0:** 0.7 dan 0.8 selesai; semua keputusan tidak berubah lagi tanpa catatan.
 
@@ -168,14 +169,14 @@ Membuat prototype HR:
 **Tujuan:** menghilangkan kontradiksi yang paling terlihat saat demo. Fase ini **wajib selesai sebelum fitur baru**.
 
 ### 1.1 — Demo clock & periode payroll
-- [ ] Buat konstanta `DEMO_TODAY` (default `2026-12-03`) dan helper `demoNow()`.
-- [ ] Ganti pemakaian `new Date()` untuk tanggal bisnis agar memakai `DEMO_TODAY`.
-- [ ] Generate periode payroll:
+- [x] Buat konstanta `DEMO_TODAY` (default `2026-12-03`) dan helper `demoNow()`.
+- [x] Ganti pemakaian `new Date()` untuk tanggal bisnis agar memakai `DEMO_TODAY` (audit, event log, banner). Jam berjalan tetap real-time.
+- [x] Generate periode payroll:
   - November 2026 — `Paid`
   - Desember 2026 — `Draft`
-- [ ] Dashboard: pengumuman payroll mengikuti periode berjalan.
-- [ ] Notifikasi: “Payroll November telah dibayar”, bukan September.
-- [ ] Tambahkan banner kecil “Mode demo — 3 Desember 2026” di topbar atau page header.
+- [x] Dashboard: pengumuman payroll mengikuti periode berjalan.
+- [x] Notifikasi: “Payroll November telah dibayar”, bukan September.
+- [x] Tambahkan banner kecil “Mode demo — 3 Desember 2026” di topbar atau page header.
 - **File:** `HR/hr.js`, `HR/hr.html`, `HR/hr.css`
 - **Kriteria selesai:** tidak ada tanggal/periode yang bertentangan di Beranda, Payroll, Notifikasi, dan Pengumuman.
 - **Validasi:** buka `#beranda`, `#payroll`, klik notifikasi; cek teks tanggal.
@@ -710,6 +711,8 @@ Membuat prototype HR:
 | 2026-12-03 | 0 | 0.5 | OpenCode | `[x]` | file ini | — | Cuti & template upload masuk scope |
 | 2026-12-03 | 0 | 0.6 | OpenCode | `[x]` | file ini | — | Plus Jakarta/Inter, biru #305BA3, sidebar + subnav ringkas |
 | 2026-12-03 | 0 | 0.7 | OpenCode | `[x]` | `HR_PRD.md`, `HR/HR_REPAIR_CHECKLIST.md`, `CLAUDE.md`, `AGENTS.md` | `git diff --check` | HR-100 ditautkan; cuti masuk scope; SET-03 diperluas |
+| 2026-12-03 | 0 | 0.8 | OpenCode | `[x]` | `HR/HR_BASELINE_ROUTES.md` | 40 screenshot (20 route × desktop/mobile) | Baseline di `%TEMP%\oc-shots\hr-baseline\` |
+| 2026-12-03 | 1 | 1.1 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.html`, `HR/hr.css` | `node --check`, screenshot `#payroll` | `DEMO_TODAY` 2026-12-03; Nov Paid, Des Draft; banner demo bertanggal |
 | 2026-12-03 | 1 | 1.10 (partial) | OpenCode | `[~]` | `HR/hr.js`, `HR/hr.html`, `HR/hr.css` | `node --check HR/hr.js` | SEC-004: banner demo, badge Simulasi, toast "Simulasi:"; CSV & error overlay belum |
 
 ---

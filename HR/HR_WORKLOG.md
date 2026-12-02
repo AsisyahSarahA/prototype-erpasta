@@ -56,3 +56,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check HR/hr.js` lulus; hash kedua resume identik sebelum hapus; label simulasi dicek via grep.
 - Next step: SEC-001/002/003 tetap backend; lanjut HR-100 0.8 baseline + 1.1 demo clock.
 - Blocker: SEC-001 authorization, SEC-002 upload validation, SEC-003 data sensitif.
+
+### 2026-12-03 - OpenCode - HR-100 0.8 baseline + 1.1 demo clock
+- Task: Simpan baseline 20 route HR (desktop/mobile); terapkan `DEMO_TODAY` 2026-12-03 dan periode payroll November 2026 Paid / Desember 2026 Draft.
+- File berubah: `HR/hr.js`, `HR/hr.html`, `HR/hr.css`, `HR/HR_BASELINE_ROUTES.md` (baru), `HR/HR_PROTOTYPE_100_CHECKLIST.md`, `HR/HR_WORKLOG.md`.
+- Validasi: `node --check HR/hr.js` lulus; 40 screenshot baseline (1500×1000 & 390×844) di `%TEMP%\oc-shots\hr-baseline\`; `#payroll` menampilkan Nov Paid + Des Draft; banner "Mode demo — 3 Des 2026".
+- Next step: 1.2 satu `currentUser` (topbar masih "Asisyah Sarah A."), lalu 1.3 presensi per user.
+- Blocker: tidak ada untuk 0.8/1.1; SEC-001/002/003 tetap backend.
