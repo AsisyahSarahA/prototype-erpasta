@@ -712,8 +712,8 @@ Membuat prototype HR:
 | 2026-12-03 | 0 | 0.6 | OpenCode | `[x]` | file ini | — | Plus Jakarta/Inter, biru #305BA3, sidebar + subnav ringkas |
 | 2026-12-03 | 0 | 0.7 | OpenCode | `[x]` | `HR_PRD.md`, `HR/HR_REPAIR_CHECKLIST.md`, `CLAUDE.md`, `AGENTS.md` | `git diff --check` | HR-100 ditautkan; cuti masuk scope; SET-03 diperluas |
 | 2026-12-03 | 0 | 0.8 | OpenCode | `[x]` | `HR/HR_BASELINE_ROUTES.md` | 40 screenshot (20 route × desktop/mobile) | Baseline di `%TEMP%\oc-shots\hr-baseline\` |
-| 2026-12-03 | 1 | 1.1 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.html`, `HR/hr.css` | `node --check`, screenshot `#payroll` | `DEMO_TODAY` 2026-12-03; Nov Paid, Des Draft; banner demo bertanggal |
 | 2026-12-03 | 1 | 1.10 (partial) | OpenCode | `[~]` | `HR/hr.js`, `HR/hr.html`, `HR/hr.css` | `node --check HR/hr.js` | SEC-004: banner demo, badge Simulasi, toast "Simulasi:"; CSV & error overlay belum |
+| 2026-12-03 | 1 | 1.1 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.html` | `node --check`, screenshot `#payroll`, 20 route tanpa console error | `DEMO_TODAY` 2026-12-03; Nov Paid, Des Draft; banner demo bertanggal |
 
 ---
 
