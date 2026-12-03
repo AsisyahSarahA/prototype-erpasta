@@ -232,3 +232,11 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check`; t53 13/13 lulus; smoke 132 kunjungan, t39 notifikasi, t (cuti), matrix 5.1 ulang tanpa pageerror.
 - Next step: 5.4 Accessibility.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 5.4 Accessibility
+- Task: Tes keyboard/ARIA otomatis `t54` (tab order, focus trap drawer & modal + kembali ke pemicu, Kanban & tabel keyboard, ARIA tablist/expanded/current di 21 route) + audit kontras/fokus 4.6 diulang.
+- Perbaikan: (1) header tabel sortable: `tabindex=0`, Enter/Spasi mengurutkan, `aria-sort`, fokus dipertahankan; (2) helper `ariaTabs()` (MutationObserver) memberi role tablist/tab, `aria-selected` dari kelas `.on`, roving tabindex untuk semua `.tabs`/`[role=tablist]` + handler panah/Home/End terdelegasi (tablist yang punya handler sendiri tetap dipakai); (3) `#mobileMenu` `aria-expanded`/`aria-controls` disinkronkan dengan `#sidebar.open` tanpa mengubah `sidebar.js` (B-01).
+- File berubah: `HR/hr.js`, `HR/hr.css`, `HR/hr.html` (cache v=20), checklist, worklog.
+- Validasi: `node --check`; t54 5/5, a11y 0/0, smoke 132 kunjungan, t360/t33/t36b/t37/t38 tanpa pageerror.
+- Next step: 5.5 Cross-module.
+- Blocker: tidak ada.

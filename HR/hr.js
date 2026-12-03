@@ -565,6 +565,43 @@ document.addEventListener('click', e => {
   buildNav();
 });
 
+/* ===== ARIA tabs generik (HR-100 5.4) =====
+   Semua `.tabs` dan `[role=tablist]` mendapat role tab, aria-selected (= kelas .on) dan roving tabindex.
+   Panah kiri/kanan, Home, End memindahkan + mengaktifkan tab; tablist yang punya handler sendiri memanggil preventDefault. */
+function ariaTabs(root = document) {
+  root.querySelectorAll('.tabs, [role="tablist"]').forEach(tl => {
+    tl.setAttribute('role', 'tablist');
+    const tabs = [...tl.children].filter(x => x.matches('button, a'));
+    if (!tabs.length) return;
+    const on = tabs.find(x => x.classList.contains('on') || x.classList.contains('active')) || tabs.find(x => x.getAttribute('aria-selected') === 'true') || tabs[0];
+    tabs.forEach(x => {
+      const sel = x === on;
+      x.setAttribute('role', 'tab');
+      if (x.getAttribute('aria-selected') !== String(sel)) x.setAttribute('aria-selected', String(sel));
+      x.tabIndex = sel ? 0 : -1;
+    });
+  });
+}
+let _ariaQueued = false;
+new MutationObserver(() => { if (_ariaQueued) return; _ariaQueued = true; queueMicrotask(() => { _ariaQueued = false; ariaTabs(); }); })
+  .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+document.addEventListener('keydown', e => {
+  const tab = e.target.closest && e.target.closest('[role="tab"]');
+  if (!tab || e.defaultPrevented || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  const tl = tab.closest('[role="tablist"]'); if (!tl) return;
+  const tabs = [...tl.querySelectorAll('[role="tab"]')], i = tabs.indexOf(tab);
+  const k = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  e.preventDefault();
+  const tlId = tl.id; tabs[k].click();
+  requestAnimationFrame(() => { const t2 = tlId ? document.getElementById(tlId) : tl; const all = t2 ? [...t2.querySelectorAll('[role="tab"]')] : tabs; (all[k] || tabs[k]).focus(); });
+});
+// Tombol menu mobile: sinkronkan aria-expanded dengan sidebar (toggle milik sidebar.js, tidak diubah — B-01)
+(() => {
+  const btn = document.getElementById('mobileMenu'), sync = () => { const sb = document.getElementById('sidebar'); if (btn) btn.setAttribute('aria-expanded', String(!!(sb && sb.classList.contains('open')))); };
+  if (!btn) return; btn.setAttribute('aria-controls', 'sidebar'); sync();
+  new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+})();
+
 /* ---------------- UI primitives ---------------- */
 function toast(msg, type = 'info') {
   const el = document.createElement('div');
@@ -653,7 +690,7 @@ function paintTable(id) {
     ${t.bulk ? `<div class="bulk ${t.sel.size ? 'show' : ''}"><b>${t.sel.size} dipilih</b>${t.bulk}</div>` : ''}
     <div class="tbl-wrap"><table class="tbl"><thead><tr>
       ${t.bulk ? '<th style="width:36px"><input type="checkbox" data-selall aria-label="Pilih semua"></th>' : ''}
-      ${t.cols.map(c => `<th class="${c.sort !== false ? 'sortable' : ''} ${c.cls || ''}" data-sort="${c.k}">${c.label}${t.sort === c.k ? (t.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}
+      ${t.cols.map(c => `<th class="${c.sort !== false ? 'sortable' : ''} ${c.cls || ''}" data-sort="${c.k}"${c.sort !== false ? ` tabindex="0" aria-sort="${t.sort === c.k ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'}"` : ''}>${c.label}${t.sort === c.k ? (t.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}
     </tr></thead><tbody>
       ${slice.length ? slice.map(r => `<tr class="${t.onRow ? 'click' : ''}" data-id="${r.id}"${t.onRow ? ' tabindex="0"' : ''}>
         ${t.bulk ? `<td><input type="checkbox" data-sel="${r.id}" ${t.sel.has(r.id) ? 'checked' : ''} aria-label="Pilih baris"></td>` : ''}
@@ -665,7 +702,12 @@ function paintTable(id) {
       <button class="btn btn-sm" data-pg="1" ${t.page >= pages ? 'disabled' : ''}>Berikutnya ›</button></span></div>`;
   const q = $('[data-q]', host);
   q.oninput = e => { t.q = e.target.value; t.page = 1; const pos = e.target.selectionStart; paintTable(id); const n = $('[data-q]', $('#tbl-' + id)); n.focus(); n.setSelectionRange(pos, pos); };
-  $$('[data-sort]', host).forEach(th => th.onclick = () => { if (th.dataset.sort === 'undefined') return; t.dir = t.sort === th.dataset.sort ? -t.dir : 1; t.sort = th.dataset.sort; paintTable(id); });
+  $$('[data-sort]', host).forEach(th => {
+    if (!th.classList.contains('sortable')) return;
+    const go = refocus => { if (th.dataset.sort === 'undefined') return; t.dir = t.sort === th.dataset.sort ? -t.dir : 1; t.sort = th.dataset.sort; paintTable(id); if (refocus) $(`#tbl-${id} th[data-sort="${th.dataset.sort}"]`)?.focus(); };
+    th.onclick = () => go(false);
+    th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(true); } };
+  });
   $$('[data-pg]', host).forEach(b => b.onclick = () => { t.page += +b.dataset.pg; paintTable(id); });
   if (t.onRow) $$('tbody tr[data-id]', host).forEach(tr => {
     tr.onclick = e => { if (e.target.closest('input,button,a,select')) return; t.onRow(+tr.dataset.id); };
