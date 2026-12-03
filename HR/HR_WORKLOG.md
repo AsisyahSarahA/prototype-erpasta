@@ -159,3 +159,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check`; diff piksel 8 halaman sebelum/sesudah (0,2–1,4%; Beranda 7,5% = jam + gradasi hero); smoke 22 route × 6 role tanpa pageerror; `git diff --check`.
 - Next step: 4.2 Tipografi.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 4.2 Tipografi
+- Task: Plus Jakarta Sans dimuat di `hr.html` (heading/UI), Inter untuk body. Token skala `--fs-page/card/body/table/caption/micro/display/hero` + line-height; body 14/22, h1 24/32, h3 16/24, tabel 13/20, caption 12/16. Ukuran pecahan (10.5/12.5/13.5px) dihapus; semua `font-size` px inline di `hr.js` diganti token.
+- File berubah: `HR/hr.html` (font + cache v=13), `HR/hr.css`, `HR/hr.js`, checklist, worklog.
+- Validasi: `node --check`; Playwright: font termuat, ukuran terukur sesuai, 12 halaman × 3 lebar tanpa overflow, smoke 132 kunjungan tanpa pageerror.
+- Next step: 4.3 Komponen konsisten.
+- Blocker: tidak ada.

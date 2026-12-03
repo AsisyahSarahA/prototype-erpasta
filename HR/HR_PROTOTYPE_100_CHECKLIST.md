@@ -571,16 +571,16 @@ Membuat prototype HR:
 - [x] Ganti hardcoded hex di `hr.js`/`hr.css` dengan token.
 - **File:** `HR/hr.css`, `HR/hr.js`
 
-### 4.2 — Tipografi
-- [ ] Load Plus Jakarta Sans.
-- [ ] Heading/UI pakai Plus Jakarta; body Inter (atau semua Plus Jakarta).
-- [ ] Skala:
+### 4.2 — Tipografi ✅ 2026-12-03
+- [x] Load Plus Jakarta Sans.
+- [x] Heading/UI pakai Plus Jakarta; body Inter (atau semua Plus Jakarta).
+- [x] Skala:
   - page title 24/32;
   - card title 16/24;
   - body 14/22;
   - caption 12/16;
   - table 13/20.
-- [ ] Hapus font-size aneh/inline.
+- [x] Hapus font-size aneh/inline.
 - **File:** `HR/hr.html`, `HR/hr.css`
 
 ### 4.3 — Komponen konsisten
@@ -734,6 +734,7 @@ Membuat prototype HR:
 | 2026-12-03 | 3 | 3.9 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html` | Playwright 6 role: HR 11 notifikasi (cuti, klaim, evaluasi, pengajuan PKL, payroll tutup 25 Des, 3 kontrak, PKL tanpa logbook, sync time log PM gagal, payroll Nov dibayar), Manager 5, Finance 1, Pembimbing 3, PKL 2, Karyawan 2; klik kontrak → Karyawan + drawer tab Kontrak, badge 11 → 10; klik sync → Pengaturan › Integrasi; Tandai semua dibaca → badge 0, tetap 0 setelah reload; cuti baru → item cuti kembali belum dibaca (badge 1); semua cuti disetujui → item hilang | `notifList()` dihitung dari data per role (hanya link ke halaman yang diizinkan); status baca per id + signature di demo store; badge lonceng = jumlah belum dibaca |
 | 2026-12-03 | 3 | 3.10 | Claude Code | `[x]` | checklist, worklog | Regresi penuh Fase 3 (Playwright, file://): smoke 22 route × 6 role tanpa pageerror; 3.1 cuti (ajukan → overlap ditolak → approve → feed PM 4 entri → dashboard & notif); 3.2 Employee 360 (7 tab, banner kontrak, Manager tanpa Payroll); 3.3 payroll 2 tab HR+Finance (Review → Approved live → Paid, THP Rp 91.782.409 sama); 3.4 rekrutmen → hire EMP-011; 3.5 logbook 82% → 86%; 3.6 laporan berubah saat data berubah + CSV; 3.7 integrasi gagal/retry; 3.8 template → sertifikat/surat + PDF A4 1 halaman; 3.9 notifikasi 6 role + status baca; 390px tanpa overflow | Fase 3 selesai kecuali PDF sebagai latar template (`[!]` B-03) dan editor geser field (versi lanjut) |
 | 2026-12-03 | 4 | 4.1 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | Hex di `hr.css` di luar `:root`: 0 (sebelumnya ±190); hex di `hr.js`: 3 yang disengaja (overlay error darurat, `canvas.fillStyle`, CSS slip HTML yang diunduh) dari ±80; diff piksel sebelum/sesudah 8 halaman 0,2–1,4% (Beranda 7,5% karena jam berjalan + gradasi hero); smoke 22 route × 6 role tanpa pageerror | Token font (heading Plus Jakarta Sans/body Inter/serif/script/mono), primary `#305BA3`, semantic success/warning/danger/info (+bg/soft/fg/border/strong), radius card 12 · control 8 · modal 16, shadow card/pop, spacing 4–32, palet avatar `--av-1..8`; `.card`, `.btn`, `.input`, `.modal` memakai token radius |
+| 2026-12-03 | 4 | 4.2 | Claude Code | `[x]` | `HR/hr.html`, `HR/hr.css`, `HR/hr.js` | Plus Jakarta Sans dimuat (`document.fonts.check` true); terukur: judul halaman Plus Jakarta 24/32, body Inter 14/22, tabel 13/20, caption 12/16, judul kartu 16/24; 12 halaman × 1440/768/390 tanpa overflow; smoke 22 route × 6 role tanpa pageerror | Token skala `--fs-*`/`--lh-*`; heading, tombol, subnav, angka KPI & jam memakai `--font-heading`; ukuran pecahan (10.5/12.5/13.5px) dihapus; semua `font-size` px inline di `hr.js` diganti token; sisa px di CSS hanya ukuran khusus (ikon, kertas sertifikat, avatar) |
 
 ---
 
