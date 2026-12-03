@@ -111,3 +111,11 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Catatan: unggah bukti tetap simulasi (hanya nama file disimpan). Demo pembimbing = Bagas, jadi Nadin (pembimbing Fajar) ditinjau lewat peran HR.
 - Next step: 3.6 Laporan berbasis data.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 3.6 Laporan berbasis data
+- Task: Halaman Laporan dihitung dari data: filter rentang tanggal (+ preset Bulan ini/3/6 bulan/Tahun ini, validasi rentang), KPI headcount/kehadiran/biaya payroll/pelamar→hired, kehadiran per bulan, headcount per tipe & tim, cuti per jenis, tabel biaya payroll per periode, funnel rekrutmen (stage tertinggi dari riwayat), kuota PKL per bulan; empty state per kartu; ekspor CSV seluruh metrik (tercatat di audit).
+- Catatan: belum ada tabel presensi historis di prototype — hari ini memakai presensi/Rekap Tim, hari sebelumnya riwayat demo deterministik (dilabeli di kartu). Cuti disetujui tidak dihitung absen.
+- File berubah: `HR/hr.js`, checklist, worklog.
+- Validasi: `node --check`; Playwright (lihat log checklist 3.6); `git diff --check`.
+- Next step: 3.7 Integration status panel.
+- Blocker: tidak ada.

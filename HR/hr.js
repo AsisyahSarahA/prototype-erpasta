@@ -2948,18 +2948,88 @@ reg('dokumen', 'Dokumen & Template', ['Dokumen & Template'], () => `
   load();
 });
 
-/* ===== Laporan ===== */
+/* ===== Laporan (HR-100 3.6): semua angka dihitung dari data, bisa difilter rentang tanggal ===== */
+const repDefault = () => ({ from: iso(new Date(TODAY.getFullYear(), TODAY.getMonth() - 5, 1)), to: iso(TODAY) });
+let repRange = repDefault();
+// Presensi: hari ini dari ATTENDANCE/Rekap Tim; hari sebelumnya = riwayat demo deterministik (backend: tabel attendance).
+const attOn = (e, d) => {
+  if (d < e.masuk || d > iso(TODAY) || !(parse(d).getDay() % 6)) return null;
+  if (leaveOn(d).some(l => l.employee_id === e.employee_id)) return 'Cuti';
+  if (d === iso(TODAY)) { const t = TEAM_TODAY.find(x => x.nama === e.nama); return t && t.status.startsWith('Hadir') ? 'Hadir' : 'Absen'; }
+  const h = [...(e.employee_id + d)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
+  return h % 100 < 94 ? 'Hadir' : 'Absen';
+};
+const repMonths = (from, to) => { const out = []; for (let d = new Date(parse(from).getFullYear(), parse(from).getMonth(), 1); iso(d) <= to; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) out.push(d); return out; };
+const FUNNEL = ['Applied', 'Screening', 'Interview', 'Technical Test', 'Offering', 'Hired'];
+function reportData({ from, to }) {
+  const staff = EMP.filter(e => e.tipe !== 'PKL' && e.status === 'Aktif');
+  const head = EMP.filter(e => e.status === 'Aktif' && e.masuk <= to);
+  const byTipe = ['Tetap', 'Freelance', 'PKL'].map(t => [t, head.filter(e => e.tipe === t).length]);
+  const byTim = [...new Set(head.map(e => e.tim))].sort().map(t => [t, head.filter(e => e.tim === t).length]);
+  const days = workDays(from, to < iso(TODAY) ? to : iso(TODAY));
+  const att = repMonths(from, to).map(m => {
+    const ds = days.filter(d => d.startsWith(iso(m).slice(0, 7))); let h = 0, a = 0, c = 0;
+    ds.forEach(d => staff.forEach(e => { const s = attOn(e, d); if (s === 'Hadir') h++; else if (s === 'Absen') a++; else if (s === 'Cuti') c++; }));
+    return { label: `${BULAN[m.getMonth()].slice(0, 3)} ${String(m.getFullYear()).slice(2)}`, h, a, c, rate: h + a ? Math.round(h / (h + a) * 1000) / 10 : null };
+  });
+  const tot = att.reduce((s, m) => ({ h: s.h + m.h, a: s.a + m.a }), { h: 0, a: 0 });
+  const lv = LEAVES.filter(l => l.start <= to && l.end >= from);
+  const lvDays = l => workDays(l.start > from ? l.start : from, l.end < to ? l.end : to).length;
+  const cuti = Object.entries(LEAVE_TYPES).map(([k, n]) => ({ n, hari: lv.filter(l => l.type === k && l.status === 'Disetujui').reduce((s, l) => s + lvDays(l), 0), req: lv.filter(l => l.type === k).length }));
+  const pay = PAYRUN.filter(r => { const [y, m] = r.id.slice(3).split('-').map(Number), s = iso(new Date(y, m - 1, 1)), e = iso(new Date(y, m, 0)); return s <= to && e >= from; })
+    .map(r => ({ periode: r.periode, status: r.status, ...runTotals(r) }));
+  const apps = APP.filter(a => a.applied_at >= from && a.applied_at <= to);
+  const reached = a => Math.max(...a.history.map(h => FUNNEL.indexOf(h.to)));
+  const funnel = FUNNEL.map((s, i) => [s, apps.filter(a => reached(a) >= i).length]);
+  const pkl = repMonths(from, to).map(m => { const st = monthStats(m.getFullYear(), m.getMonth()); return { label: `${BULAN[m.getMonth()].slice(0, 3)} ${String(m.getFullYear()).slice(2)}`, peak: st.peak, n: st.list.length }; });
+  return { head, byTipe, byTim, att, attRate: tot.h + tot.a ? Math.round(tot.h / (tot.h + tot.a) * 1000) / 10 : null, cuti, lvPending: lv.filter(l => l.status === 'Menunggu').length,
+    pay, payNet: pay.reduce((s, r) => s + r.net, 0), apps, funnel, rejected: apps.filter(a => a.stage === 'Rejected').length, pkl };
+}
+const repEmpty = msg => `<div class="empty-state"><div class="ei"><i class=fi-rr-folder-open></i></div><b>Tidak ada data</b><div>${msg}</div></div>`;
+const hbars = (rows, unit = '') => { const mx = Math.max(1, ...rows.map(r => r[1])); return rows.map(([k, v]) => `<div><div class="row"><b>${esc(k)}</b><span class="spacer"></span><span class="num caption">${v}${unit}</span></div><div class="bar"><i style="width:${Math.round(v / mx * 100)}%"></i></div></div>`).join(''); };
 reg('laporan', 'Laporan', ['Laporan'], () => {
-  const bars = [92, 88, 95, 90, 86, 93];
-  return `<div class="grid g4" style="margin-bottom:16px"><div class="card stat ok"><div class="k">Adopsi harian</div><div class="v">92%</div><div class="s up">Target ≥ 90%</div></div><div class="card stat"><div class="k">Waktu presensi</div><div class="v">7 dtk</div><div class="s up">Target ≤ 10 dtk</div></div><div class="card stat inf"><div class="k">Proses PKL</div><div class="v">4 mnt</div><div class="s up">Target &lt; 5 menit</div></div><div class="card stat warn"><div class="k">Koreksi payroll</div><div class="v">1,4%</div><div class="s up">Target &lt; 2%</div></div></div>
-  <div class="grid g2"><div class="card"><div class="card-h"><h3>Kehadiran 6 bulan terakhir (%)</h3></div><div class="card-b"><div class="chart">${bars.map((b, i) => `<div class="c"><span class="num">${b}</span><i style="height:${b}%"></i><span>${BULAN[(TODAY.getMonth() - 5 + i + 12) % 12].slice(0, 3)}</span></div>`).join('')}</div></div></div>
-  <div class="card"><div class="card-h"><h3>Komposisi pekerja</h3></div><div class="card-b stack">${['Tetap', 'Freelance', 'PKL'].map(t => { const n = EMP.filter(e => e.tipe === t).length, p = Math.round(n / EMP.length * 100); return `<div><div class="row"><b>${t}</b><span class="spacer"></span><span class="num caption">${n} orang · ${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`; }).join('')}
-  <button class="btn" id="repExp"><i class=fi-rr-download></i> Ekspor CSV</button></div></div></div>`;
+  const { from, to } = repRange, bad = from > to, D = bad ? null : reportData(repRange);
+  const preset = [['1m', 'Bulan ini'], ['3m', '3 bulan'], ['6m', '6 bulan'], ['ytd', 'Tahun ini']];
+  const bar = `<div class="card card-b row rep-filter" style="margin-bottom:16px;flex-wrap:wrap;gap:10px">
+    <label class="lbl" for="repFrom" style="margin:0">Dari</label><input class="input" type="date" id="repFrom" value="${from}" max="${iso(TODAY)}" style="width:auto">
+    <label class="lbl" for="repTo" style="margin:0">sampai</label><input class="input" type="date" id="repTo" value="${to}" style="width:auto">
+    ${preset.map(([k, l]) => `<button class="chip" data-rp="${k}">${l}</button>`).join('')}<span class="spacer"></span>
+    <button class="btn" id="repExp" ${bad ? 'disabled' : ''}><i class=fi-rr-download></i> Ekspor CSV</button></div>`;
+  if (bad) return bar + `<div class="banner danger"><i class=fi-rr-cross-circle></i> <span>Tanggal awal harus sebelum tanggal akhir.</span></div>`;
+  const pd = D.pkl.length ? Math.max(...D.pkl.map(p => p.peak)) : 0;
+  return `${bar}
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card stat"><div class="k">Headcount aktif</div><div class="v">${D.head.length}</div><div class="s muted">per ${fmtD(to)}</div></div>
+    <div class="card stat ${D.attRate === null ? '' : D.attRate >= 90 ? 'ok' : 'warn'}"><div class="k">Tingkat kehadiran</div><div class="v">${D.attRate === null ? '—' : String(D.attRate).replace('.', ',') + '%'}</div><div class="s muted">hadir / (hadir + absen), cuti tidak dihitung</div></div>
+    <div class="card stat inf"><div class="k">Biaya payroll (THP)</div><div class="v">${D.pay.length ? rp(D.payNet) : '—'}</div><div class="s muted">${D.pay.length} periode payroll</div></div>
+    <div class="card stat"><div class="k">Pelamar → hired</div><div class="v">${D.apps.length} → ${D.funnel[5][1]}</div><div class="s muted">melamar dalam rentang</div></div></div>
+  <div class="grid g2 rep-grid">
+    <div class="card"><div class="card-h"><h3>Kehadiran per bulan (%)</h3><span class="caption">Hari ini dari presensi; sebelumnya riwayat demo</span></div><div class="card-b">${D.att.some(m => m.rate !== null) ? `<div class="chart">${D.att.map(m => `<div class="c" title="${m.h} hadir · ${m.a} absen · ${m.c} cuti"><span class="num">${m.rate === null ? '—' : Math.round(m.rate)}</span><i style="height:${m.rate || 0}%"></i><span>${m.label}</span></div>`).join('')}</div>` : repEmpty('Belum ada hari kerja dalam rentang ini.')}</div></div>
+    <div class="card"><div class="card-h"><h3>Headcount</h3><span class="caption">Aktif per ${fmtD(to)}</span></div><div class="card-b stack">${D.head.length ? `<div class="caption">Per tipe</div>${hbars(D.byTipe, ' orang')}<div class="caption" style="margin-top:6px">Per tim</div>${hbars(D.byTim, ' orang')}` : repEmpty('Belum ada karyawan aktif pada tanggal ini.')}</div></div>
+    <div class="card"><div class="card-h"><h3>Cuti & izin</h3><a href="#cuti">Kelola →</a></div><div class="card-b stack">${D.cuti.some(c => c.req) ? hbars(D.cuti.map(c => [c.n, c.hari]), ' hari disetujui') + `<div class="caption">${D.cuti.reduce((s, c) => s + c.req, 0)} pengajuan · ${D.lvPending} menunggu</div>` : repEmpty('Tidak ada pengajuan cuti dalam rentang ini.')}</div></div>
+    <div class="card"><div class="card-h"><h3>Biaya payroll</h3><a href="#payroll">Payroll →</a></div><div class="card-b">${D.pay.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Periode</th><th>Status</th><th class="num">Orang</th><th class="num">Bruto</th><th class="num">THP</th></tr></thead><tbody>${D.pay.map(r => `<tr><td>${r.periode}</td><td>${lz(r.status, r.status === 'Paid' ? 'success' : r.status === 'Draft' ? 'neutral' : 'warning')}</td><td class="num">${r.count}</td><td class="num">${rp(r.gross)}</td><td class="num">${rp(r.net)}</td></tr>`).join('')}</tbody></table></div>` : repEmpty('Tidak ada periode payroll dalam rentang ini.')}</div></div>
+    <div class="card"><div class="card-h"><h3>Funnel rekrutmen</h3><a href="#pipeline">Pipeline →</a></div><div class="card-b stack">${D.apps.length ? hbars(D.funnel, ' pelamar') + `<div class="caption">${D.rejected} ditolak · konversi ${Math.round(D.funnel[5][1] / D.apps.length * 100)}%</div>` : repEmpty('Tidak ada pelamar dalam rentang ini.')}</div></div>
+    <div class="card"><div class="card-h"><h3>Kuota PKL</h3><a href="#kalender">Kalender →</a></div><div class="card-b">${D.pkl.some(p => p.n) ? `<div class="chart">${D.pkl.map(p => `<div class="c" title="${p.n} peserta"><span class="num">${p.peak}/${S.settings.quotaMax}</span><i style="height:${Math.min(100, p.peak / S.settings.quotaMax * 100)}%;${p.peak >= S.settings.quotaMax ? 'background:var(--danger)' : ''}"></i><span>${p.label}</span></div>`).join('')}</div><div class="caption">Puncak okupansi ${pd}/${S.settings.quotaMax}</div>` : repEmpty('Tidak ada peserta PKL dalam rentang ini.')}</div></div>
+  </div>`;
 }, () => {
+  const set = (from, to) => { repRange = { from, to }; render(); };
+  $('#repFrom').onchange = e => set(e.target.value || repDefault().from, repRange.to);
+  $('#repTo').onchange = e => set(repRange.from, e.target.value || iso(TODAY));
+  $$('[data-rp]').forEach(b => b.onclick = () => {
+    const y = TODAY.getFullYear(), m = TODAY.getMonth(), k = b.dataset.rp;
+    set(iso(k === 'ytd' ? new Date(y, 0, 1) : new Date(y, m - ({ '1m': 0, '3m': 2, '6m': 5 }[k]), 1)), iso(TODAY));
+  });
   $('#repExp') && ($('#repExp').onclick = () => {
-    const rows = [['metrik', 'nilai', 'target'], ['Adopsi harian', '92%', '>= 90%'], ['Waktu presensi', '7 detik', '<= 10 detik'], ['Proses PKL', '4 menit', '< 5 menit'], ['Koreksi payroll', '1,4%', '< 2%'], [], ['komposisi', 'jumlah', 'persentase']];
-    ['Tetap', 'Freelance', 'PKL'].forEach(t => { const n = EMP.filter(e => e.tipe === t).length; rows.push([t, n, Math.round(n / EMP.length * 100) + '%']); });
-    downloadCsv(`laporan-hr-${iso(TODAY)}.csv`, rows);
+    const D = reportData(repRange), rows = [['Laporan HR', `${repRange.from} s.d. ${repRange.to}`], [],
+      ['Headcount aktif', D.head.length], ['Tingkat kehadiran (%)', D.attRate ?? ''], ['Biaya payroll THP', D.payNet], [],
+      ['headcount_tipe', 'jumlah'], ...D.byTipe, [], ['headcount_tim', 'jumlah'], ...D.byTim, [],
+      ['bulan', 'hadir', 'absen', 'cuti', 'kehadiran_%'], ...D.att.map(m => [m.label, m.h, m.a, m.c, m.rate ?? '']), [],
+      ['jenis_cuti', 'hari_disetujui', 'pengajuan'], ...D.cuti.map(c => [c.n, c.hari, c.req]), [],
+      ['periode_payroll', 'status', 'orang', 'bruto', 'potongan', 'thp'], ...D.pay.map(r => [r.periode, r.status, r.count, r.gross, r.ded, r.net]), [],
+      ['stage_rekrutmen', 'pelamar'], ...D.funnel, ['Rejected', D.rejected], [],
+      ['bulan', 'puncak_pkl', 'kuota', 'peserta'], ...D.pkl.map(p => [p.label, p.peak, S.settings.quotaMax, p.n])];
+    downloadCsv(`laporan-hr-${repRange.from}_${repRange.to}.csv`, rows);
+    audit('Ekspor', 'Laporan', `${repRange.from} s.d. ${repRange.to}`);
     toast('Laporan diekspor ke CSV', 'success');
   });
 });

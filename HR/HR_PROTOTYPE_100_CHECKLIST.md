@@ -110,7 +110,7 @@ Membuat prototype HR:
 | 0 | Keputusan & baseline | `[x]` | Semua keputusan dikunci, dokumen diperbarui |
 | 1 | Trust & data integrity | `[x]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
-| 3 | Kelengkapan fitur | `[~]` (3.1–3.5 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
+| 3 | Kelengkapan fitur | `[~]` (3.1–3.6 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
 | 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
 
@@ -425,17 +425,17 @@ Membuat prototype HR:
 - **Validasi:** isi logbook → approve → progress naik.
 
 ### 3.6 — Laporan berbasis data
-- [ ] Ganti `bars = [92, 88, 95, ...]` dengan perhitungan dari data.
-- [ ] Metrics:
+- [x] Ganti `bars = [92, 88, 95, ...]` dengan perhitungan dari data.
+- [x] Metrics:
   - headcount per tipe/tim;
   - attendance rate;
   - cuti;
   - payroll cost;
   - recruitment funnel;
   - PKL quota.
-- [ ] Date range filter.
-- [ ] Export CSV/Excel.
-- [ ] Empty state jika data kosong.
+- [x] Date range filter.
+- [x] Export CSV/Excel.
+- [x] Empty state jika data kosong.
 - **File:** `HR/hr.js`, `HR/hr.css`
 - **Kriteria selesai:** angka laporan berubah saat data berubah.
 - **Validasi:** tambah karyawan/cuti; cek laporan.
@@ -550,7 +550,7 @@ Membuat prototype HR:
 - [x] Payroll breakdown + sync.
 - [x] Rekrutmen tambah pelamar + hire.
 - [x] PKL logbook + progress.
-- [ ] Laporan dari data.
+- [x] Laporan dari data.
 - [ ] Template upload sertifikat/surat.
 - [ ] Log diperbarui.
 
@@ -728,6 +728,7 @@ Membuat prototype HR:
 | 2026-12-03 | 3 | 3.3 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `finance/finance.js`, `finance/index.html`, `HR_PRD.md` | Playwright 2 tab (HR + Finance): HR kirim Review → Finance tak bisa lompat ke Paid → Approve (HR berubah live via `storage`) → Paid → reload HR tetap Paid; THP Rp 91.782.409 sama di kedua modul; ubah PPh setelah Paid tidak mengubah angka; smoke 21 route × 6 role tanpa pageerror; 390px tanpa overflow | Breakdown expand per baris; potongan BPJS/PPh placeholder di Pengaturan › Komponen Payroll; snapshot November dibekukan; riwayat approval; panel Sinkron ke Finance; slip cetak/unduh; Slip Gaji Saya per user (bukan hardcode Dewi) |
 | 2026-12-03 | 3 | 3.4 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `HR_PRD.md` | Playwright: form kosong/CV .txt/email duplikat ditolak → pelamar masuk Applied → interview Online tanpa link ditolak → jadwal tersimpan (stage → Interview) → Selesai → scorecard + catatan → panah kanan → offer (tanggal lampau ditolak) → Jadikan Karyawan EMP-011 mulai 4 Jan 2027 → Hired terkunci → reload tetap; career page publik masuk Applied (sumber Career page, tanpa nama placeholder); Manager bisa scorecard/catatan, tidak bisa tambah/pindah/hire; payroll Desember tidak berubah (Rp 91.782.409); smoke 21 route × 6 role tanpa pageerror; 390px tanpa overflow | Tombol Tambah Pelamar; form + upload CV (PDF/DOC ≤2 MB) + isi dari CV (simulasi); drawer 5 tab (Profil, Riwayat stage, Interview, Scorecard, Catatan); offer (tipe, gaji/rate, mulai, atasan) → hire via `employeeIdentity()`; pelamar & hire disimpan di demo store; payroll Draft hanya karyawan yang mulai ≤ akhir bulan |
 | 2026-12-03 | 3 | 3.5 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `sidebar.js`, `HR_PRD.md` | Playwright: Nadin isi logbook (aktivitas pendek & tanggal duplikat ditolak; bukti PNG) → perbaiki entri Revisi (link https) → HR minta revisi (komentar < 10 karakter ditolak) lalu setujui semua → progres Nadin 82% → 86% (56/65 hari); reload tetap; sertifikat Nadia (2%) terkunci, Fikri (91%) bisa tanpa nilai; dashboard & banner: Omar tanpa logbook minggu ini; notif pembimbing 2 logbook menunggu; employee/finance "Akses dibatasi", manager read-only; smoke 21 route × 6 role tanpa pageerror; 390px tanpa overflow (form di atas riwayat) | Route `#logbook` (PKL: isi/perbaiki + riwayat per minggu; pembimbing/HR: ringkasan peserta, filter, setujui/revisi, setujui massal); progres = hari disetujui / hari kerja periode; evaluasi ≥ 80% logbook, sertifikat ≥ 70% (Pengaturan › PKL) |
+| 2026-12-03 | 3 | 3.6 | Claude Code | `[x]` | `HR/hr.js` | Playwright: default 6 bulan (headcount 10, kehadiran 92,8%, payroll 2 periode Rp 183.778.409, funnel 7 pelamar); preset Bulan ini; rentang 2025 Q1 → 4 empty state; rentang terbalik → pesan error; tambah karyawan + cuti disetujui → headcount 10 → 11, cuti & payroll Desember ikut berubah; CSV 39 baris; 390px tanpa overflow | `bars` statis & KPI target dihapus; `reportData(range)`: headcount per tipe/tim, kehadiran per bulan (hari ini dari presensi, sebelumnya riwayat demo deterministik), cuti per jenis, biaya payroll per periode, funnel dari riwayat stage, puncak kuota PKL |
 
 ---
 
@@ -752,7 +753,7 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 3. ~~**3.3** — Payroll breakdown & sinkron Finance~~ ✅ selesai 2026-12-03.
 4. ~~**3.4** — Rekrutmen (job detail, hire → employee)~~ ✅ selesai 2026-12-03.
 5. ~~**3.5** — PKL logbook~~ ✅ selesai 2026-12-03.
-6. **3.6** — Laporan berbasis data.
+6. ~~**3.6** — Laporan berbasis data~~ ✅ selesai 2026-12-03.
 7. **3.7** — Integration status panel.
 8. **3.8** — Upload desain sertifikat & surat.
 9. **3.9** — Notification center.
