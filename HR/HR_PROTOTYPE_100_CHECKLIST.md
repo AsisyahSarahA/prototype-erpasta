@@ -110,7 +110,7 @@ Membuat prototype HR:
 | 0 | Keputusan & baseline | `[x]` | Semua keputusan dikunci, dokumen diperbarui |
 | 1 | Trust & data integrity | `[x]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
-| 3 | Kelengkapan fitur | `[~]` (3.1 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
+| 3 | Kelengkapan fitur | `[~]` (3.1–3.2 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
 | 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
 
@@ -368,7 +368,7 @@ Membuat prototype HR:
 - **Validasi:** ajukan → approve → cek kalender & dashboard.
 
 ### 3.2 — Employee 360
-- [ ] Drawer karyawan menjadi tabs:
+- [x] Drawer karyawan menjadi tabs:
   - Data pribadi
   - Kontrak & probation
   - Dokumen
@@ -376,11 +376,11 @@ Membuat prototype HR:
   - Payroll
   - Proyek/PM
   - Aset/Onboarding (bisa read-only)
-- [ ] Tampilkan `employee_id`/`user_id` kecil di drawer.
-- [ ] Tampilkan skills, availability, capacity, atasan, tanggal masuk.
-- [ ] Kontrak: mulai, selesai, status, alert jika < 30/60 hari.
-- [ ] Riwayat payroll: periode, gross, net, status.
-- [ ] Proyek: project_id, role, jam approved dari PM.
+- [x] Tampilkan `employee_id`/`user_id` kecil di drawer.
+- [x] Tampilkan skills, availability, capacity, atasan, tanggal masuk.
+- [x] Kontrak: mulai, selesai, status, alert jika < 30/60 hari.
+- [x] Riwayat payroll: periode, gross, net, status.
+- [x] Proyek: project_id, role, jam approved dari PM.
 - **File:** `HR/hr.js`, `HR/hr.css`
 - **Kriteria selesai:** HR bisa menjawab “siapa orang ini, kontraknya sampai kapan, project apa, gajinya berapa” dari satu drawer.
 
@@ -546,7 +546,7 @@ Membuat prototype HR:
 
 ### 3.10 — Gate Fase 3
 - [x] Cuti & Izin end-to-end.
-- [ ] Employee 360 tabs.
+- [x] Employee 360 tabs.
 - [ ] Payroll breakdown + sync.
 - [ ] Rekrutmen tambah pelamar + hire.
 - [ ] PKL logbook + progress.
@@ -724,6 +724,7 @@ Membuat prototype HR:
 | 2026-12-03 | 2 | 2.8 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.css` | kanban ←/→, tabel Enter, tabs panah | ARIA tabs, ikon dekoratif, reduced motion |
 | 2026-12-03 | 2 | 2.9 | OpenCode | `[x]` | file ini | gate Fase 2 lengkap | Lanjut Fase 3 |
 | 2026-12-03 | 3 | 3.1 | OpenCode + Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `sidebar.js`, `MP/vanilla/src/data/mockData.js`, `HR_PRD.md` | E2E Playwright: Karyawan ajukan → overlap ditolak → HR setujui → feed/dashboard/notif; 6 role tanpa pageerror; 390px tanpa overflow; PM feed diuji di Node | Route `#cuti`, saldo 12 hari, kalender tim, approval HR/Manager, feed `asta.hr.leave.feed` dibaca PM (`leaveHoursThisWeek`/`onLeave`); notif keputusan untuk pemohon; notif PKL hanya HR/Manager |
+| 2026-12-03 | 3 | 3.2 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `HR_PRD.md` | Playwright: 7 tab tiap karyawan, panah ←/→ wrap, Manager tanpa tab Payroll, 390px tanpa overflow, tanpa pageerror | Drawer 7 tab (pribadi, kontrak, dokumen, cuti, payroll, proyek/PM, aset & onboarding); `contractInfo()` alert ≤30/≤60 hari; banner kontrak di halaman Karyawan (HR, non-PKL); seed `EMP_360` + `PM_PROJECT_MEMBERS` diperluas |
 
 ---
 
@@ -744,7 +745,7 @@ Membuat prototype HR:
 Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 
 1. ~~**3.1** — Cuti & Izin v1~~ ✅ selesai 2026-12-03.
-2. **3.2** — Employee 360.
+2. ~~**3.2** — Employee 360~~ ✅ selesai 2026-12-03.
 3. **3.3** — Payroll breakdown & sinkron Finance.
 4. **3.4** — Rekrutmen (job detail, hire → employee).
 5. **3.5** — PKL logbook.

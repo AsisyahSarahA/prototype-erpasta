@@ -574,6 +574,17 @@ leave_requests(leave_id, employee_id, type[tahunan|sakit|izin], start_date, end_
 leave_balances(employee_id, year, quota_days=12, used_days, remaining_days)
 ```
 
+**Employee 360 (kontrak & aset):**
+
+```text
+employee_contracts(contract_id, employee_id, type[PKWTT|PKWT|Freelance|PKL], start_date,
+                   end_date NULL, probation_end NULL, status, document_id)
+employee_assets(asset_id, employee_id, label, handed_over_at, returned_at)
+onboarding_tasks(employee_id, task, done_at)
+```
+
+Alert kontrak: `end_date - today <= 30` → danger, `<= 60` → warning (PKL dikecualikan dari banner karyawan; ditangani modul PKL). Tab Payroll hanya untuk HR/Finance; riwayat payroll dan jam proyek dibaca dari Finance/PM, bukan disalin ke HR.
+
 Aturan: `start_date <= end_date`; cuti tahunan tidak boleh melebihi `remaining_days`; tidak boleh overlap dengan pengajuan lain yang belum ditolak; approval oleh HR/Manager. Cuti `Disetujui` memicu event `employee.availability.changed` (field `leave_hours_week`) ke PM. Prototype: feed `localStorage['asta.hr.leave.feed']` = `[{employee_id, nama, start_date, end_date, availability:'Cuti'}]`, dibaca `MP/vanilla/src/data/mockData.js` untuk mengisi `leaveHoursThisWeek`/`onLeave`.
 
 ### 17.2 Attendance, daily log, workload malam

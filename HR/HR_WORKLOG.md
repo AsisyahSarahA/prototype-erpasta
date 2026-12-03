@@ -76,3 +76,11 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check` HR/hr.js & mockData.js; Playwright (file://, Chromium 1243): Karyawan ajukan → overlap ditolak → HR setujui → feed/dashboard/notif benar; `#cuti` × 6 role tanpa pageerror; 390px `scrollWidth === innerWidth`; feed PM diuji di Node (cuti hari ini → 8 jam, onLeave). `git diff --check` bersih.
 - Next step: 3.2 Employee 360 (drawer jadi tabs; bagian Cuti sudah ada).
 - Blocker: server lokal (`python -m http.server`) ditolak permission di sesi Claude Code, jadi uji MP di browser belum dilakukan—hanya uji modul di Node.
+
+### 2026-12-03 - Claude Code - HR-100 3.2 Employee 360
+- Task: Drawer karyawan jadi 7 tab (Data pribadi, Kontrak, Dokumen, Cuti, Payroll [HR/Finance saja], Proyek/PM, Aset & Onboarding read-only) dengan ARIA tabs + panah/Home/End. Header menampilkan `employee_id · user_id` dan alert kontrak ≤30 (merah)/≤60 hari (kuning). Halaman Karyawan (HR) punya banner "N kontrak berakhir ≤ 60 hari" yang membuka drawer langsung di tab Kontrak.
+- File berubah: `HR/hr.js` (`EMP_360`, `PM_PROJECT_NAMES`, `PM_PROJECT_MEMBERS` diperluas EMP-002..006, `contractInfo`, `contractAlerts`, `empPayHistory`, `empProjects`, `empDrawer(e, tab)`), `HR/hr.css` (`.emp-tabs` pil wrap, `.skill-tag`), `HR/hr.html` (cache v=5), `HR_PRD.md` (model kontrak/aset), checklist, worklog.
+- Validasi: `node --check`; Playwright file:// — semua tab Dewi terisi, Freelance Hana sisa 59 hari, Manager tanpa tab Payroll, 390px `scrollWidth === innerWidth`, 0 pageerror. `git diff --check` bersih.
+- Catatan: riwayat payroll per karyawan memakai `computePayslip` yang sama untuk Nov & Des (prototype, belum ada snapshot per periode) — dikerjakan di 3.3.
+- Next step: 3.3 Payroll breakdown & sinkron Finance.
+- Blocker: tidak ada.

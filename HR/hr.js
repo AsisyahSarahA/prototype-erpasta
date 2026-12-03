@@ -122,7 +122,30 @@ const employeeIdentity = e => {
 EMP.forEach(employeeIdentity);
 const personId = (prefix, id) => `PER-${prefix}-${String(id).padStart(3, '0')}`;
 const PM_EMPLOYEE_FEED = () => EMP.filter(e => e.status === 'Aktif' && e.tipe !== 'PKL').map(e => ({ employee_id: e.employee_id, user_id: e.user_id, nama: e.nama, role: e.jabatan, skills: e.skills, availability: e.availability, capacity_weekly_hours: e.capacity_weekly_hours }));
-const PM_PROJECT_MEMBERS = [{ project_id: 'PRJ-MOB-01', employee_id: 'EMP-007', user_id: 'USR-007', role: 'Mobile Developer', access_level: 'member' }, { project_id: 'PRJ-DSG-01', employee_id: 'EMP-008', user_id: 'USR-008', role: 'Illustrator', access_level: 'member' }];
+const PM_PROJECT_MEMBERS = [
+  { project_id: 'PRJ-MOB-01', employee_id: 'EMP-007', user_id: 'USR-007', role: 'Mobile Developer', access_level: 'member' },
+  { project_id: 'PRJ-DSG-01', employee_id: 'EMP-008', user_id: 'USR-008', role: 'Illustrator', access_level: 'member' },
+  { project_id: 'PRJ-ERP-01', employee_id: 'EMP-002', user_id: 'USR-002', role: 'Tech Lead', access_level: 'lead' },
+  { project_id: 'PRJ-WEB-01', employee_id: 'EMP-002', user_id: 'USR-002', role: 'Reviewer', access_level: 'member' },
+  { project_id: 'PRJ-WEB-01', employee_id: 'EMP-003', user_id: 'USR-003', role: 'Frontend Developer', access_level: 'member' },
+  { project_id: 'PRJ-ERP-01', employee_id: 'EMP-004', user_id: 'USR-004', role: 'Backend Developer', access_level: 'member' },
+  { project_id: 'PRJ-WEB-01', employee_id: 'EMP-005', user_id: 'USR-005', role: 'UI/UX Designer', access_level: 'member' },
+  { project_id: 'PRJ-ERP-01', employee_id: 'EMP-006', user_id: 'USR-006', role: 'QA Engineer', access_level: 'member' }
+];
+const PM_PROJECT_NAMES = { 'PRJ-ERP-01': 'Astacode ERP', 'PRJ-WEB-01': 'Website Klien Retail', 'PRJ-MOB-01': 'Aplikasi Mobile Kasir', 'PRJ-DSG-01': 'Aset Desain Kampanye' };
+
+// Employee 360 (HR-100 3.2): kontrak, skills, aset. Seed prototype; backend = employee_contracts/assets.
+const EMP_360 = {
+  1: { skills: ['HR Operations', 'Payroll', 'Rekrutmen'], kontrak: { jenis: 'PKWTT', mulai: '2021-02-01', selesai: null, probation_end: '2021-05-01' }, aset: ['Laptop LAP-001', 'Kartu akses ACC-001'] },
+  2: { skills: ['Laravel 11', 'Arsitektur sistem', 'Code review'], kontrak: { jenis: 'PKWTT', mulai: '2020-06-15', selesai: null, probation_end: '2020-09-15' }, aset: ['Laptop LAP-002', 'Monitor MON-004', 'Kartu akses ACC-002'] },
+  3: { skills: ['React', 'Tailwind CSS', 'Chart.js'], kontrak: { jenis: 'PKWT', mulai: '2025-03-07', selesai: '2026-12-31', probation_end: null }, aset: ['Laptop LAP-007', 'Kartu akses ACC-003'] },
+  4: { skills: ['Laravel 11', 'PostgreSQL', 'REST API'], kontrak: { jenis: 'PKWT', mulai: '2025-08-22', selesai: '2027-01-25', probation_end: null }, aset: ['Laptop LAP-009', 'Kartu akses ACC-004'] },
+  5: { skills: ['Figma', 'Design system', 'User research'], kontrak: { jenis: 'PKWTT', mulai: '2023-01-09', selesai: null, probation_end: '2023-04-09' }, aset: ['MacBook MAC-002', 'Tablet TAB-001'] },
+  6: { skills: ['Playwright', 'K6', 'Test plan'], kontrak: { jenis: 'PKWT', mulai: '2026-05-02', selesai: '2027-05-01', probation_end: null }, aset: ['Laptop LAP-011'] },
+  7: { skills: ['Flutter', 'Kotlin'], kontrak: { jenis: 'Freelance', mulai: '2024-02-01', selesai: '2027-01-31', probation_end: null }, aset: [] },
+  8: { skills: ['Ilustrasi', 'Motion'], kontrak: { jenis: 'Freelance', mulai: '2024-07-15', selesai: '2027-06-30', probation_end: null }, aset: [] }
+};
+EMP.forEach(e => { const x = EMP_360[e.id]; if (x && !e.skills.length) e.skills = [...x.skills]; });
 
 // Klaim Workload Malam (ABS-07 s/d ABS-09). Data ini dipakai bersama oleh
 // halaman Workload Malam dan kalkulasi insentif payroll.
@@ -1183,6 +1206,7 @@ function saveEmp(existing) {
   audit(existing ? 'Ubah' : 'Tambah', 'Karyawan', nama); toast('Data karyawan disimpan', 'success'); return true;
 }
 reg('karyawan', 'Karyawan', ['Karyawan'], () => `
+  ${S.role === 'hr' && contractAlerts().length ? `<div class="banner warn"><i class=fi-rr-triangle-warning></i> <span><b>${contractAlerts().length} kontrak berakhir ≤ 60 hari:</b> ${contractAlerts().map(({ e, c }) => `<a href="#" data-ctr="${e.id}">${esc(e.nama)} (${c.daysLeft} hari)</a>`).join(', ')}</span></div>` : ''}
   <div class="card">${table('emp', {
   rows: () => EMP, size: 8,
   bulk: '<button class="btn btn-sm" id="bulkExport">Ekspor CSV</button> <button class="btn btn-sm" id="bulkMsg">Kirim pengumuman <span class="sim-badge">Simulasi</span></button>',
@@ -1204,26 +1228,86 @@ reg('karyawan', 'Karyawan', ['Karyawan'], () => `
     const bm = $('#bulkMsg', h); if (bm) bm.onclick = () => simToast('Pengumuman terkirim', 'success');
   }
 })}</div>`, () => {
+  $$('[data-ctr]').forEach(a => a.onclick = ev => { ev.preventDefault(); empDrawer(EMP.find(x => x.id === +a.dataset.ctr), 'kontrak'); });
   const t = TBL.emp, base = t.rows; t.rows = () => base().filter(e => !t.f || t.f === 'Semua' || e.tipe === t.f); paintTable('emp');
 }, () => `<button class="btn btn-primary" id="btnAddEmp">+ Tambah Karyawan</button>`);
-function empDrawer(e) {
+/* ===== Employee 360 (HR-100 3.2) ===== */
+function contractInfo(e) {
+  const pkl = e.tipe === 'PKL' ? PKL.find(p => p.employee_id === e.employee_id || p.nama === e.nama) : null;
+  const k = pkl ? { jenis: 'PKL', mulai: pkl.mulai, selesai: pkl.selesai, probation_end: null } : (EMP_360[e.id]?.kontrak || { jenis: e.tipe === 'Freelance' ? 'Freelance' : 'PKWTT', mulai: e.masuk, selesai: null, probation_end: null });
+  const today = iso(TODAY), daysLeft = k.selesai ? Math.round((parse(k.selesai) - parse(today)) / 86400000) : null;
+  const status = e.status !== 'Aktif' ? 'Nonaktif' : daysLeft !== null && daysLeft < 0 ? 'Berakhir' : k.probation_end && k.probation_end > today ? 'Probation' : 'Aktif';
+  const alert = daysLeft === null || daysLeft < 0 || e.status !== 'Aktif' ? null : daysLeft <= 30 ? 'danger' : daysLeft <= 60 ? 'warn' : null;
+  return { ...k, daysLeft, status, alert };
+}
+const contractAlerts = () => EMP.filter(e => e.status === 'Aktif' && e.tipe !== 'PKL').map(e => ({ e, c: contractInfo(e) })).filter(x => x.c.alert);
+function empPayHistory(e) {
   const s = e.tipe === 'PKL' ? null : computePayslip(e);
+  return s ? PAYRUN.map(r => ({ id: r.id, periode: r.periode, status: r.status, gross: s.gross, net: s.net })) : [];
+}
+function empProjects(e) {
+  return PM_PROJECT_MEMBERS.filter(m => m.employee_id === e.employee_id).map(m => ({
+    ...m, nama: PM_PROJECT_NAMES[m.project_id] || m.project_id,
+    approved: PM_TIME_LOGS.filter(l => l.employee_id === e.employee_id && l.project_id === m.project_id && l.approval_status === 'Approved').reduce((a, l) => a + l.duration_hours, 0),
+    logged: LOGS.filter(l => l.nama === e.nama && l.project_id === m.project_id).reduce((a, l) => a + (+l.jam || 0), 0)
+  }));
+}
+const EMP_TABS = [['pribadi', 'Data pribadi'], ['kontrak', 'Kontrak'], ['dokumen', 'Dokumen'], ['cuti', 'Cuti'], ['payroll', 'Payroll'], ['proyek', 'Proyek/PM'], ['aset', 'Aset & Onboarding']];
+function empDrawer(e, tab = 'pribadi') {
+  const canPay = ['hr', 'finance'].includes(S.role), c = contractInfo(e);
+  const tabs = EMP_TABS.filter(([k]) => k !== 'payroll' || canPay);
+  if (!tabs.some(([k]) => k === tab)) tab = 'pribadi';
+  const kv = rows => `<dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const P = {
+    pribadi: () => kv([
+      ['Email', esc(e.email)], ['Tipe', lz(e.tipe, { Tetap: 'primary', Freelance: 'info', PKL: 'warning' }[e.tipe])], ['Tim', esc(e.tim)], ['Jabatan', esc(e.jabatan)],
+      ['Atasan', esc(e.atasan)], ['Bergabung', fmtD(e.masuk)], ['Status', lz(e.status, e.status === 'Aktif' ? 'success' : 'neutral')],
+      ['Availability', lz(leaveOn(iso(TODAY)).some(l => l.employee_id === e.employee_id) ? 'Cuti hari ini' : ({ AVAILABLE: 'Tersedia', INACTIVE: 'Nonaktif' }[e.availability] || e.availability), 'neutral')],
+      ['Kapasitas', e.capacity_weekly_hours ? `${e.capacity_weekly_hours} jam/minggu` : '—'],
+      ['Skills', e.skills.length ? `<span class="skill-tags">${e.skills.map(x => `<span class="skill-tag">${esc(x)}</span>`).join('')}</span>` : '<span class="caption">Belum diisi</span>']
+    ]),
+    kontrak: () => `${kv([['Jenis', esc(c.jenis)], ['Mulai', fmtD(c.mulai)], ['Selesai', c.selesai ? fmtD(c.selesai) : 'Tidak terbatas'], ['Sisa', c.daysLeft === null ? '—' : c.daysLeft < 0 ? 'Sudah berakhir' : `${c.daysLeft} hari`],
+        ['Probation', c.probation_end ? `s.d. ${fmtD(c.probation_end)}` : '—'], ['Status', lz(c.status, { Aktif: 'success', Probation: 'warning', Berakhir: 'danger' }[c.status] || 'neutral')]])}`,
+    dokumen: () => [`Kontrak ${c.jenis}.pdf`, 'KTP.jpg', 'NPWP.pdf'].map(d => `<div class="row" style="padding:4px 0"><i class=fi-rr-clip></i> ${esc(d)}<span class="spacer"></span>${S.role === 'hr' ? '<a href="#" data-dl>Unduh <span class="sim-badge">Simulasi</span></a>' : lz('Terbatas')}</div>`).join(''),
+    cuti: () => `<div class="row" style="padding:4px 0"><span>Saldo cuti tahunan</span><span class="spacer"></span><b>${e.tipe === 'PKL' ? '—' : leaveBalance(e.employee_id) + ' / ' + LEAVE_QUOTA + ' hari'}</b></div>
+      ${LEAVES.filter(l => l.employee_id === e.employee_id).map(l => `<div class="row" style="padding:4px 0"><span>${LEAVE_TYPES[l.type]} · ${fmtD(l.start)}${l.end !== l.start ? ' – ' + fmtD(l.end) : ''}</span><span class="spacer"></span>${leaveBadge(l.status)}</div>`).join('') || '<div class="caption">Belum ada riwayat cuti.</div>'}`,
+    payroll: () => { const h = empPayHistory(e); return h.length ? `<div class="kv" style="margin-bottom:10px"><dt>${e.tipe === 'Freelance' ? 'Hourly rate' : 'Gaji pokok'}</dt><dd class="num">${e.tipe === 'Freelance' ? rp(e.rate) + '/jam' : rp(e.gaji)}</dd></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Periode</th><th class="num">Gross</th><th class="num">Net</th><th>Status</th></tr></thead><tbody>${h.map(r => `<tr><td>${r.periode}</td><td class="num">${rp(r.gross)}</td><td class="num">${rp(r.net)}</td><td>${lz(r.status, r.status === 'Paid' ? 'success' : 'warning')}</td></tr>`).join('')}</tbody></table></div>
+      <div class="caption" style="margin-top:6px">Periode Draft = estimasi; finalisasi oleh Finance.</div>` : '<div class="caption">Peserta PKL tidak masuk payroll.</div>'; },
+    proyek: () => { const pr = empProjects(e); return pr.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Proyek</th><th>Peran</th><th class="num">Jam approved PM</th><th class="num">Jam daily log</th></tr></thead><tbody>${pr.map(m => `<tr><td><b>${esc(m.nama)}</b><div class="caption tabular">${m.project_id}</div></td><td>${esc(m.role)}</td><td class="num">${m.approved || '—'}</td><td class="num">${m.logged || '—'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="caption" style="margin-top:6px">Sumber: PM (project member & time log approved). HR hanya membaca.</div>` : '<div class="caption">Belum terdaftar di proyek PM.</div>'; },
+    aset: () => { const a = EMP_360[e.id]?.aset || []; const baru = (parse(iso(TODAY)) - parse(e.masuk)) / 86400000 < 90;
+      const ob = [['Akun email & SSO', true], ['Akses tools (PM, Git)', true], ['Perangkat diserahkan', a.length > 0 || e.tipe !== 'Tetap'], ['Orientasi & NDA', !baru || e.tipe === 'PKL'], ['Review probation', !baru]];
+      return `<h3 style="margin-bottom:8px">Aset</h3>${a.length ? a.map(x => `<div class="row" style="padding:4px 0"><i class=fi-rr-laptop></i> ${esc(x)}</div>`).join('') : '<div class="caption">Tidak ada aset perusahaan.</div>'}
+      <div class="sep"></div><h3 style="margin-bottom:8px">Onboarding</h3>${ob.map(([l, ok]) => `<div class="row" style="padding:4px 0"><i class="${ok ? 'fi-rr-check-circle' : 'fi-rr-circle'}" aria-hidden="true"></i> ${l}<span class="spacer"></span>${lz(ok ? 'Selesai' : 'Belum', ok ? 'success' : 'warning')}</div>`).join('')}
+      <div class="caption" style="margin-top:6px">Read-only di prototype.</div>`; }
+  };
   openDrawer(e.nama, `
-    <div class="person" style="margin-bottom:16px">${av(e.nama)}<div><h3>${esc(e.nama)}</h3><div class="caption">${esc(e.jabatan)} · ${esc(e.tim)}</div></div></div>
-    <dl class="kv"><dt>Email</dt><dd>${esc(e.email)}</dd><dt>Tipe</dt><dd>${lz(e.tipe, { Tetap: 'primary', Freelance: 'info', PKL: 'warning' }[e.tipe])}</dd><dt>Atasan</dt><dd>${esc(e.atasan)}</dd><dt>Bergabung</dt><dd>${fmtD(e.masuk)}</dd>
-    <dt>${e.tipe === 'Freelance' ? 'Hourly rate' : 'Gaji pokok'}</dt><dd class="num">${S.role === 'hr' || S.role === 'finance' ? (e.tipe === 'Freelance' ? rp(e.rate) + '/jam' : e.tipe === 'Tetap' ? rp(e.gaji) : '—') : '••••••'}</dd></dl>
-    <div class="sep"></div><h3 style="margin-bottom:8px">Cuti & Izin</h3>
-    <div class="row" style="padding:4px 0"><span>Saldo cuti tahunan</span><span class="spacer"></span><b>${e.tipe === 'PKL' ? '—' : leaveBalance(e.employee_id) + ' hari'}</b></div>
-    ${(LEAVES.filter(l => l.employee_id === e.employee_id).slice(0, 3).map(l => `<div class="row" style="padding:4px 0"><span>${LEAVE_TYPES[l.type]} · ${fmtD(l.start)}</span><span class="spacer"></span>${leaveBadge(l.status)}</div>`).join('') || '<div class="caption">Belum ada riwayat cuti.</div>')}
-    <div class="sep"></div><h3 style="margin-bottom:8px">Dokumen</h3>
-    ${['Kontrak kerja.pdf', 'KTP.jpg', 'NPWP.pdf'].map(d => `<div class="row" style="padding:4px 0"><i class=fi-rr-clip></i> ${d}<span class="spacer"></span>${S.role === 'hr' ? '<a href="#" data-dl>Unduh <span class="sim-badge">Simulasi</span></a>' : lz('Terbatas')}</div>`).join('')}
-    ${s ? `<div class="sep"></div><h3 style="margin-bottom:8px">Estimasi gaji bulan ini</h3><div class="num" style="font-size:22px;font-weight:600">${rp(s.net)}</div>` : ''}`,
+    <div class="person" style="margin-bottom:12px">${av(e.nama)}<div><h3>${esc(e.nama)}</h3><div class="caption">${esc(e.jabatan)} · ${esc(e.tim)}</div><div class="caption tabular">${e.employee_id} · ${e.user_id}</div></div></div>
+    ${c.alert ? `<div class="banner ${c.alert}" style="margin-bottom:10px"><i class=fi-rr-triangle-warning></i> <span>${c.jenis === 'PKL' ? 'Periode PKL' : 'Kontrak'} berakhir dalam <b>${c.daysLeft} hari</b> (${fmtD(c.selesai)}). ${c.jenis === 'PKL' ? 'Pastikan evaluasi & sertifikat siap.' : 'Siapkan perpanjangan atau offboarding.'}</span></div>` : ''}
+    <div class="tabs emp-tabs" id="empTabs" role="tablist" aria-label="Detail karyawan">${tabs.map(([k, l]) => `<button type="button" role="tab" id="et-${k}" data-t="${k}" aria-controls="empPanel">${l}</button>`).join('')}</div>
+    <div id="empPanel" role="tabpanel"></div>`,
     S.role === 'hr' ? '<button class="btn" id="dEdit">Ubah</button><button class="btn btn-danger" id="dOff">Nonaktifkan</button>' : '');
-  $$('[data-dl]').forEach(a => a.onclick = ev => { ev.preventDefault(); simToast('Mengunduh dokumen (dicatat di audit log)', 'info'); audit('Unduh', 'Dokumen', e.nama); });
+  const draw = () => {
+    $('#empPanel').innerHTML = P[tab]();
+    $('#empPanel').setAttribute('aria-labelledby', 'et-' + tab);
+    $$('#empTabs button').forEach(b => { const on = b.dataset.t === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    $$('[data-dl]').forEach(a => a.onclick = ev => { ev.preventDefault(); simToast('Mengunduh dokumen (dicatat di audit log)', 'info'); audit('Unduh', 'Dokumen', e.nama); });
+  };
+  $$('#empTabs button').forEach(b => {
+    b.onclick = () => { tab = b.dataset.t; draw(); };
+    b.onkeydown = ev => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+      ev.preventDefault();
+      const all = $$('#empTabs button'), i = all.indexOf(b);
+      const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? all.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+      tab = all[j].dataset.t; draw(); all[j].focus();
+    };
+  });
+  draw();
   if ($('#dEdit')) $('#dEdit').onclick = () => { closeDrawer(); openModal('Ubah Karyawan', empForm(e), '<button class="btn" id="mCancel">Batal</button><button class="btn btn-primary" id="mSave">Simpan</button>'); $('#mCancel').onclick = closeModal; $('#mSave').onclick = () => { if (saveEmp(e)) { closeModal(); paintAll(); } }; };
   if ($('#dOff')) $('#dOff').onclick = () => { e.status = e.status === 'Aktif' ? 'Nonaktif' : 'Aktif'; audit('Ubah status', 'Karyawan', `${e.nama} → ${e.status}`); toast('Status diperbarui', 'success'); closeDrawer(); paintAll(); };
 }
-
 /* ===== Lowongan ===== */
 function jobForm(j = {}) {
   return `<form id="jobForm" class="stack" style="gap:16px" novalidate>

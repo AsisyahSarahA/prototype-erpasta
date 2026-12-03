@@ -391,3 +391,10 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0}
 .lvday i{position:absolute;top:1px;right:3px;font-style:normal;font-size:9px;font-weight:700;color:#92400E}
 .lvdota,.lvdott{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--warning-bg);border:1px solid #FCD34D;vertical-align:-1px;margin-right:3px}
 .lvdott{background:#fff;border:2px solid var(--primary)}
+
+/* ---------- Employee 360 (3.2) ---------- */
+.emp-tabs{margin-bottom:14px;flex-wrap:wrap;overflow:visible;border-bottom:0;gap:6px}
+.emp-tabs button{padding:6px 12px;font-size:13px;border:1px solid var(--border);border-radius:16px;margin:0;min-height:32px}
+.emp-tabs button.on,.emp-tabs button.on:hover{background:var(--primary);border-color:var(--primary);color:#fff}
+.skill-tags{display:flex;flex-wrap:wrap;gap:4px}
+.skill-tag{display:inline-block;padding:2px 8px;border-radius:10px;background:var(--neutral-bg);color:var(--text-primary);font-size:12px}
