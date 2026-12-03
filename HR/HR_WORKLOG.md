@@ -289,3 +289,12 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Git: commit lokal + tag `hr-100-baseline` dipindah ke commit ini; **belum di-push** atas permintaan user.
 - Next step: backend (item `[!]` SEC-001..003, B-03, B-04, SEC-004 integrasi nyata).
 - Blocker: tidak ada.
+
+### 2026-12-04 - Claude Code - Sinkronisasi branch tim ke dev-azi
+- Task: Analisis semua branch vs `main` lalu penyatuan berisiko rendah. `main` tidak punya commit baru di luar `dev-azi`; `dev-aldy`, `dev-parhan`, `dev-newparhan`, `tangible-catfish` sudah tercakup di `main`.
+- Temuan: bentrok `dev-asisyah` (17 file) disebabkan akhir baris CRLF (78 dari 85 file teks), isi nyata hanya 3 dokumen CRM.
+- Perubahan: (1) `.gitattributes` mengunci LF (0 file berubah saat renormalisasi); (2) merge `dev-jaka` (form Create Task MP, 4 file, tanpa konflik, 0 file HR berubah); (3) `PRD_CRM.md` + `RINGKASAN_ALUR_CRM_HRD_MARKETING.md` dari `dev-asisyah` (isi identik, LF; duplikat `prd crm.md` tidak diambil); (4) `CONTRIBUTING.md` panduan kerja tim.
+- Cadangan: branch lokal `backup/dev-azi-sebelum-sinkron` (5d643d6).
+- Validasi: MP + modal Create Task tanpa pageerror (404 hanya favicon); cross-module 8/8; HR smoke 132; matrix 64/68/0.
+- Next step: PR `dev-azi` → `main`; setelah merge, anggota tim memperbarui branch dari `main` (lihat `CONTRIBUTING.md` §3).
+- Blocker: `gh` belum login, PR dibuat lewat GitHub web.
