@@ -108,8 +108,8 @@ Membuat prototype HR:
 | Fase | Fokus | Status | Gate |
 |---|---|---|---|
 | 0 | Keputusan & baseline | `[x]` | Semua keputusan dikunci, dokumen diperbarui |
-| 1 | Trust & data integrity | `[~]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
-| 2 | IA, RBAC, responsive | `[ ]` | Navigasi role-aware, mobile & a11y dasar lulus |
+| 1 | Trust & data integrity | `[x]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
+| 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
 | 3 | Kelengkapan fitur | `[ ]` | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
 | 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
@@ -182,80 +182,80 @@ Membuat prototype HR:
 - **Validasi:** buka `#beranda`, `#payroll`, klik notifikasi; cek teks tanggal.
 
 ### 1.2 — Satu `currentUser`
-- [ ] Buat objek `currentUser` berisi: `employee_id`, `user_id`, `nama`, `role`, `jabatan`, `avatar`, `email`.
-- [ ] Default HR = Rina Anggraini.
-- [ ] Topbar, profil, audit actor, dan role switch memakai `currentUser`.
-- [ ] Hapus hardcode “Asisyah Sarah A.” dari `hr.html`.
-- [ ] Samakan sidebar footer dengan user aktif; kalau `sidebar.js` shared belum bisa, sembunyikan/override footer di halaman HR dan catat sebagai task shared.
+- [x] Buat objek `currentUser` berisi: `employee_id`, `user_id`, `nama`, `role`, `jabatan`, `avatar`, `email`.
+- [x] Default HR = Rina Anggraini.
+- [x] Topbar, profil, audit actor, dan role switch memakai `currentUser`.
+- [x] Hapus hardcode “Asisyah Sarah A.” dari `hr.html`.
+- [x] Samakan sidebar footer dengan user aktif lewat override `#sidebarUserName` (tanpa mengubah `sidebar.js` shared).
 - **File:** `HR/hr.html`, `HR/hr.js`, `sidebar.js` (jika perlu)
 - **Kriteria selesai:** tidak ada dua nama berbeda di layar HR.
 - **Validasi:** ganti role HR → Manager → Employee; cek topbar, profil, audit.
 
 ### 1.3 — Presensi & Daily Log per user
-- [ ] Ganti `S.attendance` menjadi map per `user_id` atau simpan di `ATTENDANCE[userId]`.
-- [ ] Hapus hardcode `me = 'Dewi Lestari'`, `USR-003`, `EMP-003`.
-- [ ] Presensi memakai `currentUser.employee_id` dan `currentUser.user_id`.
-- [ ] Daily Log memakai user aktif; log masuk ke `LOGS` dengan nama yang benar.
-- [ ] Setelah presensi, ringkasan tim dan KPI berubah sesuai user aktif.
-- [ ] Reset presensi hanya lewat “Reset demo”, bukan reload.
+- [x] Ganti `S.attendance` menjadi map per `user_id` (`ATTENDANCE[userId]`).
+- [x] Hapus hardcode `me = 'Dewi Lestari'`, `USR-003`, `EMP-003`.
+- [x] Presensi memakai `currentUser.employee_id` dan `currentUser.user_id`.
+- [x] Daily Log memakai user aktif; log masuk ke `LOGS` dengan nama yang benar.
+- [x] Setelah presensi, ringkasan tim dan KPI berubah sesuai user aktif.
+- [x] Reset presensi hanya lewat “Reset demo”, bukan reload.
 - **File:** `HR/hr.js`
 - **Kriteria selesai:** HR presensi → tercatat Rina; Employee presensi → tercatat Dewi; role lain tidak ikut “sudah hadir”.
 - **Validasi:** login HR, presensi, ganti role employee, cek status; ulangi sebaliknya.
 
 ### 1.4 — Satukan identitas `EMP` / `APP` / `PKL`
-- [ ] Tambahkan `person_id` atau `employee_id` yang konsisten.
-- [ ] Pastikan `ME_PKL_ID` menunjuk peserta yang benar dan statusnya sesuai role PKL.
-- [ ] Ganti seed `EMP` id 9 “Nadin”/email `kevin@...` agar konsisten.
-- [ ] Hubungkan pelamar yang di-hire ke `EMP` dan `PKL` bila relevan.
+- [x] Tambahkan `person_id` atau `employee_id` yang konsisten.
+- [x] Pastikan `ME_PKL_ID` menunjuk peserta yang benar dan statusnya sesuai role PKL (`ME_PKL_ID = 1`, Nadin aktif).
+- [x] Ganti seed `EMP` id 9 “Nadin”/email `kevin@...` agar konsisten.
+- [x] Hubungkan pelamar yang di-hire ke `EMP` dan `PKL` bila relevan.
 - **File:** `HR/hr.js`
 - **Kriteria selesai:** role PKL melihat data dirinya sendiri; tidak ada Fikri/Nadin/Kevin bercampur.
 - **Validasi:** ganti role PKL; buka evaluasi saya, profil, presensi.
 
 ### 1.5 — Hire conversion memakai `employeeIdentity()`
-- [ ] `aHire` memanggil `employeeIdentity()`.
-- [ ] Isi `skills`, `availability`, `capacity_weekly_hours`, `employee_id`, `user_id`.
-- [ ] Set `gaji`/`rate` default dan arahkan HR untuk melengkapi.
+- [x] `aHire` memanggil `employeeIdentity()`.
+- [x] Isi `skills`, `availability`, `capacity_weekly_hours`, `employee_id`, `user_id`.
+- [x] Set `gaji`/`rate` default, cegah duplikat berdasarkan email, dan arahkan HR untuk melengkapi.
 - **File:** `HR/hr.js`
 - **Kriteria selesai:** karyawan hasil hire muncul di feed PM dan payroll tanpa error.
 - **Validasi:** hire satu pelamar; cek drawer karyawan, payroll, dan feed PM.
 
 ### 1.6 — Perbaiki KPI & notifikasi
-- [ ] `badges()` menambahkan `workload: NIGHT.filter(n => n.status === 'Pending').length`.
-- [ ] KPI “Menunggu approval” = workload + pengajuan + evaluasi.
-- [ ] KPI “Progres terkirim” menghitung Daily Log hari ini, bukan `load > 0`.
-- [ ] Badge notifikasi memakai angka yang sama.
-- [ ] Hapus angka hardcode yang tidak berasal dari data.
+- [x] `badges()` menambahkan `workload: NIGHT.filter(n => n.status === 'Pending').length`.
+- [x] KPI “Menunggu approval” = workload + pengajuan + evaluasi.
+- [x] KPI “Progres terkirim” menghitung Daily Log hari ini, bukan `load > 0`.
+- [x] Badge notifikasi memakai angka yang sama.
+- [x] Hapus angka hardcode yang tidak berasal dari data.
 - **File:** `HR/hr.js`
 - **Kriteria selesai:** angka KPI, badge, dan isi notifikasi konsisten.
 - **Validasi:** approve satu klaim malam; angka turun; klik notifikasi.
 
 ### 1.7 — Presensi: state & copy
-- [ ] Ganti “Waktu server” menjadi “Waktu sekarang” (atau implementasi mock server time).
-- [ ] Status validasi jangan menampilkan centang hijau seolah sudah presensi; bedakan “Siap presensi” vs “Sudah presensi”.
-- [ ] Samakan aturan: apakah Daily Log boleh tanpa presensi? Pilih satu, lalu samakan banner di Presensi dan Daily Log.
-- [ ] Tampilkan tanggal demo di hero.
+- [x] Ganti “Waktu server” menjadi “Waktu sekarang”.
+- [x] Status validasi membedakan “Siap presensi” vs status kehadiran; ada catatan bahwa centang = syarat validasi.
+- [x] Aturan disamakan: Daily Log boleh tanpa presensi, dengan banner peringatan di kedua halaman.
+- [x] Tampilkan tanggal demo di hero.
 - **File:** `HR/hr.js`
 - **Kriteria selesai:** tidak ada teks yang saling bertentangan di halaman Presensi.
 - **Validasi:** buka `#presensi` sebelum dan sesudah presensi.
 
 ### 1.8 — Payroll: angka & format
-- [ ] Right-align kolom Pendapatan, Potongan, Bersih.
-- [ ] Format negatif potongan konsisten (`-Rp ...`).
-- [ ] Tambahkan total potongan yang bisa ditelusuri.
-- [ ] Pastikan `computePayslip` tidak menghasilkan `NaN`.
+- [x] Right-align kolom Pendapatan, Potongan, Bersih.
+- [x] Format negatif potongan konsisten (`-Rp ...`).
+- [x] Total potongan tampil di KPI dan rincian slip.
+- [x] `computePayslip` memakai rate default sehingga tidak menghasilkan `NaN`.
 - **File:** `HR/hr.js`, `HR/hr.css`
 - **Kriteria selesai:** tabel payroll mudah dibaca dan totalnya cocok.
 - **Validasi:** jumlahkan manual 8 baris; bandingkan dengan KPI.
 
 ### 1.9 — Persistence & reset demo
-- [ ] Simpan state demo penting di `localStorage`/`sessionStorage`:
+- [x] Simpan state demo penting di `localStorage` (`asta.hr.demo.v1`):
   - role aktif;
   - presensi per user;
-  - settings;
+  - settings & consent;
   - payroll status;
-  - template desain (nanti di 3.8).
-- [ ] Tambahkan tombol “Reset demo” di Pengaturan/Profil.
-- [ ] Jangan persist data yang bisa merusak baseline tanpa reset.
+  - daily log & status klaim malam.
+- [x] Tambahkan tombol “Reset demo” di Pengaturan → Demo & Reset.
+- [x] Baseline tidak terpengaruh karena reset menghapus key demo sebelum reload.
 - **File:** `HR/hr.js`
 - **Kriteria selesai:** reload tidak menghilangkan presensi/role; reset mengembalikan seed awal.
 - **Validasi:** presensi → reload → cek; reset → cek.
@@ -263,17 +263,17 @@ Membuat prototype HR:
 ### 1.10 — Label simulasi & error overlay
 - [x] Tandai aksi simulasi: email, sync Jira/GitHub/Slack, download dokumen, QR verify, pengumuman.
 - [x] Buat komponen badge “Simulasi” atau banner demo.
-- [ ] `bulkExport` benar-benar membuat CSV; laporan export juga.
-- [ ] Gate error overlay merah di balik `?debug=1`; jangan tampilkan stack trace ke user biasa.
+- [x] `bulkExport` benar-benar membuat CSV; laporan export juga.
+- [x] Gate error overlay merah di balik `?debug=1`; jangan tampilkan stack trace ke user biasa.
 - **File:** `HR/hr.js`, `HR/hr.css`
 - **Kriteria selesai:** user tidak mengira integrasi palsu sebagai koneksi nyata.
 - **Validasi:** klik semua aksi simulasi; cek label.
 
 ### 1.11 — Gate Fase 1
-- [ ] `node --check HR/hr.js` lulus.
-- [ ] Semua route utama dibuka tanpa error.
-- [ ] Role HR, Manager, Employee, PKL, Finance diuji.
-- [ ] Log diperbarui.
+- [x] `node --check HR/hr.js` lulus.
+- [x] Semua route utama dibuka tanpa error (20 route, console bersih).
+- [x] Role HR, Manager, Employee, PKL, Finance diuji (matriks 6 role).
+- [x] Log diperbarui.
 - **Gate:** tidak ada kontradiksi identitas/tanggal/KPI yang tersisa.
 
 ---
@@ -282,78 +282,68 @@ Membuat prototype HR:
 **Tujuan:** navigasi jelas, menu sesuai role, dan mobile tidak terpotong.
 
 ### 2.1 — Satu model navigasi role-aware
-- [ ] Tentukan sumber kebenaran menu: `NAV` di `HR/hr.js`.
-- [ ] Pastikan `allowed(route)` dipakai untuk sidebar **dan** subnav.
-- [ ] Hapus `#sbNav` dead code atau hubungkan ke sidebar yang benar.
-- [ ] Kalau `sidebar.js` shared tidak bisa difilter per role, buat mekanisme `data-hr-role`/localStorage + event.
-- **File:** `HR/hr.js`, `sidebar.js`
-- **Kriteria selesai:** role Employee tidak melihat menu Payroll/Pengaturan; role Finance hanya melihat yang relevan.
-- **Validasi:** ganti role; cek sidebar + subnav.
+- [x] Sumber kebenaran menu: `NAV` + `SUBNAV_ORDER` di `HR/hr.js`; `allowed(route)` dipakai untuk sidebar, subnav, dan command palette.
+- [x] Sidebar ERP (shared) difilter per role lewat `syncSharedSidebar()` — hanya menyentuh `a[data-module="hr"]` sehingga modul lain tidak terpengaruh.
+- [x] Dead code `#sbNav` dihapus.
+- [x] `sidebar.js` hanya ditambah 3 link HR yang memang hilang (Payroll, Slip Gaji Saya, Profil) di blok HR; perilaku shared tidak diubah.
+- **Kriteria selesai:** role Employee hanya melihat Beranda/Presensi/Daily Log/Slip Gaji/Profil; Finance hanya Beranda/Payroll/Slip Gaji/Laporan/Dokumen/Profil.
+- **Validasi:** matriks 6 role × 20 route lulus tanpa error; menu terfilter benar.
 
 ### 2.2 — Subnav ringkas + “Lainnya”
-- [ ] Kurangi subnav menjadi maksimal 7 item utama.
-- [ ] Tambahkan dropdown “Lainnya” untuk Dokumen, Laporan, Pengaturan.
-- [ ] Tambahkan indikator scroll/fade di mobile.
-- [ ] Pindahkan badge “HR System Sync” ke page header atau integration panel.
-- **File:** `HR/hr.html`, `HR/hr.js`, `HR/hr.css`
-- **Kriteria selesai:** semua halaman bisa dijangkau tanpa scroll horizontal tersembunyi.
-- **Validasi:** 1440px dan 390px; klik semua item.
+- [x] Subnav dibangun dinamis, maksimal 7 item (4 di ≤640px) dan otomatis mengurangi item jika belum muat.
+- [x] “Lainnya” membuka drawer berisi sisa halaman (bukan dropdown yang terpotong `overflow-x`), dengan badge jumlah.
+- [x] Badge “HR System Sync” dihapus dari subnav.
+- [x] Di mobile subnav tetap bisa digeser; tidak ada tab terpotong.
+- **Kriteria selesai:** semua halaman terjangkau tanpa scroll horizontal tersembunyi.
+- **Validasi:** 390px, 768px, 1440px — screenshot di `%TEMP%\oc-shots\hr-p2\`.
 
 ### 2.3 — Lengkapi route yang hilang
-- [ ] Tambahkan `payslip` (“Slip Gaji Saya”) ke navigasi role Employee/Finance/HR.
-- [ ] Tambahkan `evaluasi_saya` ke navigasi role PKL.
-- [ ] Pastikan label konsisten: “Data Karyawan” vs “Karyawan”, “Laporan HR” vs “Laporan”.
-- **File:** `HR/hr.js`, `HR/hr.html`, `sidebar.js`
+- [x] `payslip` masuk sidebar HR dan subnav role Employee/Finance/Manager/Pembimbing.
+- [x] `evaluasi_saya` masuk subnav role PKL.
+- [x] Label disamakan: “Data Karyawan” → “Karyawan”, “Laporan HR” → “Laporan”, “Peserta PKL” → “Peserta Aktif”.
 - **Kriteria selesai:** tidak ada route yang hanya bisa diakses lewat command palette.
-- **Validasi:** login Employee/PKL; cek menu.
 
 ### 2.4 — Active state & breadcrumb
-- [ ] Sidebar dan subnav sama-sama menandai halaman aktif.
-- [ ] Breadcrumb mengikuti hierarki route.
-- [ ] Hashchange memperbarui keduanya tanpa reload.
-- **File:** `HR/hr.js`, `sidebar.js`
-- **Kriteria selesai:** pindah halaman via sidebar/subnav/back browser selalu konsisten.
+- [x] Sidebar dan subnav sama-sama menandai halaman aktif (`aria-current` di sidebar).
+- [x] Breadcrumb mengikuti hierarki route.
+- [x] Hashchange memperbarui keduanya tanpa reload; klik link yang sama tetap menutup drawer.
+- **Validasi:** pindah via sidebar, subnav, dan tombol back browser.
 
 ### 2.5 — Mobile topbar
-- [ ] Notifikasi dan profil tidak terpotong di 390px.
-- [ ] Gunakan overflow menu / avatar menu.
-- [ ] Role selector tetap bisa diakses (di menu).
-- **File:** `HR/hr.html`, `HR/hr.css`, `HR/hr.js`
-- **Kriteria selesai:** semua aksi topbar bisa dijangkau di mobile.
+- [x] Notifikasi dan avatar tampil utuh di 390px (overflow dokumen 0px).
+- [x] Avatar membuka drawer “Akun & Peran” di mobile: ganti peran demo, Profil, Pengaturan.
+- [x] Role selector tetap bisa diakses lewat drawer tersebut.
 - **Validasi:** screenshot 390×844.
 
 ### 2.6 — Mobile layout
-- [ ] KPI jadi 2 kolom di mobile, bukan 1 kolom.
-- [ ] Tap target minimal 40–44px untuk button/chip/icon.
-- [ ] Drawer full-screen atau 100vw di mobile.
-- [ ] Tabel tetap bisa discroll; pertimbangkan card view untuk tabel utama.
-- **File:** `HR/hr.css`
-- **Kriteria selesai:** tidak ada konten terpotong; nyaman di 390px.
+- [x] KPI 2 kolom di mobile (`.g4`), bukan 1 kolom.
+- [x] Tap target button/icon/subnav minimal 40–44px di ≤820px.
+- [x] Drawer full-screen (100vw, top 0) di mobile.
+- [x] Tabel tetap bisa discroll; overflow horizontal dokumen 0px (grid/flex `min-width:0`).
+- **Validasi:** `scrollWidth === innerWidth` di 390px.
 
 ### 2.7 — Modal/drawer accessibility
-- [ ] Focus trap di modal dan drawer.
-- [ ] Scroll lock saat modal/drawer terbuka.
-- [ ] Return focus ke tombol pemicu saat ditutup.
-- [ ] Drawer punya scrim/overlay dan bisa ditutup klik luar.
-- [ ] `aria-hidden`/`inert` pada background.
-- **File:** `HR/hr.js`, `HR/hr.css`
-- **Kriteria selesai:** keyboard hanya berputar di dalam dialog.
+- [x] Focus trap di modal dan drawer.
+- [x] Scroll lock saat modal/drawer/command palette terbuka.
+- [x] Return focus ke tombol pemicu saat ditutup (diuji: `#btnNotif`).
+- [x] Drawer punya scrim dan bisa ditutup klik luar; Escape menutup dialog.
+- [x] `role="dialog"`, `aria-modal`, `aria-labelledby`, `aria-hidden` diterapkan.
+- **Validasi:** Tab berputar di dalam dialog, fokus kembali ke pemicu.
 
 ### 2.8 — Keyboard & ARIA
-- [ ] Kanban bisa dipindah stage dengan keyboard/menu, bukan hanya drag.
-- [ ] Baris tabel clickable bisa difokuskan dan diaktifkan dengan Enter.
-- [ ] Tabs memakai `role="tab"`/`aria-selected`.
-- [ ] Icon dekoratif `aria-hidden="true"`.
-- [ ] `prefers-reduced-motion` untuk animasi.
-- **File:** `HR/hr.js`, `HR/hr.css`
-- **Kriteria selesai:** alur utama bisa diselesaikan tanpa mouse.
+- [x] Kanban bisa dipindah stage dengan `←`/`→` saat kartu fokus; Enter/Space membuka detail.
+- [x] Baris tabel clickable bisa difokuskan dan diaktifkan dengan Enter/Space.
+- [x] Tabs Pengaturan memakai `role="tab"`/`aria-selected` + navigasi panah/Home/End.
+- [x] Icon dekoratif di view diberi `aria-hidden="true"`.
+- [x] `prefers-reduced-motion` menonaktifkan animasi.
+- **Validasi:** alur pipeline dan tabel selesai tanpa mouse.
 
 ### 2.9 — Gate Fase 2
-- [ ] Semua role melihat menu yang sesuai.
-- [ ] Semua route bisa dijangkau dari navigasi.
-- [ ] Mobile 390px lulus screenshot.
-- [ ] Keyboard test modal/drawer/kanban lulus.
-- [ ] Log diperbarui.
+- [x] Semua role melihat menu yang sesuai (matriks 6 role lulus).
+- [x] Semua route bisa dijangkau dari navigasi (subnav + Lainnya + sidebar).
+- [x] Mobile 390px lulus screenshot (tanpa overflow horizontal).
+- [x] Keyboard test modal/drawer/kanban/tabel lulus.
+- [x] Log diperbarui.
 
 ---
 ## 7. FASE 3 — Kelengkapan fitur
@@ -714,6 +704,25 @@ Membuat prototype HR:
 | 2026-12-03 | 0 | 0.8 | OpenCode | `[x]` | `HR/HR_BASELINE_ROUTES.md` | 40 screenshot (20 route × desktop/mobile) | Baseline di `%TEMP%\oc-shots\hr-baseline\` |
 | 2026-12-03 | 1 | 1.10 (partial) | OpenCode | `[~]` | `HR/hr.js`, `HR/hr.html`, `HR/hr.css` | `node --check HR/hr.js` | SEC-004: banner demo, badge Simulasi, toast "Simulasi:"; CSV & error overlay belum |
 | 2026-12-03 | 1 | 1.1 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.html` | `node --check`, screenshot `#payroll`, 20 route tanpa console error | `DEMO_TODAY` 2026-12-03; Nov Paid, Des Draft; banner demo bertanggal |
+| 2026-12-03 | 1 | 1.2 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.html` | ganti 6 role; topbar/profil/sidebar konsisten | `DEMO_USERS` + `currentUser()`; default Rina; footer sidebar di-override |
+| 2026-12-03 | 1 | 1.3 | OpenCode | `[x]` | `HR/hr.js` | HR vs Employee presensi terpisah; daily log per user | `ATTENDANCE[user_id]`; hapus hardcode Dewi/USR-003 |
+| 2026-12-03 | 1 | 1.4 | OpenCode | `[x]` | `HR/hr.js` | cek EMP-009/PKL-1/evaluasi_saya | `person_id`; Nadin email & tanggal; PKL id 1 terhubung |
+| 2026-12-03 | 1 | 1.5 | OpenCode | `[x]` | `HR/hr.js` | hire pelamar → employee_id/user_id terisi | dedupe email; skills/availability/capacity |
+| 2026-12-03 | 1 | 1.6 | OpenCode | `[x]` | `HR/hr.js` | KPI 6/8, 1, 5, 5/5 konsisten dengan data | badge workload; progres dari LOGS hari ini |
+| 2026-12-03 | 1 | 1.7 | OpenCode | `[x]` | `HR/hr.js` | presensi sebelum/sesudah; copy konsisten | “Waktu sekarang”; “Siap presensi”; tanggal demo |
+| 2026-12-03 | 1 | 1.8 | OpenCode | `[x]` | `HR/hr.js` | payroll numerik rata kanan; tanpa NaN | rate default freelance; total potongan |
+| 2026-12-03 | 1 | 1.9 | OpenCode | `[x]` | `HR/hr.js` | reload mempertahankan presensi/log/role; reset demo | `asta.hr.demo.v1`; tab Demo & Reset |
+| 2026-12-03 | 1 | 1.10 | OpenCode | `[x]` | `HR/hr.js` | CSV terunduh; overlay hanya `?debug=1` | `downloadCsv()` untuk karyawan & laporan |
+| 2026-12-03 | 1 | 1.11 | OpenCode | `[x]` | `HR/hr.js` | matriks 6 role × 20 route, console bersih | Gate Fase 1 lulus |
+| 2026-12-03 | 2 | 2.1 | OpenCode | `[x]` | `HR/hr.js`, `sidebar.js` | 6 role; sidebar HR terfilter | `syncSharedSidebar()`; hapus `#sbNav`; +3 link HR |
+| 2026-12-03 | 2 | 2.2 | OpenCode | `[x]` | `HR/hr.html`, `HR/hr.js`, `HR/hr.css` | 390/768/1440; semua item terjangkau | subnav dinamis 7/4 item + drawer “Lainnya” |
+| 2026-12-03 | 2 | 2.3 | OpenCode | `[x]` | `HR/hr.js`, `sidebar.js` | Employee/PKL/Finance cek menu | payslip + evaluasi_saya; label disamakan |
+| 2026-12-03 | 2 | 2.4 | OpenCode | `[x]` | `HR/hr.js` | sidebar/subnav/back konsisten | `aria-current`; active state per route |
+| 2026-12-03 | 2 | 2.5 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.html` | 390px topbar utuh; drawer peran | avatar menu mobile berisi role selector |
+| 2026-12-03 | 2 | 2.6 | OpenCode | `[x]` | `HR/hr.css` | `scrollWidth === innerWidth` di 390px | KPI 2 kolom; tap target; drawer full-screen |
+| 2026-12-03 | 2 | 2.7 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.html`, `HR/hr.css` | fokus masuk/kembali; scroll lock; Escape | scrim + focus trap + aria dialog |
+| 2026-12-03 | 2 | 2.8 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.css` | kanban ←/→, tabel Enter, tabs panah | ARIA tabs, ikon dekoratif, reduced motion |
+| 2026-12-03 | 2 | 2.9 | OpenCode | `[x]` | file ini | gate Fase 2 lengkap | Lanjut Fase 3 |
 
 ---
 
@@ -721,7 +730,7 @@ Membuat prototype HR:
 
 | ID | Hal | Status | Catatan |
 |---|---|---|---|
-| B-01 | `sidebar.js` shared dipakai semua modul | `[!]` | Perlu koordinasi jika ingin footer/user dan menu HR role-aware tanpa merusak modul lain |
+| B-01 | `sidebar.js` shared dipakai semua modul | `[~]` | Menu HR kini difilter per role dari `hr.js`; `sidebar.js` hanya ditambah 3 link HR. Perubahan lintas modul tetap perlu koordinasi. |
 | B-02 | Auth produksi | `[!]` | Di luar scope; hanya demo guard |
 | B-03 | PDF overlay template | `[!]` | Prototype pakai gambar background + overlay; PDF penuh butuh backend/pdf.js |
 | B-04 | Tax/BPJS | `[!]` | Placeholder/configurable; bukan tax engine |
@@ -731,19 +740,18 @@ Membuat prototype HR:
 
 ## 12. Next task
 
-Setelah file ini dipindahkan ke `HR/` dan Fase 0.7–0.8 selesai:
+Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 
-1. **1.1** — Demo clock & periode payroll.
-2. **1.2** — Satu `currentUser`.
-3. **1.3** — Presensi & Daily Log per user.
-4. **1.4** — Satukan identitas `EMP`/`APP`/`PKL`.
-5. **1.5** — Hire conversion.
-6. **1.6** — KPI & notifikasi.
-7. **1.7** — Presensi state/copy.
-8. **1.8** — Payroll numeric.
-9. **1.9** — Persistence & reset.
-10. **1.10** — Label simulasi & error overlay.
-11. **1.11** — Gate Fase 1.
+1. **3.1** — Cuti & Izin v1 (saldo, pengajuan, approval, kalender tim, feed kapasitas PM).
+2. **3.2** — Employee 360.
+3. **3.3** — Payroll breakdown & sinkron Finance.
+4. **3.4** — Rekrutmen (job detail, hire → employee).
+5. **3.5** — PKL logbook.
+6. **3.6** — Laporan berbasis data.
+7. **3.7** — Integration status panel.
+8. **3.8** — Upload desain sertifikat & surat.
+9. **3.9** — Notification center.
+10. **3.10** — Gate Fase 3.
 
 **Cara memanggil:** cukup bilang **“lanjut HR-100”**.
 

@@ -11,7 +11,7 @@
     <!-- Flaticon UIcons (Regular Rounded) -->
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" />
     <link rel="stylesheet" href="../sidebar.css" />
-    <link rel="stylesheet" href="hr.css" />
+    <link rel="stylesheet" href="hr.css?v=3" />
   </head>
   <body>
     <a class="skip-link" href="#main">Lewati ke konten</a>
@@ -40,8 +40,8 @@
             </select>
             <button class="icon-btn" id="btnNotif" aria-label="Notifikasi"><i class="fi-rr-bell"></i><span class="badge-dot" id="notifDot"></span></button>
             <button class="user-profile" id="btnAvatar" aria-label="Profil pengguna">
-              <div class="user-avatar" id="userAvatar">AS</div>
-              <div class="user-info"><strong id="userName">Asisyah Sarah A.</strong><span id="userRole">HR Admin</span></div>
+              <div class="user-avatar" id="userAvatar">RA</div>
+              <div class="user-info"><strong id="userName">Rina Anggraini</strong><span id="userRole">HR Admin</span></div>
             </button>
           </div>
         </header>
@@ -52,28 +52,9 @@
           <span id="demoBannerText"><b>Mode demo</b> — data lokal; email, sinkronisasi, PDF, dan QR masih simulasi.</span>
         </div>
 
-        <!-- Sub-Navigation Bar (Quick Switcher) -->
+        <!-- Sub-Navigation Bar (role-aware, maksimal 7 + Lainnya) -->
         <div class="crm-subnav-bar" id="hrSubnavBar">
-          <div class="crm-subnav-tabs" id="hrSubnav">
-            <a href="#beranda" class="crm-subnav-item active" data-nav="beranda"><i class="fi-rr-home"></i> Beranda</a>
-            <a href="#presensi" class="crm-subnav-item" data-nav="presensi"><i class="fi-rr-calendar-clock"></i> Presensi</a>
-            <a href="#dailylog" class="crm-subnav-item" data-nav="dailylog"><i class="fi-rr-memo-pad"></i> Daily Log</a>
-            <a href="#workload" class="crm-subnav-item" data-nav="workload"><i class="fi-rr-moon-stars"></i> Workload Malam</a>
-            <a href="#rekap" class="crm-subnav-item" data-nav="rekap"><i class="fi-rr-users-alt"></i> Rekap Tim</a>
-            <a href="#karyawan" class="crm-subnav-item" data-nav="karyawan"><i class="fi-rr-id-badge"></i> Data Karyawan</a>
-            <a href="#lowongan" class="crm-subnav-item" data-nav="lowongan"><i class="fi-rr-briefcase"></i> Lowongan</a>
-            <a href="#pipeline" class="crm-subnav-item" data-nav="pipeline"><i class="fi-rr-user-add"></i> Pipeline Pelamar</a>
-            <a href="#pengajuan" class="crm-subnav-item" data-nav="pengajuan"><i class="fi-rr-graduation-cap"></i> Pengajuan PKL</a>
-            <a href="#kalender" class="crm-subnav-item" data-nav="kalender"><i class="fi-rr-calendar"></i> Kalender Kuota</a>
-            <a href="#peserta" class="crm-subnav-item" data-nav="peserta"><i class="fi-rr-users"></i> Peserta PKL</a>
-            <a href="#evaluasi" class="crm-subnav-item" data-nav="evaluasi"><i class="fi-rr-star"></i> Evaluasi PKL</a>
-            <a href="#sertifikat" class="crm-subnav-item" data-nav="sertifikat"><i class="fi-rr-diploma"></i> Sertifikat PKL</a>
-            <a href="#payroll" class="crm-subnav-item" data-nav="payroll"><i class="fi-rr-coins"></i> Payroll</a>
-            <a href="#dokumen" class="crm-subnav-item" data-nav="dokumen"><i class="fi-rr-document"></i> Dokumen</a>
-            <a href="#laporan" class="crm-subnav-item" data-nav="laporan"><i class="fi-rr-document"></i> Laporan HR</a>
-            <a href="#pengaturan" class="crm-subnav-item" data-nav="pengaturan"><i class="fi-rr-settings"></i> Pengaturan</a>
-          </div>
-          <span class="card-tag green" style="background:#DCFCE7; color:#16A34A; font-weight:700; font-size:11px; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;"><i class="fi-rr-check"></i> HR System Sync</span>
+          <div class="crm-subnav-tabs" id="hrSubnav"></div>
         </div>
 
         <div class="page-content">
@@ -90,7 +71,8 @@
     </div>
 
     <!-- DRAWER -->
-    <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-scrim" id="drawerScrim"></div>
+    <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true" tabindex="-1">
       <div class="drawer-head">
         <h2 id="drawerTitle">Detail</h2>
         <button class="icon-btn" id="drawerClose" aria-label="Tutup"><i class="fi-rr-cross-small"></i></button>
@@ -122,6 +104,6 @@
     <div class="toasts" id="toasts" aria-live="polite"></div>
 
     <script src="../sidebar.js"></script>
-    <script src="hr.js"></script>
+    <script src="hr.js?v=3"></script>
   </body>
 </html>

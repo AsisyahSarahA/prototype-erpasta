@@ -8,14 +8,24 @@
 /* ---------------- Helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const DEBUG = new URLSearchParams(location.search).has('debug');
 window.addEventListener('error', e => {
+  console.error(e.error || e.message);
+  if (!DEBUG) return; // jangan tampilkan stack trace ke user biasa
   const div = document.createElement('div');
-  div.style = 'position:fixed; top:0; left:0; z-index:9999; background:red; color:white; padding:10px; font-size:14px; white-space:pre-wrap;';
+  div.style = 'position:fixed; top:0; left:0; z-index:9999; background:#7F1D1D; color:#fff; padding:10px; font-size:13px; white-space:pre-wrap;';
   div.innerText = (e.error && e.error.stack) || e.message || 'Unknown error';
   document.body.appendChild(div);
 });
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const downloadCsv = (filename, rows) => {
+  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
 const sl = s => String(s).replace(/\W+/g, '_');
 const pad = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -50,14 +60,41 @@ const S = {
     incentiveRate: 75000, incentiveMax: 8, officeIp: '203.0.113.42', bssid: 'A4:5E:60:C1:9B:2F', ssid: 'Asta', pkgRule: 'global',
     officeLat: -6.2001, officeLng: 106.8167, signer: 'Rina Anggraini, HR Manager', letterNo: 23, certNo: 14
   },
-  attendance: null, // today's record
+  attendance: null, // record hari ini untuk currentUser (mirror dari ATTENDANCE)
   consent: false
 };
-
-// Pengguna demo per peran (simulasi hak akses)
-const ACTOR = { hr: 'Rina Anggraini', manager: 'Bagas Prakoso', pembimbing: 'Bagas Prakoso', employee: 'Dewi Lestari', pkl: 'Fikri Pratama', finance: 'Finance' };
-const USER_LABEL = { hr: ['Rina Anggraini', 'HR Admin'], manager: ['Bagas Prakoso', 'Manajer / Team Lead'], pembimbing: ['Bagas Prakoso', 'Pembimbing PKL'], employee: ['Dewi Lestari', 'Karyawan Tetap'], pkl: ['Fikri Pratama', 'Peserta PKL'], finance: ['Finance Team', 'Super Admin / Finance'] };
-const ME_PKL_ID = 9, ME_PEMB = 'Bagas Prakoso';
+// Presensi disimpan per user_id, bukan satu variabel global.
+const ATTENDANCE = {};
+const STORE_KEY = 'asta.hr.demo.v1';
+function persistDemo() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      v: 1, role: S.role, attendance: ATTENDANCE, logs: LOGS.slice(0, 60), night: NIGHT.map(n => ({ id: n.id, status: n.status })),
+      settings: S.settings, consent: S.consent, payrun: PAYRUN.map(r => ({ id: r.id, status: r.status }))
+    }));
+  } catch (e) { console.warn('persistDemo', e); }
+}
+function restoreDemo() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (!d) return;
+    if (d.role && DEMO_USERS[d.role]) S.role = d.role;
+    Object.assign(ATTENDANCE, d.attendance || {});
+    if (Array.isArray(d.logs) && d.logs.length) LOGS.splice(0, LOGS.length, ...d.logs);
+    (d.night || []).forEach(n => { const t = NIGHT.find(x => x.id === n.id); if (t) t.status = n.status; });
+    if (d.settings) Object.assign(S.settings, d.settings);
+    if (typeof d.consent === 'boolean') S.consent = d.consent;
+    (d.payrun || []).forEach(r => { const t = PAYRUN.find(x => x.id === r.id); if (t) t.status = r.status; });
+  } catch (e) { console.warn('restoreDemo', e); }
+}
+const syncAttendance = () => { S.attendance = ATTENDANCE[currentUser().user_id] || null; };
+const applyAttendanceToTeam = () => {
+  Object.entries(ATTENDANCE).forEach(([uid, a]) => {
+    const u = Object.values(DEMO_USERS).find(x => x.user_id === uid);
+    const row = u && TEAM_TODAY.find(t => t.nama === u.nama);
+    if (row && a) { row.status = a.mode; row.load = Math.max(row.load, 1); }
+  });
+};
 
 const EMP = [
   { id: 1, nama: 'Rina Anggraini', email: 'rina@astacode.id', tipe: 'Tetap', tim: 'People Ops', jabatan: 'HR Manager', atasan: 'CEO', gaji: 14000000, tunj: 2500000, rate: 0, status: 'Aktif', masuk: '2021-02-01' },
@@ -68,11 +105,20 @@ const EMP = [
   { id: 6, nama: 'Galih Pratama', email: 'galih@astacode.id', tipe: 'Tetap', tim: 'QA', jabatan: 'QA Engineer', atasan: 'Bagas Prakoso', gaji: 9500000, tunj: 1000000, rate: 0, status: 'Aktif', masuk: '2023-05-02' },
   { id: 7, nama: 'Hana Putri', email: 'hana@gmail.com', tipe: 'Freelance', tim: 'Engineering', jabatan: 'Mobile Developer', atasan: 'Bagas Prakoso', gaji: 0, tunj: 0, rate: 95000, status: 'Aktif', masuk: '2024-02-01' },
   { id: 8, nama: 'Indra Wijaya', email: 'indra@gmail.com', tipe: 'Freelance', tim: 'Design', jabatan: 'Illustrator', atasan: 'Citra Maharani', gaji: 0, tunj: 0, rate: 80000, status: 'Aktif', masuk: '2024-07-15' },
-  { id: 9, nama: 'Nadin', email: 'kevin@smkn1.sch.id', tipe: 'PKL', tim: 'Engineering', jabatan: 'Peserta PKL', atasan: 'Fajar Nugroho', gaji: 0, tunj: 0, rate: 0, status: 'Aktif', masuk: dOff(-30) },
+  { id: 9, nama: 'Nadin', email: 'nadin@smkn1.sch.id', tipe: 'PKL', tim: 'Engineering', jabatan: 'Peserta PKL', atasan: 'Fajar Nugroho', gaji: 0, tunj: 0, rate: 0, status: 'Aktif', masuk: dOff(-85) },
   { id: 10, nama: 'Laila Zahra', email: 'laila@ui.ac.id', tipe: 'PKL', tim: 'Design', jabatan: 'Peserta PKL', atasan: 'Citra Maharani', gaji: 0, tunj: 0, rate: 0, status: 'Aktif', masuk: dOff(-45) }
 ];
-const employeeIdentity = e => { e.employee_id ||= `EMP-${String(e.id).padStart(3, '0')}`; e.user_id ||= `USR-${String(e.id).padStart(3, '0')}`; e.availability ||= e.status === 'Aktif' ? 'AVAILABLE' : 'INACTIVE'; e.capacity_weekly_hours ||= e.tipe === 'PKL' ? 0 : 40; e.skills ||= []; return e; };
+const employeeIdentity = e => {
+  e.employee_id ||= `EMP-${String(e.id).padStart(3, '0')}`;
+  e.user_id ||= `USR-${String(e.id).padStart(3, '0')}`;
+  e.person_id ||= `PER-${String(e.id).padStart(3, '0')}`;
+  e.availability ||= e.status === 'Aktif' ? 'AVAILABLE' : 'INACTIVE';
+  e.capacity_weekly_hours ||= e.tipe === 'PKL' ? 0 : 40;
+  e.skills ||= [];
+  return e;
+};
 EMP.forEach(employeeIdentity);
+const personId = (prefix, id) => `PER-${prefix}-${String(id).padStart(3, '0')}`;
 const PM_EMPLOYEE_FEED = () => EMP.filter(e => e.status === 'Aktif' && e.tipe !== 'PKL').map(e => ({ employee_id: e.employee_id, user_id: e.user_id, nama: e.nama, role: e.jabatan, skills: e.skills, availability: e.availability, capacity_weekly_hours: e.capacity_weekly_hours }));
 const LEAVE = [{ leave_id: 'LV-2026-003', employee_id: 'EMP-004', user_id: 'USR-004', start_date: dOff(3), end_date: dOff(4), status: 'Approved', reason: 'Cuti tahunan' }];
 const PM_PROJECT_MEMBERS = [{ project_id: 'PRJ-MOB-01', employee_id: 'EMP-007', user_id: 'USR-007', role: 'Mobile Developer', access_level: 'member' }, { project_id: 'PRJ-DSG-01', employee_id: 'EMP-008', user_id: 'USR-008', role: 'Illustrator', access_level: 'member' }];
@@ -81,7 +127,8 @@ const PM_PROJECT_MEMBERS = [{ project_id: 'PRJ-MOB-01', employee_id: 'EMP-007', 
 // halaman Workload Malam dan kalkulasi insentif payroll.
 const NIGHT = [
   { id: 1, nama: 'Dewi Lestari', tgl: dOff(-1), waktu: '22:45', alasan: 'Hotfix bug login SSO klien', jam: 2, tipe: 'Insentif', status: 'Approved' },
-  { id: 2, nama: 'Fajar Nugroho', tgl: dOff(-2), waktu: '23:15', alasan: 'Penyelesaian sinkronisasi data SDM', jam: 1.5, tipe: 'Carryover', status: 'Approved' }
+  { id: 2, nama: 'Fajar Nugroho', tgl: dOff(-2), waktu: '23:15', alasan: 'Penyelesaian sinkronisasi data SDM', jam: 1.5, tipe: 'Carryover', status: 'Approved' },
+  { id: 3, nama: 'Bagas Prakoso', tgl: dOff(0), waktu: '22:10', alasan: 'Review arsitektur SSO sebelum rilis', jam: 1, tipe: 'Carryover', status: 'Pending' }
 ];
 
 // Kontrak mock PM: HR hanya membaca time log yang sudah disetujui PM.
@@ -162,7 +209,7 @@ const APP = [
 ];
 
 const PKL = [
-  { id: 1, nama: 'Nadin', instansi: 'SMKN 1 Jakarta', jurusan: 'RPL', mulai: dOff(-85), selesai: dOff(5), status: 'Aktif', divisi: 'Engineering', pembimbing: 'Fajar Nugroho', nomor: '001/ASTA-HR/PKL/2026', kontak: 'kevin@smkn1.sch.id', mulaiLog: 24, score: 86 },
+  { id: 1, person_id: 'PER-009', employee_id: 'EMP-009', user_id: 'USR-009', nama: 'Nadin', instansi: 'SMKN 1 Jakarta', jurusan: 'RPL', mulai: dOff(-85), selesai: dOff(5), status: 'Aktif', divisi: 'Engineering', pembimbing: 'Fajar Nugroho', nomor: '001/ASTA-HR/PKL/2026', kontak: 'nadin@smkn1.sch.id', mulaiLog: 24, score: 86 },
   { id: 2, nama: 'Laila Zahra', instansi: 'Universitas Indonesia', jurusan: 'Desain Komunikasi Visual', mulai: dOff(-85), selesai: dOff(5), status: 'Aktif', divisi: 'Design', pembimbing: 'Citra Maharani', nomor: '002/ASTA-HR/PKL/2026', kontak: 'laila@ui.ac.id', mulaiLog: 31 },
   { id: 3, nama: 'Mario Gunawan', instansi: 'SMK Telkom Bandung', jurusan: 'TKJ', mulai: dOff(-80), selesai: dOff(10), status: 'Aktif', divisi: 'Engineering', pembimbing: 'Bagas Prakoso', nomor: '003/ASTA-HR/PKL/2026', kontak: 'mario@smktelkom.sch.id', mulaiLog: 8 },
   { id: 4, nama: 'Nadia Rahma', instansi: 'Politeknik Negeri Jakarta', jurusan: 'Teknik Informatika', mulai: dOff(-5), selesai: dOff(85), status: 'Aktif', divisi: 'Engineering', pembimbing: 'Dewi Lestari', nomor: '004/ASTA-HR/PKL/2026', kontak: 'nadia@pnj.ac.id', mulaiLog: 4 },
@@ -173,6 +220,25 @@ const PKL = [
   { id: 9, nama: 'Fikri Pratama', instansi: 'SMKN 1 Jakarta', jurusan: 'RPL', mulai: dOff(-80), selesai: dOff(-1), status: 'Selesai', divisi: 'Engineering', pembimbing: 'Fajar Nugroho', nomor: '006/ASTA-HR/PKL/2026', kontak: 'fikri@smkn1.sch.id', mulaiLog: 15 },
   { id: 10, nama: 'Rizky Ramadhan', instansi: 'SMK Telkom Bandung', jurusan: 'TKJ', mulai: dOff(-75), selesai: dOff(-1), status: 'Selesai', divisi: 'Engineering', pembimbing: 'Bagas Prakoso', nomor: '007/ASTA-HR/PKL/2026', kontak: 'rizky@smktelkom.sch.id', mulaiLog: 12 }
 ];
+APP.forEach(a => { a.person_id ||= personId('APP', a.id); });
+PKL.forEach(p => { p.person_id ||= personId('PKL', p.id); });
+
+/* ---------------- Identitas demo (satu sumber) ----------------
+   Topbar, profil, audit, presensi, daily log, dan event memakai objek ini.
+   Selector peran di topbar hanya simulasi; otorisasi nyata ada di backend. */
+const DEMO_USERS = {
+  hr: { employee_id: 'EMP-001', user_id: 'USR-001', nama: 'Rina Anggraini', jabatan: 'HR Manager', roleLabel: 'HR Admin', email: 'rina@astacode.id', avatar: 'RA', tim: 'People Ops' },
+  manager: { employee_id: 'EMP-002', user_id: 'USR-002', nama: 'Bagas Prakoso', jabatan: 'Tech Lead', roleLabel: 'Manajer / Team Lead', email: 'bagas@astacode.id', avatar: 'BP', tim: 'Engineering' },
+  pembimbing: { employee_id: 'EMP-002', user_id: 'USR-002', nama: 'Bagas Prakoso', jabatan: 'Tech Lead', roleLabel: 'Pembimbing PKL', email: 'bagas@astacode.id', avatar: 'BP', tim: 'Engineering' },
+  employee: { employee_id: 'EMP-003', user_id: 'USR-003', nama: 'Dewi Lestari', jabatan: 'Frontend Developer', roleLabel: 'Karyawan Tetap', email: 'dewi@astacode.id', avatar: 'DL', tim: 'Engineering' },
+  pkl: { employee_id: 'EMP-009', user_id: 'USR-009', nama: 'Nadin', jabatan: 'Peserta PKL', roleLabel: 'Peserta PKL', email: 'nadin@smkn1.sch.id', avatar: 'ND', tim: 'Engineering', pklId: 1 },
+  finance: { employee_id: 'EMP-FIN', user_id: 'USR-FIN', nama: 'Sari Wulandari', jabatan: 'Finance Officer', roleLabel: 'Finance', email: 'finance@astacode.id', avatar: 'SW', tim: 'Finance' }
+};
+const currentUser = () => DEMO_USERS[S.role] || DEMO_USERS.hr;
+const ME_PKL_ID = 1, ME_PEMB = 'Bagas Prakoso';
+const ACTOR = Object.fromEntries(Object.entries(DEMO_USERS).map(([k, u]) => [k, u.nama]));
+const USER_LABEL = Object.fromEntries(Object.entries(DEMO_USERS).map(([k, u]) => [k, [u.nama, u.roleLabel]]));
+
 const CRITERIA = [
   { k: 'Code Quality', w: 25 }, { k: 'Teamwork', w: 20 }, { k: 'Punctuality', w: 15 },
   { k: 'Communication', w: 20 }, { k: 'Problem Solving', w: 20 }
@@ -256,7 +322,7 @@ function haversine(a, b, c, d) {
 function computePayslip(e) {
   if (e.tipe === 'Freelance') {
     const logs = PM_TIME_LOGS.filter(l => l.employee_id === e.employee_id && l.approval_status === 'Approved');
-    const jam = logs.reduce((sum, l) => sum + l.duration_hours, 0), gross = jam * e.rate;
+    const jam = logs.reduce((sum, l) => sum + l.duration_hours, 0), gross = jam * (e.rate || 0);
     e.pm_allocations = logs.map(l => ({ project_id: l.project_id, task_id: l.task_id, time_log_id: l.time_log_id, hours: l.duration_hours }));
     return { e, items: [{ n: `Jam terlog (${jam} jam × ${rp(e.rate)})`, v: gross }], gross, ded: 0, net: gross };
   }
@@ -283,20 +349,57 @@ function toast(msg, type = 'info') {
 }
 function simToast(msg, type = 'info') { toast('Simulasi: ' + msg, type); }
 function audit(aksi, entitas, detail) {
-  const u = ACTOR[S.role];
+  const u = currentUser().nama;
   const n = demoNow(); AUDIT.unshift({ t: `${iso(n)} ${nowTime()}`, actor: u, aksi, entitas, detail });
 }
-function openDrawer(title, body, foot = '') {
-  $('#drawerTitle').textContent = title; $('#drawerBody').innerHTML = body; $('#drawerFoot').innerHTML = foot;
-  $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false');
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+let drawerReturn = null, modalReturn = null;
+const anyDialogOpen = () => ['#drawer', '#modalWrap', '#cmdWrap'].some(s => { const e = $(s); return e && e.classList.contains('open'); });
+const syncScrollLock = () => { document.body.style.overflow = anyDialogOpen() ? 'hidden' : ''; };
+function focusFirst(root) {
+  const f = $$(FOCUSABLE, root).filter(x => x.offsetParent !== null)[0];
+  (f || root).focus({ preventScroll: true });
 }
-const closeDrawer = () => { $('#drawer').classList.remove('open'); $('#drawer').setAttribute('aria-hidden', 'true'); };
+function trapFocus(e, root) {
+  if (e.key !== 'Tab') return;
+  const f = $$(FOCUSABLE, root).filter(x => x.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+function openDrawer(title, body, foot = '') {
+  drawerReturn = document.activeElement;
+  $('#drawerTitle').textContent = title; $('#drawerBody').innerHTML = body; $('#drawerFoot').innerHTML = foot;
+  $('#drawerScrim').classList.add('open');
+  $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false');
+  syncScrollLock();
+  setTimeout(() => focusFirst($('#drawer')), 60);
+}
+const closeDrawer = () => {
+  const d = $('#drawer'); if (!d) return;
+  d.classList.remove('open'); d.setAttribute('aria-hidden', 'true');
+  $('#drawerScrim').classList.remove('open');
+  const sm = $('#subnavMore'); if (sm) sm.setAttribute('aria-expanded', 'false');
+  syncScrollLock();
+  if (drawerReturn && document.contains(drawerReturn)) { try { drawerReturn.focus({ preventScroll: true }); } catch { } }
+  drawerReturn = null;
+};
 function openModal(title, body, foot = '', wide) {
+  modalReturn = document.activeElement;
   $('#modalTitle').textContent = title; $('#modalBody').innerHTML = body; $('#modalFoot').innerHTML = foot;
   $('.modal').classList.toggle('wide', !!wide);
   $('#modalWrap').classList.add('open'); $('#modalWrap').setAttribute('aria-hidden', 'false');
+  syncScrollLock();
+  setTimeout(() => focusFirst($('.modal')), 60);
 }
-const closeModal = () => { $('#modalWrap').classList.remove('open'); $('#modalWrap').setAttribute('aria-hidden', 'true'); };
+const closeModal = () => {
+  const w = $('#modalWrap'); if (!w) return;
+  w.classList.remove('open'); w.setAttribute('aria-hidden', 'true');
+  syncScrollLock();
+  if (modalReturn && document.contains(modalReturn)) { try { modalReturn.focus({ preventScroll: true }); } catch { } }
+  modalReturn = null;
+};
 
 // Generic data table with sort, search, paging, row-click, bulk select
 const TBL = {};
@@ -322,7 +425,7 @@ function paintTable(id) {
       ${t.bulk ? '<th style="width:36px"><input type="checkbox" data-selall aria-label="Pilih semua"></th>' : ''}
       ${t.cols.map(c => `<th class="${c.sort !== false ? 'sortable' : ''} ${c.cls || ''}" data-sort="${c.k}">${c.label}${t.sort === c.k ? (t.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}
     </tr></thead><tbody>
-      ${slice.length ? slice.map(r => `<tr class="${t.onRow ? 'click' : ''}" data-id="${r.id}">
+      ${slice.length ? slice.map(r => `<tr class="${t.onRow ? 'click' : ''}" data-id="${r.id}"${t.onRow ? ' tabindex="0"' : ''}>
         ${t.bulk ? `<td><input type="checkbox" data-sel="${r.id}" ${t.sel.has(r.id) ? 'checked' : ''} aria-label="Pilih baris"></td>` : ''}
         ${t.cols.map(c => `<td class="${c.cls || ''}">${c.fmt ? c.fmt(r) : esc(r[c.k])}</td>`).join('')}</tr>`).join('')
         : `<tr><td colspan="${t.cols.length + 1}"><div class="empty-state"><div class="ei"><i class=fi-rr-folder-open></i></div><b>Tidak ada data</b><div>Coba ubah kata kunci atau filter.</div></div></td></tr>`}
@@ -334,7 +437,12 @@ function paintTable(id) {
   q.oninput = e => { t.q = e.target.value; t.page = 1; const pos = e.target.selectionStart; paintTable(id); const n = $('[data-q]', $('#tbl-' + id)); n.focus(); n.setSelectionRange(pos, pos); };
   $$('[data-sort]', host).forEach(th => th.onclick = () => { if (th.dataset.sort === 'undefined') return; t.dir = t.sort === th.dataset.sort ? -t.dir : 1; t.sort = th.dataset.sort; paintTable(id); });
   $$('[data-pg]', host).forEach(b => b.onclick = () => { t.page += +b.dataset.pg; paintTable(id); });
-  if (t.onRow) $$('tbody tr[data-id]', host).forEach(tr => tr.onclick = e => { if (e.target.closest('input,button,a,select')) return; t.onRow(+tr.dataset.id); });
+  if (t.onRow) $$('tbody tr[data-id]', host).forEach(tr => {
+    tr.onclick = e => { if (e.target.closest('input,button,a,select')) return; t.onRow(+tr.dataset.id); };
+    tr.onkeydown = e => {
+      if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('input,button,a,select')) { e.preventDefault(); t.onRow(+tr.dataset.id); }
+    };
+  });
   $$('[data-sel]', host).forEach(c => c.onchange = () => { c.checked ? t.sel.add(+c.dataset.sel) : t.sel.delete(+c.dataset.sel); paintTable(id); });
   const all = $('[data-selall]', host); if (all) all.onchange = () => { slice.forEach(r => all.checked ? t.sel.add(r.id) : t.sel.delete(r.id)); paintTable(id); };
   t.after && t.after(host);
@@ -368,39 +476,120 @@ const NAV = [
   { id: 'profil', ico: '<i class=fi-rr-user></i>', label: 'Profil Pengguna' }
 ];
 const allowed = id => { if (ROLE_ONLY[id] && !ROLE_ONLY[id].includes(S.role)) return false; const a = ROLE_ACCESS[S.role]; return a.includes('*') || a.includes(id); };
-const badges = () => ({ pengajuan: PKL.filter(p => p.status === 'Menunggu').length, evaluasi: evPending() });
-const notifCount = b => S.role === 'pembimbing' ? b.evaluasi : S.role === 'pkl' ? (['Revisi', 'Disetujui'].includes(evStatusOf(ME_PKL_ID)) ? 1 : 0) : S.role === 'hr' ? b.pengajuan + b.evaluasi : b.pengajuan;
+const badges = () => ({ pengajuan: PKL.filter(p => p.status === 'Menunggu').length, evaluasi: evPending(), workload: NIGHT.filter(n => n.status === 'Pending').length });
+const notifCount = b => S.role === 'pembimbing' ? b.evaluasi : S.role === 'pkl' ? (['Revisi', 'Disetujui'].includes(evStatusOf(ME_PKL_ID)) ? 1 : 0) : S.role === 'hr' ? b.pengajuan + b.evaluasi + b.workload : S.role === 'manager' ? b.pengajuan + b.workload : b.pengajuan;
 function buildNav() {
   const b = badges(), cur = currentRoute();
-  const sbNav = $('#sbNav');
-  if (sbNav) {
-    const html = NAV.map(n => {
-      if (n.sep) return '<div class="nav-sep"></div>';
-      if (n.kids) {
-        const kids = n.kids.filter(k => allowed(k[0]) || allowed(n.id)).filter(k => allowed(k[0]) || ROLE_ACCESS[S.role].includes('*'));
-        if (!kids.length) return '';
-        const open = kids.some(k => k[0] === cur);
-        const tb = kids.reduce((a, k) => a + (b[k[0]] || 0), 0);
-        return `<div class="nav-group ${open ? 'open' : ''}">
-          <button class="nav-item" data-tip="${n.label}" data-group aria-expanded="${open}"><span class="nav-ico">${n.ico}</span><span class="nav-label">${n.label}</span>${tb ? `<span class="nav-badge">${tb}</span>` : ''}<span class="nav-caret">▶</span></button>
-          <div class="nav-sub">${kids.map(k => `<a class="nav-item ${k[0] === cur ? 'active' : ''}" href="#${k[0]}"><span class="nav-label">${k[1]}</span>${b[k[0]] ? `<span class="nav-badge">${b[k[0]]}</span>` : ''}</a>`).join('')}</div></div>`;
-      }
-      if (!allowed(n.id)) return '';
-      return `<a class="nav-item ${n.id === cur ? 'active' : ''}" href="#${n.id}" data-tip="${n.label}"><span class="nav-ico">${n.ico}</span><span class="nav-label">${n.label}</span></a>`;
-    }).join('');
-    sbNav.innerHTML = html;
-    $$('[data-group]').forEach(g => g.onclick = () => {
-      if (document.body.classList.contains('collapsed')) { document.body.classList.remove('collapsed'); }
-      const grp = g.parentElement; grp.classList.toggle('open'); g.setAttribute('aria-expanded', grp.classList.contains('open'));
-    });
-  }
-  
+  syncSharedSidebar(cur);
+
   const nd = $('#notifDot'); 
   if (nd) {
     const nc = notifCount(b);
     nd.textContent = nc;
     nd.style.display = nc ? '' : 'none';
   }
+}
+
+// Sidebar ERP dirender sidebar.js (shared); di halaman HR kita filter menu HR
+// sesuai role dan samakan active state tanpa mengubah sidebar.js.
+function syncSharedSidebar(cur) {
+  const links = $$('#sidebar-container a.nav-sub-btn[data-module="hr"]');
+  links.forEach(a => {
+    const ok = allowed(a.dataset.sub);
+    a.style.display = ok ? '' : 'none';
+    a.classList.toggle('active', ok && a.dataset.sub === cur);
+    if (ok && a.dataset.sub === cur) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  $$('#sidebar-container .nav-label').forEach(lb => {
+    let n = lb.nextElementSibling, any = false;
+    while (n && !n.classList.contains('nav-label')) {
+      if (n.matches('a.nav-sub-btn') && n.style.display !== 'none') { any = true; break; }
+      n = n.nextElementSibling;
+    }
+    lb.style.display = any ? '' : 'none';
+  });
+}
+
+/* ---------- Subnav ringkas per peran (D-04: maks 7 + Lainnya) ---------- */
+const SUB_META = {
+  beranda: ['Beranda', 'fi-rr-home'],
+  presensi: ['Presensi', 'fi-rr-calendar-clock'],
+  dailylog: ['Daily Log', 'fi-rr-memo-pad'],
+  workload: ['Workload Malam', 'fi-rr-moon-stars'],
+  rekap: ['Rekap Tim', 'fi-rr-users-alt'],
+  karyawan: ['Karyawan', 'fi-rr-id-badge'],
+  lowongan: ['Lowongan', 'fi-rr-briefcase'],
+  pipeline: ['Pipeline', 'fi-rr-user-add'],
+  pengajuan: ['Pengajuan PKL', 'fi-rr-graduation-cap'],
+  kalender: ['Kalender Kuota', 'fi-rr-calendar'],
+  peserta: ['Peserta Aktif', 'fi-rr-users'],
+  evaluasi: ['Evaluasi PKL', 'fi-rr-star'],
+  evaluasi_saya: ['Evaluasi Saya', 'fi-rr-star'],
+  sertifikat: ['Sertifikat', 'fi-rr-diploma'],
+  payroll: ['Payroll', 'fi-rr-coins'],
+  payslip: ['Slip Gaji', 'fi-rr-receipt'],
+  dokumen: ['Dokumen', 'fi-rr-document'],
+  laporan: ['Laporan', 'fi-rr-chart-histogram'],
+  pengaturan: ['Pengaturan', 'fi-rr-settings'],
+  profil: ['Profil', 'fi-rr-user']
+};
+// Urutan prioritas tiap peran; sisanya masuk "Lainnya".
+const SUBNAV_ORDER = {
+  hr: ['beranda', 'presensi', 'dailylog', 'karyawan', 'lowongan', 'payroll', 'laporan', 'pipeline', 'pengajuan', 'kalender', 'peserta', 'evaluasi', 'sertifikat', 'dokumen', 'workload', 'rekap', 'pengaturan', 'profil'],
+  manager: ['beranda', 'presensi', 'dailylog', 'rekap', 'karyawan', 'evaluasi', 'laporan', 'workload', 'lowongan', 'pipeline', 'pengajuan', 'kalender', 'peserta', 'payslip', 'profil'],
+  pembimbing: ['beranda', 'presensi', 'dailylog', 'peserta', 'evaluasi', 'payslip', 'profil', 'pengajuan', 'kalender'],
+  employee: ['beranda', 'presensi', 'dailylog', 'payslip', 'profil'],
+  pkl: ['beranda', 'presensi', 'dailylog', 'evaluasi_saya', 'profil'],
+  finance: ['beranda', 'payroll', 'payslip', 'laporan', 'dokumen', 'profil']
+};
+function subnavItem(id, cur, b) {
+  const m = SUB_META[id]; if (!m) return '';
+  const n = b[id] || 0;
+  return `<a class="crm-subnav-item ${id === cur ? 'active' : ''}" href="#${id}"${id === cur ? ' aria-current="page"' : ''}><i class="${m[1]}"></i> ${m[0]}${n ? `<span class="subnav-badge">${n}</span>` : ''}</a>`;
+}
+function buildSubnav(cur) {
+  const host = $('#hrSubnav'); if (!host) return;
+  const bar = $('#hrSubnavBar');
+  const b = badges();
+  const all = (SUBNAV_ORDER[S.role] || []).filter(id => SUB_META[id] && allowed(id));
+  const max = window.innerWidth <= 640 ? 4 : 7;
+  let visible = all.slice(0, max);
+  // Halaman aktif selalu terlihat, walau ada di urutan bawah.
+  if (all.indexOf(cur) >= max) visible = visible.slice(0, max - 1).concat(cur);
+  const paint = () => {
+    const more = all.filter(id => !visible.includes(id));
+    host.innerHTML = visible.map(id => subnavItem(id, cur, b)).join('') +
+      (more.length ? `<button class="crm-subnav-item subnav-more" id="subnavMore" aria-haspopup="dialog" aria-expanded="false">Lainnya <span class="subnav-badge">${more.length}</span><i class="fi-rr-angle-small-down"></i></button>` : '');
+    const btn = $('#subnavMore');
+    if (btn) btn.onclick = () => {
+      btn.setAttribute('aria-expanded', 'true');
+      openDrawer('Menu lainnya', `<div class="subnav-list">${more.map(id => subnavItem(id, cur, b)).join('')}</div>`);
+      $$('#drawerBody a').forEach(a => a.addEventListener('click', closeDrawer));
+    };
+  };
+  paint();
+  // Sesuaikan jumlah item dengan lebar layar nyata (hindari tab terpotong).
+  let guard = 0;
+  while (bar && visible.length > 3 && guard++ < 10 && bar.scrollWidth > bar.clientWidth + 1) {
+    visible.pop(); paint();
+  }
+}
+let subnavRz;
+window.addEventListener('resize', () => { clearTimeout(subnavRz); subnavRz = setTimeout(() => buildSubnav(currentRoute()), 150); });
+
+// Samakan topbar + footer sidebar dengan currentUser (sidebar.js tetap shared).
+function syncChromeUser() {
+  const u = currentUser();
+  const rs = $('#roleSelect'); if (rs && rs.value !== S.role) rs.value = S.role;
+  const ua = $('#userAvatar'), un = $('#userName'), ur = $('#userRole');
+  if (ua) ua.textContent = u.avatar;
+  if (un) un.textContent = u.nama;
+  if (ur) ur.textContent = u.roleLabel;
+  const sa = $('#sidebarUserAvatar'), sn = $('#sidebarUserName'), sr = $('#sidebarUserRole');
+  if (sa) sa.textContent = u.avatar;
+  if (sn) sn.textContent = u.nama;
+  if (sr) sr.textContent = u.roleLabel;
 }
 
 /* ---------------- Views ---------------- */
@@ -426,8 +615,8 @@ reg('beranda', 'Beranda', ['Beranda'], () => {
       </div>
       <div class="grid g4">
         <div class="card stat ok"><div class="k">Hadir hari ini</div><div class="v">${hadir}/${TEAM_TODAY.length}</div><div class="s up">▲ ${Math.round(hadir / TEAM_TODAY.length * 100)}% tim</div></div>
-        <div class="card stat inf"><div class="k">Progres terkirim</div><div class="v">${TEAM_TODAY.filter(t => t.load > 0).length}</div><div class="s muted">Daily log hari ini</div></div>
-        <div class="card stat warn"><div class="k">Menunggu approval</div><div class="v">${(b.workload || 0) + b.pengajuan + b.evaluasi}</div><div class="s muted">Klaim malam + PKL</div></div>
+        <div class="card stat inf"><div class="k">Progres terkirim</div><div class="v">${new Set(LOGS.filter(l => l.tgl === iso(TODAY)).map(l => l.nama)).size}</div><div class="s muted">Daily log hari ini</div></div>
+        <div class="card stat warn"><div class="k">Menunggu approval</div><div class="v">${b.workload + b.pengajuan + b.evaluasi}</div><div class="s muted">Klaim malam + PKL</div></div>
         <div class="card stat"><div class="k">Kuota PKL terisi</div><div class="v">${monthStats(TODAY.getFullYear(), TODAY.getMonth()).peak}/${S.settings.quotaMax}</div><div class="s muted">Puncak bulan ini</div></div>
       </div>
       <div class="card"><div class="card-h"><h3>Ringkasan Progres Tim</h3><a href="#rekap">Lihat rekap →</a></div>
@@ -455,7 +644,7 @@ reg('presensi', 'Presensi Saya', ['Absensi', 'Presensi Saya'], () => {
   return `
   <div class="checkin">
     <div class="stack">
-      <div class="hero"><div class="caption" style="color:#BFD3FF">Waktu server</div><div class="clock" id="clock">--:--:--</div>
+      <div class="hero"><div class="caption" style="color:#BFD3FF">Waktu sekarang · ${fmtD(iso(TODAY))}</div><div class="clock" id="clock">--:--:--</div>
         <div style="margin-top:8px">${a ? `<i class=fi-rr-check-circle></i> <b>${esc(a.mode)}</b> · ${a.waktu} · ${esc(a.metode)}` : 'Satu klik untuk hadir. Fokus ke progres, bukan jam.'}</div></div>
       <div class="card"><div class="card-h"><h3>1 · Pilih mode kerja</h3></div><div class="card-b stack">
         <div class="seg" role="tablist" id="modeSeg"><button data-m="onsite" class="${mode === 'onsite' ? 'on' : ''}"><i class=fi-rr-building></i> Onsite</button><button data-m="wfh" class="${mode === 'wfh' ? 'on' : ''}"><i class=fi-rr-home></i> WFH</button></div>
@@ -465,8 +654,8 @@ reg('presensi', 'Presensi Saya', ['Absensi', 'Presensi Saya'], () => {
       </div></div>
     </div>
     <div class="stack">
-      <div class="card"><div class="card-h"><h3>Status validasi</h3>${a ? lz(a.mode) : lz('Belum presensi', 'neutral')}</div><div class="card-b">
-        <ul class="check-list" id="checks"></ul></div></div>
+      <div class="card"><div class="card-h"><h3>Status validasi</h3>${a ? lz(a.mode) : lz('Siap presensi', 'info')}</div><div class="card-b">
+        <ul class="check-list" id="checks"></ul><div class="caption" style="margin-top:8px">Centang berarti syarat validasi terpenuhi, bukan status kehadiran.</div></div></div>
       <div class="card"><div class="card-h"><h3>Progres hari ini</h3></div><div class="card-b">
         ${a ? (a.logged ? `${lz('Kehadiran penuh', 'success')}<p style="margin-top:8px">${esc(a.logged)}</p>` : `${lz('Belum Submit Progres')}<p class="muted" style="margin:8px 0">Isi Daily Log agar kehadiran penuh (ABS-05).</p><a class="btn btn-sm btn-primary" href="#dailylog">Isi Daily Log</a>`) : '<span class="muted">Presensi dulu, lalu isi progres.</span>'}
       </div></div>
@@ -511,9 +700,12 @@ reg('presensi', 'Presensi Saya', ['Absensi', 'Presensi Saya'], () => {
       $('#hadirResult').innerHTML = `<div class="banner danger"><i class=fi-rr-cross-circle></i> <span>${mode === 'onsite' ? 'IP/jaringan tidak cocok dengan kantor. Silakan pilih <b>mode WFH</b>.' : 'Setujui pemrosesan data lokasi terlebih dahulu.'}</span></div>`;
       toast('Presensi ditolak — validasi gagal', 'error'); return;
     }
-    S.attendance = { mode: mode === 'onsite' ? 'Hadir Onsite' : 'Hadir WFH', waktu: nowTime(), metode: r.metode };
-    emitEvent('attendance.recorded', { user_id: 'USR-003', employee_id: 'EMP-003', mode: S.attendance.mode, recorded_at: S.attendance.waktu });
-    emitEvent('employee.availability.changed', { user_id: 'USR-003', employee_id: 'EMP-003', availability: mode === 'onsite' ? 'ONSITE' : 'WFH' });
+    const u = currentUser();
+    S.attendance = { user_id: u.user_id, employee_id: u.employee_id, mode: mode === 'onsite' ? 'Hadir Onsite' : 'Hadir WFH', waktu: nowTime(), metode: r.metode };
+    ATTENDANCE[u.user_id] = S.attendance;
+    applyAttendanceToTeam();
+    emitEvent('attendance.recorded', { user_id: u.user_id, employee_id: u.employee_id, mode: S.attendance.mode, recorded_at: S.attendance.waktu });
+    emitEvent('employee.availability.changed', { user_id: u.user_id, employee_id: u.employee_id, availability: mode === 'onsite' ? 'ONSITE' : 'WFH' });
     audit('Presensi', 'Attendance', `${S.attendance.mode} via ${r.metode}`);
     toast(`${S.attendance.mode} tercatat ${S.attendance.waktu}`, 'success'); delete S.pendingMode; render();
   };
@@ -549,9 +741,11 @@ reg('dailylog', 'Daily Log', ['Absensi', 'Daily Log'], () => `
     e.preventDefault();
     const sum = $('#logSum').value.trim(), task = $('#logTask').value.trim(), commit = $('#logCommit').value.trim();
     const ok = sum || task || commit; $('#logSum').closest('.field').classList.toggle('has-err', !ok); if (!ok) return;
-    const me = 'Dewi Lestari';
+    const u = currentUser(), me = u.nama;
     LOGS.unshift({ id: Date.now(), tgl: iso(TODAY), nama: me, mode: S.attendance?.mode || '-', ringkasan: sum || task || commit, task, task_id: task || null, project_id: null, commit, pull_request_id: commit.includes('/pull/') ? commit.split('/pull/').pop() : null, time_log_id: null, source: commit ? 'PM/Git' : 'PM', jam: +$('#logHours').value });
-    emitEvent('daily_log.submitted', { user_id: 'USR-003', employee_id: 'EMP-003', task_id: task || null, project_id: null, pull_request_id: commit.includes('/pull/') ? commit.split('/pull/').pop() : null });
+    emitEvent('daily_log.submitted', { user_id: u.user_id, employee_id: u.employee_id, task_id: task || null, project_id: null, pull_request_id: commit.includes('/pull/') ? commit.split('/pull/').pop() : null });
+    const row = TEAM_TODAY.find(t => t.nama === me);
+    if (row) { row.load = Math.max(row.load, +$('#logHours').value || 1); row.task = task || sum || row.task; if (S.attendance) row.status = S.attendance.mode; }
     if (S.attendance) S.attendance.logged = sum || task || commit;
     let msg = 'Daily Log tersimpan — kehadiran penuh <i class=fi-rr-check-circle></i>';
     sessionStorage.removeItem('hr_draft'); toast(msg, 'success'); buildNav(); render();
@@ -571,8 +765,8 @@ reg('workload', 'Workload Malam', ['Absensi', 'Workload Malam'], () => `
     { k: 'x', label: 'Aksi', sort: false, fmt: r => r.status === 'Pending' && ['hr', 'manager'].includes(S.role) ? `<button class="btn btn-sm btn-success" data-ap="${r.id}">Setujui</button> <button class="btn btn-sm btn-danger" data-rj="${r.id}">Tolak</button>` : '—' }
   ],
   after: h => {
-    $$('[data-ap]', h).forEach(b => b.onclick = () => { const n = NIGHT.find(x => x.id == b.dataset.ap); n.status = 'Approved'; emitEvent('night_claim.approved', { claim_id: n.id, employee_id: EMP.find(e => e.nama === n.nama)?.employee_id, hours: n.jam }); audit('Approve', 'Klaim malam #' + n.id, `${n.tipe} ${n.jam} jam — ${n.nama}`); toast(`Klaim ${n.nama} disetujui` + (n.tipe === 'Carryover' ? ' · carryover H+1 dihitung otomatis' : ' · masuk payroll'), 'success'); buildNav(); paintAll(); });
-    $$('[data-rj]', h).forEach(b => b.onclick = () => { const n = NIGHT.find(x => x.id == b.dataset.rj); n.status = 'Rejected'; audit('Reject', 'Klaim malam #' + n.id, n.nama); toast('Klaim ditolak', 'warn'); buildNav(); paintAll(); });
+    $$('[data-ap]', h).forEach(b => b.onclick = () => { const n = NIGHT.find(x => x.id == b.dataset.ap); n.status = 'Approved'; emitEvent('night_claim.approved', { claim_id: n.id, employee_id: EMP.find(e => e.nama === n.nama)?.employee_id, hours: n.jam }); audit('Approve', 'Klaim malam #' + n.id, `${n.tipe} ${n.jam} jam — ${n.nama}`); toast(`Klaim ${n.nama} disetujui` + (n.tipe === 'Carryover' ? ' · carryover H+1 dihitung otomatis' : ' · masuk payroll'), 'success'); persistDemo(); buildNav(); paintAll(); });
+    $$('[data-rj]', h).forEach(b => b.onclick = () => { const n = NIGHT.find(x => x.id == b.dataset.rj); n.status = 'Rejected'; audit('Reject', 'Klaim malam #' + n.id, n.nama); toast('Klaim ditolak', 'warn'); persistDemo(); buildNav(); paintAll(); });
   }
 })}</div>`, () => paintAll());
 
@@ -878,7 +1072,7 @@ function saveEmp(existing) {
 reg('karyawan', 'Karyawan', ['Karyawan'], () => `
   <div class="card">${table('emp', {
   rows: () => EMP, size: 8,
-  bulk: '<button class="btn btn-sm" id="bulkExport">Ekspor <span class="sim-badge">Simulasi</span></button> <button class="btn btn-sm" id="bulkMsg">Kirim pengumuman <span class="sim-badge">Simulasi</span></button>',
+  bulk: '<button class="btn btn-sm" id="bulkExport">Ekspor CSV</button> <button class="btn btn-sm" id="bulkMsg">Kirim pengumuman <span class="sim-badge">Simulasi</span></button>',
   toolbar: () => `<div class="row" id="empChips">${['Semua', 'Tetap', 'Freelance', 'PKL'].map(c => `<button class="chip ${(TBL.emp.f || 'Semua') === c ? 'on' : ''}" data-f="${c}">${c}</button>`).join('')}</div>`,
   cols: [
     { k: 'nama', label: 'Nama', fmt: r => person(r.nama, r.email) },
@@ -888,7 +1082,12 @@ reg('karyawan', 'Karyawan', ['Karyawan'], () => `
   onRow: id => { const e = EMP.find(x => x.id === id); empDrawer(e); },
   after: h => {
     $$('[data-f]', h).forEach(b => b.onclick = () => { TBL.emp.f = b.dataset.f; TBL.emp.page = 1; paintTable('emp'); });
-    const bx = $('#bulkExport', h); if (bx) bx.onclick = () => simToast(`${TBL.emp.sel.size} karyawan diekspor ke CSV`, 'success');
+    const bx = $('#bulkExport', h); if (bx) bx.onclick = () => {
+      const ids = TBL.emp.sel.size ? [...TBL.emp.sel] : EMP.map(e => e.id);
+      const rows = [['employee_id', 'user_id', 'nama', 'email', 'tipe', 'tim', 'jabatan', 'atasan', 'status'], ...EMP.filter(e => ids.includes(e.id)).map(e => [e.employee_id, e.user_id, e.nama, e.email, e.tipe, e.tim, e.jabatan, e.atasan, e.status])];
+      downloadCsv(`karyawan-${iso(TODAY)}.csv`, rows);
+      toast(`${ids.length} karyawan diekspor ke CSV`, 'success');
+    };
     const bm = $('#bulkMsg', h); if (bm) bm.onclick = () => simToast('Pengumuman terkirim', 'success');
   }
 })}</div>`, () => {
@@ -1227,7 +1426,7 @@ reg('pipeline', 'Pipeline Pelamar', ['Rekrutmen', 'Pipeline Pelamar'], () => `
     $('#board').innerHTML = STAGES.map(st => {
       const items = APP.filter(a => a.stage === st && (!jf || a.job === jf));
       return `<div class="col" data-stage="${st}"><div class="col-h"><span>${st}</span><span class="wip">${items.length}</span></div>
-        ${items.map(a => `<div class="kcard" draggable="${canManageHR()}" data-id="${a.id}" tabindex="0"><div class="t">${esc(a.nama)}</div><div class="caption">${esc(JOBS.find(j => j.id === a.job)?.judul || '')}</div>
+        ${items.map(a => `<div class="kcard" draggable="${canManageHR()}" data-id="${a.id}" tabindex="0" role="button" aria-label="${esc(a.nama)}, stage ${esc(st)}. Enter untuk detail, panah kiri/kanan untuk pindah stage."><div class="t">${esc(a.nama)}</div><div class="caption">${esc(JOBS.find(j => j.id === a.job)?.judul || '')}</div>
         <div style="margin-top:6px">${a.skill.split(',').slice(0, 2).map(s => `<span class="tag">${esc(s.trim())}</span>`).join('')}</div>
         <div class="row" style="margin-top:6px">${av(a.nama, 1)}<span class="spacer"></span><span class="caption">${a.skor ? '<i class=fi-rr-star></i> ' + a.skor : 'Belum dinilai'}</span></div></div>`).join('')}</div>`;
     }).join('');
@@ -1235,7 +1434,19 @@ reg('pipeline', 'Pipeline Pelamar', ['Rekrutmen', 'Pipeline Pelamar'], () => `
       c.ondragstart = e => { if (!canManageHR()) { e.preventDefault(); return; } e.dataTransfer.setData('text', c.dataset.id); c.classList.add('drag'); };
       c.ondragend = () => c.classList.remove('drag');
       c.onclick = () => applicantDrawer(APP.find(a => a.id == c.dataset.id), draw);
-      c.onkeydown = e => e.key === 'Enter' && c.click();
+      c.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); return; }
+        if (!canManageHR() || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+        e.preventDefault();
+        const a = APP.find(x => x.id == c.dataset.id), i = STAGES.indexOf(a.stage);
+        const j = Math.max(0, Math.min(STAGES.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)));
+        if (j === i) return;
+        a.stage = STAGES[j];
+        audit('Pindah stage', 'Pelamar', `${a.nama} → ${a.stage}`);
+        toast(`${a.nama} → ${a.stage}`, a.stage === 'Rejected' ? 'warn' : 'success');
+        draw();
+        setTimeout(() => { const el = $(`.kcard[data-id="${a.id}"]`); if (el) el.focus(); }, 30);
+      };
     });
     $$('.col').forEach(col => {
       col.ondragover = e => { e.preventDefault(); col.classList.add('over'); };
@@ -1260,8 +1471,14 @@ function applicantDrawer(a, redraw) {
   if ($('#aSave')) $('#aSave').onclick = () => { a.skor = +(sc.reduce((s, k) => s + +$('#sc-' + sl(k)).value, 0) / 3).toFixed(1); toast('Skor rata-rata ' + a.skor, 'success'); redraw(); closeDrawer(); };
   if ($('#aRej')) $('#aRej').onclick = () => { a.stage = 'Rejected'; audit('Reject', 'Pelamar', a.nama); toast('Pelamar ditolak', 'warn'); redraw(); closeDrawer(); };
   if ($('#aHire')) $('#aHire').onclick = () => {
-    a.stage = 'Hired'; EMP.push({ id: Date.now(), nama: a.nama, email: a.email, tipe: 'Tetap', tim: job?.tim || '-', jabatan: job?.judul || '-', atasan: '-', gaji: 0, tunj: 0, rate: 0, status: 'Aktif', masuk: iso(TODAY) });
-    audit('Konversi', 'Pelamar → Karyawan', a.nama); toast(`${a.nama} kini tercatat sebagai karyawan (tanpa input ulang)`, 'success'); redraw(); closeDrawer();
+    const existing = EMP.find(e => e.email === a.email);
+    if (existing) { a.stage = 'Hired'; a.employee_id = existing.employee_id; a.user_id = existing.user_id; toast(`${a.nama} sudah terhubung ke ${existing.employee_id}`, 'info'); redraw(); closeDrawer(); return; }
+    const id = Math.max(0, ...EMP.map(e => e.id)) + 1;
+    const emp = employeeIdentity({ id, person_id: a.person_id || personId('APP', a.id), nama: a.nama, email: a.email, tipe: 'Tetap', tim: job?.tim || '-', jabatan: job?.judul || '-', atasan: '-', gaji: 0, tunj: 0, rate: 0, status: 'Aktif', masuk: iso(TODAY) });
+    a.stage = 'Hired'; a.employee_id = emp.employee_id; a.user_id = emp.user_id;
+    EMP.push(emp);
+    audit('Konversi', 'Pelamar → Karyawan', `${a.nama} (${emp.employee_id})`);
+    toast(`${a.nama} kini tercatat sebagai karyawan ${emp.employee_id} (tanpa input ulang)`, 'success'); redraw(); closeDrawer();
   };
 }
 
@@ -1461,7 +1678,7 @@ function publicPklForm() {
             </div>
             <div class="field">
               <label class="lbl" for="fKon">Email Kontak Aktif (Instansi / Siswa) *</label>
-              <input class="input" id="fKon" type="email" placeholder="Contoh: kevin@smkn1.sch.id">
+              <input class="input" id="fKon" type="email" placeholder="Contoh: nadin@smkn1.sch.id">
               <div class="err">Format email tidak valid</div>
             </div>
             <div class="field">
@@ -2027,7 +2244,7 @@ reg('sertifikat', 'Sertifikat PKL', ['Manajemen PKL', 'Sertifikat'], () => `
     if (g && evStatusOf(p.id) !== 'Disetujui') { toast('Evaluasi belum disetujui — sertifikat dengan nilai tidak dapat diterbitkan', 'error'); return; }
     const no = `CERT/ASTA/${TODAY.getFullYear()}/${String(S.settings.certNo++).padStart(3, '0')}`;
     CERTS.unshift({ no, placement: p.id, nama: p.nama, tampil: g, tgl: iso(TODAY), token: Math.random().toString(36).slice(2, 8) });
-    audit('Terbitkan', 'Sertifikat PKL', `${no} — ${p.nama}`); toast('Sertifikat ' + no + ' diterbitkan', 'success'); hist();
+    audit('Terbitkan', 'Sertifikat PKL', `${no} — ${p.nama}`); toast('Sertifikat ' + no + ' diterbitkan', 'success'); persistDemo(); hist();
   };
   $('#certHist').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const c = CERTS.find(x => x.no === b.dataset.v); openModal('Verifikasi Sertifikat (Simulasi)', `<div class="banner ok"><i class=fi-rr-check-circle></i> <span><b>Simulasi verifikasi.</b> ${esc(c.no)} diterbitkan untuk <b>${esc(c.nama)}</b> pada ${fmtD(c.tgl)}. Verifikasi publik nyata memerlukan backend.</span></div>`); };
 });
@@ -2094,51 +2311,81 @@ reg('laporan', 'Laporan', ['Laporan'], () => {
   return `<div class="grid g4" style="margin-bottom:16px"><div class="card stat ok"><div class="k">Adopsi harian</div><div class="v">92%</div><div class="s up">Target ≥ 90%</div></div><div class="card stat"><div class="k">Waktu presensi</div><div class="v">7 dtk</div><div class="s up">Target ≤ 10 dtk</div></div><div class="card stat inf"><div class="k">Proses PKL</div><div class="v">4 mnt</div><div class="s up">Target &lt; 5 menit</div></div><div class="card stat warn"><div class="k">Koreksi payroll</div><div class="v">1,4%</div><div class="s up">Target &lt; 2%</div></div></div>
   <div class="grid g2"><div class="card"><div class="card-h"><h3>Kehadiran 6 bulan terakhir (%)</h3></div><div class="card-b"><div class="chart">${bars.map((b, i) => `<div class="c"><span class="num">${b}</span><i style="height:${b}%"></i><span>${BULAN[(TODAY.getMonth() - 5 + i + 12) % 12].slice(0, 3)}</span></div>`).join('')}</div></div></div>
   <div class="card"><div class="card-h"><h3>Komposisi pekerja</h3></div><div class="card-b stack">${['Tetap', 'Freelance', 'PKL'].map(t => { const n = EMP.filter(e => e.tipe === t).length, p = Math.round(n / EMP.length * 100); return `<div><div class="row"><b>${t}</b><span class="spacer"></span><span class="num caption">${n} orang · ${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`; }).join('')}
-  <button class="btn" id="repExp"><i class=fi-rr-download></i> Ekspor laporan <span class="sim-badge">Simulasi</span></button></div></div></div>`;
-}, () => { $('#repExp') && ($('#repExp').onclick = () => simToast('Laporan diekspor', 'success')); });
+  <button class="btn" id="repExp"><i class=fi-rr-download></i> Ekspor CSV</button></div></div></div>`;
+}, () => {
+  $('#repExp') && ($('#repExp').onclick = () => {
+    const rows = [['metrik', 'nilai', 'target'], ['Adopsi harian', '92%', '>= 90%'], ['Waktu presensi', '7 detik', '<= 10 detik'], ['Proses PKL', '4 menit', '< 5 menit'], ['Koreksi payroll', '1,4%', '< 2%'], [], ['komposisi', 'jumlah', 'persentase']];
+    ['Tetap', 'Freelance', 'PKL'].forEach(t => { const n = EMP.filter(e => e.tipe === t).length; rows.push([t, n, Math.round(n / EMP.length * 100) + '%']); });
+    downloadCsv(`laporan-hr-${iso(TODAY)}.csv`, rows);
+    toast('Laporan diekspor ke CSV', 'success');
+  });
+});
 
 /* ===== Pengaturan ===== */
 let setTab = 'lokasi';
 reg('pengaturan', 'Pengaturan', ['Pengaturan'], () => `
-  <div class="tabs" id="setTabs">${[['lokasi', 'Lokasi & Jaringan'], ['kebijakan', 'Kebijakan Lembur'], ['pkl', 'PKL'], ['role', 'Role & Permission'], ['integrasi', 'Integrasi'], ['audit', 'Audit Log']].map(([k, l]) => `<button class="${k === setTab ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</div>
-  <div id="setBody"></div>`, () => {
+  <div class="tabs" id="setTabs" role="tablist" aria-label="Pengaturan">${[['lokasi', 'Lokasi & Jaringan'], ['kebijakan', 'Kebijakan Lembur'], ['pkl', 'PKL'], ['role', 'Role & Permission'], ['integrasi', 'Integrasi'], ['audit', 'Audit Log'], ['demo', 'Demo & Reset']].map(([k, l]) => `<button class="${k === setTab ? 'on' : ''}" data-t="${k}" role="tab" id="tab-${k}" aria-selected="${k === setTab}" aria-controls="setBody">${l}</button>`).join('')}</div>
+  <div id="setBody" role="tabpanel" aria-labelledby="tab-${setTab}"></div>`, () => {
   const s = S.settings, body = $('#setBody');
-  const save = (fn) => { fn(); audit('Ubah', 'Pengaturan', setTab); toast('Pengaturan disimpan', 'success'); };
+  const save = (fn) => { fn(); persistDemo(); audit('Ubah', 'Pengaturan', setTab); toast('Pengaturan disimpan', 'success'); };
   const P = {
     lokasi: () => `<div class="card card-b"><div class="form-grid"><div class="field"><label class="lbl" for="sSsid">SSID kantor</label><input class="input" id="sSsid" value="${esc(s.ssid)}"></div><div class="field"><label class="lbl" for="sBssid">BSSID (untuk app native)</label><input class="input" id="sBssid" value="${esc(s.bssid)}"></div><div class="field"><label class="lbl" for="sIp">Public IP statis kantor</label><input class="input" id="sIp" value="${esc(s.officeIp)}"></div><div class="field"><label class="lbl" for="sRad">Radius WFH default (m)</label><input class="input" id="sRad" type="number" value="${s.wfhRadius}"></div></div><button class="btn btn-primary" id="sSave">Simpan</button></div>`,
     kebijakan: () => `<div class="card card-b"><div class="form-grid"><div class="field"><label class="lbl" for="sTh">Ambang jam malam</label><input class="input" id="sTh" type="time" value="${s.nightThreshold}"></div><div class="field"><label class="lbl" for="sComp">Kompensasi default</label><select class="input" id="sComp"><option value="carryover" ${s.compensation === 'carryover' ? 'selected' : ''}>Carryover (masuk lebih siang)</option><option value="insentif" ${s.compensation === 'insentif' ? 'selected' : ''}>Insentif lembur</option></select></div><div class="field"><label class="lbl" for="sApp">Approval klaim</label><select class="input" id="sApp"><option value="approval" ${s.claimMode === 'approval' ? 'selected' : ''}>Manual Manajer</option><option value="auto" ${s.claimMode === 'auto' ? 'selected' : ''}>Auto-approve jika ada commit/task</option></select></div><div class="field"><label class="lbl" for="sRate">Rate insentif / jam (Rp)</label><input class="input" id="sRate" type="number" value="${s.incentiveRate}"></div><div class="field"><label class="lbl" for="sMax">Batas jam insentif / bulan</label><input class="input" id="sMax" type="number" value="${s.incentiveMax}"></div></div><button class="btn btn-primary" id="sSave">Simpan</button></div>`,
     pkl: () => `<div class="card card-b"><div class="form-grid"><div class="field"><label class="lbl" for="sQ">Kuota maksimal simultan</label><input class="input" id="sQ" type="number" min="1" value="${s.quotaMax}"></div><div class="field"><label class="lbl" for="sScope">Cakupan kuota</label><select class="input" id="sScope"><option value="global" ${s.pkgRule === 'global' ? 'selected' : ''}>Global</option><option value="divisi" ${s.pkgRule === 'divisi' ? 'selected' : ''}>Per divisi</option></select></div><div class="field"><label class="lbl" for="sEval">Ambang progres pengajuan evaluasi (%)</label><input class="input" id="sEval" type="number" min="0" max="100" value="${s.evalThreshold}"></div><div class="field full"><label class="row"><span class="switch"><input type="checkbox" id="sAuto" ${s.autoReject ? 'checked' : ''}><span></span></span> Auto-reject surat penolakan bila kuota penuh</label></div><div class="field full"><label class="lbl" for="sSign">Penandatangan digital</label><input class="input" id="sSign" value="${esc(s.signer)}"></div></div><button class="btn btn-primary" id="sSave">Simpan</button></div>`,
     role: () => { const rows = [['Presensi & log progres', 1, 1, 1, 1, 1, 1, 0], ['Approve lembur/Workload Malam', 0, 0, 0, 0, 1, 1, 0], ['Lihat slip gaji sendiri', 1, 1, 0, 1, 1, 1, 1], ['Kelola rekrutmen', 0, 0, 0, 0, 2, 1, 0], ['Kelola PKL', 0, 0, 0, 3, 2, 1, 0], ['Jalankan payroll', 0, 0, 0, 0, 0, 4, 1], ['Konfigurasi sistem', 0, 0, 0, 0, 0, 1, 0]]; const sym = { 0: '<i class=fi-rr-cross-circle></i>', 1: '<i class=fi-rr-check-circle></i>', 2: '<i class=fi-rr-eye></i>', 3: '<i class=fi-rr-check-circle></i> (evaluasi)', 4: '<i class=fi-rr-check-circle></i> (draft)' }; return `<div class="card"><div class="tbl-wrap"><table class="tbl perm"><thead><tr><th>Fitur</th>${['Karyawan', 'Freelancer', 'PKL', 'Pembimbing', 'Manajer', 'HR Admin', 'Finance'].map(r => `<th>${r}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(v => `<td>${sym[v] || '<i class=fi-rr-check-circle></i> (final)'}</td>`).join('')}</tr>`).join('').replace('<i class=fi-rr-check-circle></i> (draft)</td><td><i class=fi-rr-check-circle></i></td>', '<i class=fi-rr-check-circle></i> (draft)</td><td><i class=fi-rr-check-circle></i> (final)</td>')}</tbody></table></div><div class="pager"><span><i class=fi-rr-eye></i> = hanya lihat · Gunakan pemilih peran di top bar untuk melihat menu dinamis.</span></div></div>`; },
     integrasi: () => { const L = [['Jira / Trello / ClickUp', 'Tarik ID task untuk Daily Log', 'P1', 1], ['GitHub / GitLab', 'Validasi commit/PR', 'P1', 1], ['Email (SMTP/API)', 'Notifikasi, surat, slip', 'P0', 1], ['Slack / WhatsApp', 'Pengingat presensi', 'P2', 0], ['Google/Microsoft SSO', 'Login', 'P1', 0], ['Google Calendar', 'Jadwal interview', 'P2', 0], ['LinkedIn', 'Butuh akses partner resmi', 'P2', 0]]; return `<div class="grid g2">${L.map(([n, d, p, on]) => { const sync = SYNC_STATUS[n]; const syncLabel = sync.status === 'success' ? `Sinkron ${fmtD(sync.last_synced_at.slice(0, 10))}` : sync.last_error; return `<div class="card card-b row"><div style="flex:1"><b>${n}</b> ${lz(p, 'neutral')} <span class="sim-badge">Simulasi</span><div class="caption">${d}</div><div class="caption" style="margin-top:4px;color:${sync.status === 'success' ? '#15803D' : '#B45309'}">${syncLabel}</div></div><label class="switch"><input type="checkbox" data-int="${n}" ${on ? 'checked' : ''} aria-label="${n}"><span></span></label></div>`; }).join('')}</div>`; },
-    audit: () => `<div class="card">${table('audit', { rows: () => AUDIT.map((a, i) => ({ id: i + 1, ...a })), size: 10, cols: [{ k: 't', label: 'Waktu', cls: 'tabular' }, { k: 'actor', label: 'Aktor', fmt: r => person(r.actor) }, { k: 'aksi', label: 'Aksi', fmt: r => lz(r.aksi, 'primary') }, { k: 'entitas', label: 'Entitas' }, { k: 'detail', label: 'Detail' }] })}</div>`
+    audit: () => `<div class="card">${table('audit', { rows: () => AUDIT.map((a, i) => ({ id: i + 1, ...a })), size: 10, cols: [{ k: 't', label: 'Waktu', cls: 'tabular' }, { k: 'actor', label: 'Aktor', fmt: r => person(r.actor) }, { k: 'aksi', label: 'Aksi', fmt: r => lz(r.aksi, 'primary') }, { k: 'entitas', label: 'Entitas' }, { k: 'detail', label: 'Detail' }] })}</div>`,
+    demo: () => `<div class="card card-b stack">
+      <div class="banner info" style="margin:0"><i class=fi-rr-info></i> <span>Data demo disimpan di <b>localStorage</b> browser ini (<code>${STORE_KEY}</code>). Reload tidak menghapus presensi atau log.</span></div>
+      <dl class="kv"><dt>Tanggal demo</dt><dd>${fmtD(iso(DEMO_TODAY))}</dd><dt>Presensi tercatat</dt><dd>${Object.keys(ATTENDANCE).length} pengguna</dd><dt>Daily log</dt><dd>${LOGS.length} entri</dd><dt>Payroll</dt><dd>${PAYRUN.map(r => `${r.periode} (${r.status})`).join(' · ')}</dd></dl>
+      <div class="row"><button class="btn btn-danger" id="demoReset"><i class=fi-rr-refresh></i> Reset data demo</button><span class="caption">Menghapus presensi, log, klaim, pengaturan, dan status payroll lokal, lalu memuat ulang.</span></div>
+    </div>`
   };
   const draw = () => {
-    body.innerHTML = P[setTab](); $$('#setTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === setTab));
+    body.innerHTML = P[setTab]();
+    body.setAttribute('aria-labelledby', 'tab-' + setTab);
+    $$('#setTabs button').forEach(b => {
+      const on = b.dataset.t === setTab;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
     paintAll();
-    const sv = $('#sSave'); if (!sv) { $$('[data-int]').forEach(c => c.onchange = () => { audit('Ubah', 'Integrasi', c.dataset.int); simToast(c.dataset.int + (c.checked ? ' diaktifkan' : ' dinonaktifkan'), 'success'); }); return; }
+    if ($('#demoReset')) $('#demoReset').onclick = () => { localStorage.removeItem(STORE_KEY); sessionStorage.removeItem('hr_draft'); toast('Data demo direset', 'info'); setTimeout(() => location.reload(), 400); };
+    const sv = $('#sSave'); if (!sv) { $$('[data-int]').forEach(c => c.onchange = () => { audit('Ubah', 'Integrasi', c.dataset.int); persistDemo(); simToast(c.dataset.int + (c.checked ? ' diaktifkan' : ' dinonaktifkan'), 'success'); }); return; }
     sv.onclick = () => save(() => {
       if (setTab === 'lokasi') { s.ssid = $('#sSsid').value; s.bssid = $('#sBssid').value; s.officeIp = $('#sIp').value; s.wfhRadius = +$('#sRad').value; }
       if (setTab === 'kebijakan') { s.nightThreshold = $('#sTh').value; s.compensation = $('#sComp').value; s.claimMode = $('#sApp').value; s.incentiveRate = +$('#sRate').value; s.incentiveMax = +$('#sMax').value; }
       if (setTab === 'pkl') { s.quotaMax = Math.max(1, +$('#sQ').value); s.pkgRule = $('#sScope').value; s.autoReject = $('#sAuto').checked; s.signer = $('#sSign').value; s.evalThreshold = Math.min(100, Math.max(0, +$('#sEval').value)); }
     });
   };
-  $$('#setTabs button').forEach(b => b.onclick = () => { setTab = b.dataset.t; draw(); }); draw();
+  $$('#setTabs button').forEach(b => {
+    b.onclick = () => { setTab = b.dataset.t; draw(); };
+    b.onkeydown = e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      const tabs = $$('#setTabs button'), i = tabs.indexOf(b);
+      const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      setTab = tabs[j].dataset.t; draw(); tabs[j].focus();
+    };
+  }); draw();
 });
 
 /* ===== Profil ===== */
 reg('profil', 'Profil Pengguna', ['Profil Pengguna'], () => {
-  const u = { hr: ['Rina Anggraini', 'HR Admin'], manager: ['Bagas Prakoso', 'Manajer / Team Lead'], employee: ['Dewi Lestari', 'Karyawan Tetap'], finance: ['Finance Team', 'Super Admin / Finance'], pembimbing: ['Bagas Prakoso', 'Pembimbing PKL'], pkl: ['Fikri Pratama', 'Peserta PKL'] }[S.role];
-  return `<div class="grid g2"><div class="card card-b"><div class="person" style="margin-bottom:16px"><span class="av" style="width:56px;height:56px;font-size:18px;background:${colorOf(u[0])}">${initials(u[0])}</span><div><h2>${u[0]}</h2><div class="muted">${u[1]}</div></div></div>
-  <dl class="kv"><dt>Email</dt><dd>${u[0].split(' ')[0].toLowerCase()}@astacode.id</dd><dt>Bahasa</dt><dd>Bahasa Indonesia</dd><dt>2FA</dt><dd>${lz('Opsional', 'neutral')}</dd></dl></div>
+  const u = currentUser();
+  return `<div class="grid g2"><div class="card card-b"><div class="person" style="margin-bottom:16px"><span class="av" style="width:56px;height:56px;font-size:18px;background:${colorOf(u.nama)}">${u.avatar}</span><div><h2>${u.nama}</h2><div class="muted">${u.roleLabel}${u.jabatan && u.jabatan !== u.roleLabel ? ' · ' + u.jabatan : ''}</div></div></div>
+  <dl class="kv"><dt>Email</dt><dd>${u.email}</dd><dt>Employee ID</dt><dd class="tabular">${u.employee_id}</dd><dt>User ID</dt><dd class="tabular">${u.user_id}</dd><dt>Tim</dt><dd>${u.tim}</dd><dt>Bahasa</dt><dd>Bahasa Indonesia</dd><dt>2FA</dt><dd>${lz('Opsional', 'neutral')}</dd></dl></div>
   <div class="card card-b stack"><h3>Privasi & Persetujuan (UU PDP)</h3><label class="row"><span class="switch"><input type="checkbox" id="pConsent" ${S.consent ? 'checked' : ''}><span></span></span> Izinkan pemrosesan koordinat lokasi untuk presensi WFH</label><div class="caption">Anda berhak mengakses, memperbaiki, dan menghapus data pribadi.</div>
   <div class="sep"></div><h3>Lokasi WFH terdaftar</h3><div class="row"><span><i class=fi-rr-home></i> Rumah — radius ${S.settings.wfhRadius} m</span><span class="spacer"></span>${lz('Approved')}</div></div></div>`;
-}, () => { $('#pConsent').onchange = e => { S.consent = e.target.checked; toast(S.consent ? 'Persetujuan lokasi diberikan' : 'Persetujuan dicabut', 'info'); }; });
+}, () => { $('#pConsent').onchange = e => { S.consent = e.target.checked; persistDemo(); toast(S.consent ? 'Persetujuan lokasi diberikan' : 'Persetujuan dicabut', 'info'); }; });
 
 /* ---------------- Router ---------------- */
 const currentRoute = () => (location.hash || '#beranda').slice(1).split('?')[0];
 const GROUP_OF = { presensi: 'absensi', dailylog: 'absensi', rekap: 'absensi', lowongan: 'rekrutmen', pipeline: 'rekrutmen', pengajuan: 'pkl', kalender: 'pkl', peserta: 'pkl', evaluasi: 'pkl', sertifikat: 'pkl' };
 let clockT;
 function render() {
+  syncChromeUser();
   let id = currentRoute();
   if (!R[id]) id = 'beranda';
   if (!allowed(id) && !(GROUP_OF[id] && allowed(GROUP_OF[id]) && false)) {
@@ -2153,11 +2400,11 @@ function render() {
   Object.keys(TBL).forEach(k => { if (!['rekap', 'emp', 'jobs', 'pkl', 'act', 'pay', 'audit'].includes(k)) delete TBL[k]; });
   $('#view').innerHTML = r.render(id);
   buildNav();
-  $$('#hrSubnav .crm-subnav-item').forEach(el => {
-    el.classList.toggle('active', el.dataset.nav === id);
-  });
+  buildSubnav(id);
   r.after && r.after();
   bindActions(id);
+  $$('#view i[class^="fi-"], #pageActions i[class^="fi-"]').forEach(i => i.setAttribute('aria-hidden', 'true'));
+  persistDemo();
   clearInterval(clockT);
   const ck = () => { const c = $('#clock'); if (c) { const n = new Date(); c.textContent = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`; } };
   ck(); clockT = setInterval(ck, 1000);
@@ -2192,16 +2439,41 @@ const _evt = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(e
 _on('#btnCollapse', 'onclick', () => document.body.classList.toggle('collapsed'));
 _on('#btnHamburger', 'onclick', () => document.body.classList.toggle('mobile-open'));
 _on('#scrim', 'onclick', () => document.body.classList.remove('mobile-open'));
-_evt('#sbNav', 'click', e => { if (e.target.closest('a')) document.body.classList.remove('mobile-open'); });
+_evt('#sidebar-container', 'click', e => { if (e.target.closest('a')) document.body.classList.remove('mobile-open'); });
 _on('#drawerClose', 'onclick', closeDrawer); _on('#modalClose', 'onclick', closeModal);
 _evt('#modalWrap', 'click', e => { if (e.target.id === 'modalWrap') closeModal(); });
 _evt('#cmdWrap', 'click', e => { if (e.target.id === 'cmdWrap') closeCmd(); });
-_on('#roleSelect', 'onchange', e => { S.role = e.target.value; const n = { hr: 'RA', manager: 'BP', employee: 'DL', finance: 'FN', pembimbing: 'BP', pkl: 'FP' }[S.role]; const U = USER_LABEL[S.role], ua = $('#userAvatar'), un = $('#userName'), ur = $('#userRole'); if (ua && un && ur) { ua.textContent = n; un.textContent = U[0]; ur.textContent = U[1]; } else { const ba = $('#btnAvatar'); if (ba) ba.textContent = n; } toast('Peran: ' + e.target.selectedOptions[0].text, 'info'); if (!allowed(currentRoute())) location.hash = 'beranda'; else render(); });
-_on('#btnAvatar', 'onclick', () => location.hash = 'profil');
+function applyRole(role) {
+  if (!DEMO_USERS[role]) return;
+  S.role = role;
+  syncAttendance();
+  syncChromeUser();
+  delete S.pendingMode;
+  toast('Peran: ' + currentUser().roleLabel + ' (' + currentUser().nama + ')', 'info');
+  if (!allowed(currentRoute())) location.hash = 'beranda'; else render();
+}
+_on('#roleSelect', 'onchange', e => applyRole(e.target.value));
+_on('#btnAvatar', 'onclick', () => {
+  if (window.innerWidth > 820) { location.hash = 'profil'; return; }
+  const u = currentUser();
+  openDrawer('Akun & Peran', `<div class="stack">
+    <div class="row"><span class="av" style="width:44px;height:44px;background:${colorOf(u.nama)}">${u.avatar}</span><div><b>${u.nama}</b><div class="caption">${u.roleLabel}</div></div></div>
+    <label class="field"><span class="lbl">Peran (simulasi demo)</span>
+      <select id="drawerRole">${Object.entries(DEMO_USERS).map(([k, v]) => `<option value="${k}" ${k === S.role ? 'selected' : ''}>${v.roleLabel}</option>`).join('')}</select>
+    </label>
+    <div class="caption">Peran hanya simulasi. Otorisasi sebenarnya ada di backend.</div>
+    <div class="sep"></div>
+    <a class="btn" href="#profil" style="justify-content:flex-start"><i class="fi-rr-user"></i> Profil pengguna</a>
+    <a class="btn" href="#pengaturan" style="justify-content:flex-start"><i class="fi-rr-settings"></i> Pengaturan</a>
+  </div>`);
+  $$('#drawerBody a').forEach(a => a.addEventListener('click', closeDrawer));
+  $('#drawerRole').onchange = e => { const r = e.target.value; closeDrawer(); applyRole(r); };
+});
 _on('#btnNotif', 'onclick', () => {
   const b = badges(), items = [];
   if (b.pengajuan && !['pkl', 'pembimbing'].includes(S.role)) items.push(`<div class="banner info"><i class=fi-rr-graduation-cap></i> ${b.pengajuan} pengajuan PKL baru</div>`);
   if (b.evaluasi) items.push(`<div class="banner info"><i class=fi-rr-star></i> ${b.evaluasi} evaluasi PKL menunggu persetujuan</div>`);
+  if (b.workload && ['hr', 'manager'].includes(S.role)) items.push(`<div class="banner warn"><i class=fi-rr-moon></i> ${b.workload} klaim Workload Malam menunggu approval</div>`);
   if (S.role === 'pkl') {
     const st = evStatusOf(ME_PKL_ID);
     if (st === 'Revisi') items.push('<div class="banner danger"><i class=fi-rr-triangle-warning></i> Pembimbing meminta revisi evaluasi Anda</div>');
@@ -2218,7 +2490,7 @@ _on('#btnCreate', 'onclick', () => {
 
 /* Command palette (Ctrl/⌘+K) */
 let cmdSel = 0, cmdItems = [];
-function closeCmd() { const cw = $('#cmdWrap'); if(cw) cw.classList.remove('open'); }
+function closeCmd() { const cw = $('#cmdWrap'); if(cw) cw.classList.remove('open'); syncScrollLock(); }
 function cmdDraw() {
   const ci = $('#cmdInput'); if(!ci) return;
   const q = ci.value.toLowerCase();
@@ -2228,7 +2500,7 @@ function cmdDraw() {
   const cl = $('#cmdList'); if(cl) cl.innerHTML = cmdItems.map((i, n) => `<li class="${n === 0 ? 'sel' : ''}" data-n="${n}"><span>${esc(i.l)}</span><span class="caption">${i.t}</span></li>`).join('') || '<li class="muted">Tidak ada hasil</li>';
   $$('#cmdList li[data-n]').forEach(li => li.onclick = () => { closeCmd(); cmdItems[li.dataset.n].go(); });
 }
-function openCmd() { const cw = $('#cmdWrap'); if(cw) cw.classList.add('open'); const ci = $('#cmdInput'); if(ci) { ci.value = ''; cmdDraw(); ci.focus(); } }
+function openCmd() { const cw = $('#cmdWrap'); if(cw) cw.classList.add('open'); syncScrollLock(); const ci = $('#cmdInput'); if(ci) { ci.value = ''; cmdDraw(); ci.focus(); } }
 _on('#btnSearch', 'onclick', openCmd); _on('#cmdInput', 'oninput', cmdDraw);
 _on('#cmdInput', 'onkeydown', e => {
   const lis = $$('#cmdList li[data-n]');
@@ -2238,9 +2510,18 @@ _on('#cmdInput', 'onkeydown', e => {
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
   if (e.key === 'Escape') { closeCmd(); closeModal(); closeDrawer(); }
+  if ($('#modalWrap').classList.contains('open')) trapFocus(e, $('.modal'));
+  else if ($('#drawer').classList.contains('open')) trapFocus(e, $('#drawer'));
 });
+_on('#drawerScrim', 'onclick', closeDrawer);
 
 /* ---------------- Boot ---------------- */
+restoreDemo();
+syncAttendance();
+syncChromeUser();
+setTimeout(syncChromeUser, 0);
+window.addEventListener('load', syncChromeUser);
+applyAttendanceToTeam();
 const db = $('#demoBannerText'); if (db) db.innerHTML = `<b>Mode demo</b> — ${fmtD(iso(DEMO_TODAY))} · data lokal; email, sinkronisasi, PDF, dan QR masih simulasi.`;
 // Skeleton first, then render (PRD: skeleton loading)
 $('#view').innerHTML = '<div class="skel" style="height:120px"></div><div class="skel"></div><div class="skel" style="width:70%"></div>';

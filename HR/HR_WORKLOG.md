@@ -63,3 +63,9 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check HR/hr.js` lulus; 40 screenshot baseline (1500×1000 & 390×844) di `%TEMP%\oc-shots\hr-baseline\`; `#payroll` menampilkan Nov Paid + Des Draft; banner "Mode demo — 3 Des 2026".
 - Next step: 1.2 satu `currentUser` (topbar masih "Asisyah Sarah A."), lalu 1.3 presensi per user.
 - Blocker: tidak ada untuk 0.8/1.1; SEC-001/002/003 tetap backend.
+### 2026-12-03 - OpenCode - HR-100 Fase 1 + Fase 2 (trust, RBAC, responsive, a11y)
+- Task: Selesaikan 1.2-1.11 dan 2.1-2.9: satu `currentUser`, presensi/daily log per user, identitas EMP/APP/PKL, hire conversion, KPI, payroll numeric, persistence + reset demo, CSV, navigasi role-aware, subnav ringkas, mobile topbar/layout, modal/drawer a11y, keyboard kanban/tabel/tabs.
+- File berubah: `HR/hr.js`, `HR/hr.html`, `HR/hr.css`, `sidebar.js` (blok HR saja: +Payroll/Slip Gaji/Profil), `HR/HR_PROTOTYPE_100_CHECKLIST.md`, `HR/HR_WORKLOG.md`.
+- Validasi: `node --check HR/hr.js` lulus; matriks 6 role x 20 route tanpa error/overlay; presensi HR vs Employee terpisah; reload mempertahankan state; drawer fokus masuk/kembali + scroll lock; kanban pindah stage dengan panah; tabel Enter membuka detail; screenshot 390/768/1440 di `%TEMP%\oc-shots\hr-p2\`; `scrollWidth === innerWidth` di 390px.
+- Next step: Fase 3.1 Cuti & Izin v1, lalu 3.2 Employee 360.
+- Blocker: B-01 shared sidebar (HR block difilter dari hr.js, koordinasi lintas modul tetap perlu); SEC-001/002/003 backend.
