@@ -195,3 +195,11 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: audit kontras 0 gagal, fokus 0 tanpa gaya; durasi animasi terukur pada `reducedMotion` normal vs reduce; smoke 132 kunjungan tanpa pageerror.
 - Next step: 4.7 Visual QA.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 4.7 Visual QA
+- Task: QA otomatis 22 route × 390/768/1440: overflow halaman, teks keluar kartu, CLS (PerformanceObserver), font fallback/termuat; screenshot dicek visual. Dibandingkan dengan MP (`MP/vanilla` via `python -m http.server` sementara, dimatikan setelahnya). Perbaikan: KPI 20px di ≤560px + `overflow-wrap:anywhere`; sel numerik `nowrap`.
+- File berubah: `HR/hr.css`, `HR/hr.html` (cache v=18), checklist, worklog.
+- Validasi: 0 isu pada audit akhir; tidak ada pageerror.
+- Keputusan terbuka: radius MP (kartu 16/tombol 10) berbeda dari spesifikasi HR (12/8) — samakan di level design system lintas modul bila diinginkan.
+- Next step: 4.8 Gate Fase 4.
+- Blocker: tidak ada.

@@ -615,11 +615,11 @@ Membuat prototype HR:
 - [x] Kontras teks minimal WCAG AA.
 - [x] Fokus terlihat di semua elemen.
 
-### 4.7 — Visual QA
-- [ ] Screenshot 390/768/1440.
-- [ ] Bandingkan dengan sidebar/MP.
-- [ ] Tidak ada layout shift/overflow.
-- [ ] Tidak ada font fallback aneh.
+### 4.7 — Visual QA ✅ 2026-12-03
+- [x] Screenshot 390/768/1440.
+- [x] Bandingkan dengan sidebar/MP (catatan: radius MP 16/10 vs HR 12/8 sesuai spesifikasi 4.1).
+- [x] Tidak ada layout shift/overflow.
+- [x] Tidak ada font fallback aneh.
 
 ### 4.8 — Gate Fase 4
 - [ ] Font/radius/spacing konsisten.
@@ -739,6 +739,7 @@ Membuat prototype HR:
 | 2026-12-03 | 4 | 4.4 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html` | `style=` di `hr.js`: 363 → 125 (−66%); sisa = nilai dinamis (lebar bar, warna avatar, posisi) + kombinasi unik layout. Diff piksel full-page 38 halaman (22 route HR + 8 PKL + 8 Karyawan, jam dibekukan): 35 identik, 3 beda hanya karena toast peran yang sedang memudar; smoke 132 kunjungan + tes 3.3/3.5/3.8/3.9 tanpa pageerror | 55 kelas utilitas (`mt-*`, `mb-*`, `gap-*`, `flex-1`, `ta-*`, `c-*`, `fw-*`, `fs-*`, `ai-c`, `jc-*`, `w-*`, `bd`, dll.) dengan `!important` agar setara inline |
 | 2026-12-03 | 4 | 4.5 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | PDF Chromium (`page.pdf`, `preferCSSPageSize`): slip 1 hal A4 portrait; sertifikat + transkrip 2 hal A4 landscape; surat PKL 1 hal A4 portrait; sertifikat dari template upload 2 hal landscape dengan gambar latar ikut tercetak; Ctrl+P halaman biasa: sidebar/topbar/subnav/banner/tombol/toolbar `display:none`; tangkapan cetak A4 dicek visual (margin ≥ 14mm, TTD sejajar margin kanan) | Semua cetak lewat `printPaper(el\|list, orientation, kind)`; transkrip ikut dicetak; `@page` dibersihkan setelah cetak; aturan lama `print-slip` dihapus |
 | 2026-12-03 | 4 | 4.6 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | Audit otomatis 22 route × 2 peran (HR, PKL): kontras teks AA (4.5:1 normal, 3:1 besar; warna efektif dengan latar berlapis) 7 pola gagal → 0; semua elemen interaktif di konten (link, tombol, input, baris tabel) punya outline/box-shadow fokus; durasi transisi drawer .25s/modal .2s/tombol .15s, dan ≈0 dengan `prefers-reduced-motion: reduce`; smoke 132 kunjungan tanpa pageerror | Palet avatar digelapkan (`--av-2/4/5/6`), `.btn-success` & teks `.up` memakai `--success-strong`, gradasi avatar pengguna memakai `--info-strong`, langkah alur payroll yang belum tercapai abu-abu muda dengan teks gelap |
+| 2026-12-03 | 4 | 4.7 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.html` | 22 route × 390/768/1440 (66 screenshot): overflow halaman 0, teks keluar kartu 0, CLS ≤ 0,05 (terukur 0), font Inter/Plus Jakarta termuat dan tanpa fallback; kolom Kanban Pipeline melebar di dalam `.board` (`overflow-x:auto`, disengaja). Dibandingkan dengan MP (`MP/vanilla`, via server lokal): sidebar & font heading Plus Jakarta sama; MP memakai radius kartu 16/tombol 10, HR mengikuti spesifikasi 4.1 (12/8) | Perbaikan: angka KPI 20px di ≤560px + `overflow-wrap` (sebelumnya "Rp 100.090.000" terpotong di 390px); nilai numerik tabel `nowrap` (Rupiah tidak pecah baris) |
 
 ---
 
