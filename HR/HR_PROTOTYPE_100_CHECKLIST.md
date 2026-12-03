@@ -609,11 +609,11 @@ Membuat prototype HR:
 - [x] Pastikan template upload tetap tampil.
 - **File:** `HR/hr.css`
 
-### 4.6 — Motion & aksesibilitas visual
-- [ ] Transisi halus untuk hover/drawer/modal.
-- [ ] `prefers-reduced-motion`.
-- [ ] Kontras teks minimal WCAG AA.
-- [ ] Fokus terlihat di semua elemen.
+### 4.6 — Motion & aksesibilitas visual ✅ 2026-12-03
+- [x] Transisi halus untuk hover/drawer/modal.
+- [x] `prefers-reduced-motion`.
+- [x] Kontras teks minimal WCAG AA.
+- [x] Fokus terlihat di semua elemen.
 
 ### 4.7 — Visual QA
 - [ ] Screenshot 390/768/1440.
@@ -738,6 +738,7 @@ Membuat prototype HR:
 | 2026-12-03 | 4 | 4.3 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | Terukur: tombol 36px desktop / 44px di 390px, kartu radius 12 + padding 18/20, sel tabel padding 12px; kolom numerik (gaji/tunjangan/THP/beban) otomatis rata kanan + tabular-nums; 25 label wajib memakai `.req`; toast punya ikon berwarna + tombol tutup (tertutup saat diklik); smoke 132 kunjungan tanpa pageerror; 390px tanpa overflow | Varian tombol primary/secondary/danger (outline + `.solid`)/ghost/success + focus-visible; `.help` untuk teks bantuan; header modal/drawer seragam, footer kosong disembunyikan; badge/tabs/toolbar/empty state/skeleton sudah ada dan memakai token |
 | 2026-12-03 | 4 | 4.4 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html` | `style=` di `hr.js`: 363 → 125 (−66%); sisa = nilai dinamis (lebar bar, warna avatar, posisi) + kombinasi unik layout. Diff piksel full-page 38 halaman (22 route HR + 8 PKL + 8 Karyawan, jam dibekukan): 35 identik, 3 beda hanya karena toast peran yang sedang memudar; smoke 132 kunjungan + tes 3.3/3.5/3.8/3.9 tanpa pageerror | 55 kelas utilitas (`mt-*`, `mb-*`, `gap-*`, `flex-1`, `ta-*`, `c-*`, `fw-*`, `fs-*`, `ai-c`, `jc-*`, `w-*`, `bd`, dll.) dengan `!important` agar setara inline |
 | 2026-12-03 | 4 | 4.5 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | PDF Chromium (`page.pdf`, `preferCSSPageSize`): slip 1 hal A4 portrait; sertifikat + transkrip 2 hal A4 landscape; surat PKL 1 hal A4 portrait; sertifikat dari template upload 2 hal landscape dengan gambar latar ikut tercetak; Ctrl+P halaman biasa: sidebar/topbar/subnav/banner/tombol/toolbar `display:none`; tangkapan cetak A4 dicek visual (margin ≥ 14mm, TTD sejajar margin kanan) | Semua cetak lewat `printPaper(el\|list, orientation, kind)`; transkrip ikut dicetak; `@page` dibersihkan setelah cetak; aturan lama `print-slip` dihapus |
+| 2026-12-03 | 4 | 4.6 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | Audit otomatis 22 route × 2 peran (HR, PKL): kontras teks AA (4.5:1 normal, 3:1 besar; warna efektif dengan latar berlapis) 7 pola gagal → 0; semua elemen interaktif di konten (link, tombol, input, baris tabel) punya outline/box-shadow fokus; durasi transisi drawer .25s/modal .2s/tombol .15s, dan ≈0 dengan `prefers-reduced-motion: reduce`; smoke 132 kunjungan tanpa pageerror | Palet avatar digelapkan (`--av-2/4/5/6`), `.btn-success` & teks `.up` memakai `--success-strong`, gradasi avatar pengguna memakai `--info-strong`, langkah alur payroll yang belum tercapai abu-abu muda dengan teks gelap |
 
 ---
 

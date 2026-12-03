@@ -188,3 +188,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Catatan tes: `page.pdf` memicu `afterprint` dan `emulateMedia('screen')` memaksa CSS layar; tes memakai `media:null`.
 - Next step: 4.6 Motion & aksesibilitas visual.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 4.6 Motion & aksesibilitas visual
+- Task: Audit otomatis kontras AA dan gaya fokus di 22 route × peran HR & PKL. 7 pola gagal diperbaiki: palet avatar `--av-2` (#0E7490), `--av-4` (#BE185D), `--av-5` (#B45309), `--av-6` (#15803D); `.btn-success` dan teks `.up` → `--success-strong`; gradasi avatar pengguna → `--info-strong`; langkah alur payroll yang belum tercapai: latar abu muda + teks `--text-secondary`. Transisi (drawer, modal, tombol, baris) sudah ada; `prefers-reduced-motion` dipastikan mematikan durasi.
+- File berubah: `HR/hr.css`, `HR/hr.js`, `HR/hr.html` (cache v=17), checklist, worklog.
+- Validasi: audit kontras 0 gagal, fokus 0 tanpa gaya; durasi animasi terukur pada `reducedMotion` normal vs reduce; smoke 132 kunjungan tanpa pageerror.
+- Next step: 4.7 Visual QA.
+- Blocker: tidak ada.

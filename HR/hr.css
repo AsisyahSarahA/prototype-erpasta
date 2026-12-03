@@ -17,11 +17,11 @@
   --success:#16A34A; --success-bg:#DCFCE7; --success-soft:#F0FDF4; --success-fg:#166534; --success-border:#86EFAC; --success-strong:#15803D;
   --warning:#D97706; --warning-bg:#FEF3C7; --warning-fg:#92400E; --warning-border:#FCD34D; --warning-strong:#B45309;
   --danger:#DC2626; --danger-bg:#FEE2E2; --danger-soft:#FEF2F2; --danger-fg:#991B1B; --danger-border:#FCA5A5; --danger-strong:#B91C1C;
-  --info:#0891B2; --info-bg:#CFFAFE; --info-fg:#155E75; --info-border:#67E8F9;
+  --info:#0891B2; --info-strong:#0E7490; --info-bg:#CFFAFE; --info-fg:#155E75; --info-border:#67E8F9;
   --violet:#7C3AED; --violet-bg:#EDE9FE; --violet-fg:#6D28D9; --pink:#DB2777;
   --neutral-bg:#EEF0F4;
   /* --- Avatar palette (dipakai colorOf() di hr.js) --- */
-  --av-1:#2563EB; --av-2:#0891B2; --av-3:#7C3AED; --av-4:#DB2777; --av-5:#D97706; --av-6:#16A34A; --av-7:#0B1F4B; --av-8:#DC2626;
+  --av-1:#2563EB; --av-2:#0E7490; --av-3:#7C3AED; --av-4:#BE185D; --av-5:#B45309; --av-6:#15803D; --av-7:#0B1F4B; --av-8:#DC2626; /* semua ≥4.5:1 dengan teks putih (WCAG AA) */
   /* --- Radius --- */
   --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px;
   --r-control:8px; --r-card:12px; --r-modal:16px; --r-pill:999px;
@@ -95,7 +95,7 @@ kbd{font:600 var(--fs-micro) var(--font-body);background:var(--surface);border:1
 .badge-dot{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;background:var(--danger);color:var(--text-inverse);border-radius:8px;border:2px solid var(--surface);font-size:9px;line-height:12px;font-weight:700;text-align:center}
 .badge-dot:empty{display:none}
 .user-profile{display:flex;align-items:center;gap:10px;margin-left:4px;padding:0 0 0 14px;border:0;border-left:1px solid var(--border);background:none;text-align:left}
-.user-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--info),var(--primary));color:var(--text-inverse);font-weight:700;display:grid;place-items:center;font-size:var(--fs-caption);box-shadow:0 2px 8px rgba(37,99,235,.3)}
+.user-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--info-strong),var(--primary));color:var(--text-inverse);font-weight:700;display:grid;place-items:center;font-size:var(--fs-caption);box-shadow:0 2px 8px rgba(37,99,235,.3)}
 .user-info{display:flex;flex-direction:column;line-height:1.2}
 .user-info strong{font-size:var(--fs-caption);font-weight:700}
 .user-info span{font-size:var(--fs-micro);color:var(--text-secondary)}
@@ -117,7 +117,7 @@ i[class^="fi-rr-"],i[class*=" fi-rr-"]{display:inline-flex;align-items:center;ju
 .btn:hover{background:var(--neutral-bg)}
 .btn-primary{background:var(--primary);border-color:var(--primary);color:var(--text-inverse)}
 .btn-primary:hover{background:var(--primary-hover)}
-.btn-success{background:var(--success);border-color:var(--success);color:var(--text-inverse)}.btn-success:hover{background:var(--success-strong)}
+.btn-success{background:var(--success-strong);border-color:var(--success-strong);color:var(--text-inverse)}.btn-success:hover{background:var(--success-fg)}
 .btn-danger{background:var(--surface);color:var(--danger);border-color:var(--danger-border)}.btn-danger:hover{background:var(--danger-bg)}
 .btn-danger.solid{background:var(--danger);border-color:var(--danger);color:var(--text-inverse)}.btn-danger.solid:hover{background:var(--danger-strong)}
 .btn-secondary{background:var(--primary-bg);border-color:transparent;color:var(--primary-fg)}.btn-secondary:hover{background:var(--primary-border)}
@@ -161,7 +161,7 @@ textarea.input{height:auto;padding:8px 10px;resize:vertical;min-height:84px}
 .stat .s{font-size:var(--fs-caption);margin-top:2px}
 .stat::after{content:"";position:absolute;right:-20px;top:-20px;width:80px;height:80px;border-radius:50%;background:var(--primary-bg);opacity:.6}
 .stat.ok::after{background:var(--success-bg)}.stat.warn::after{background:var(--warning-bg)}.stat.bad::after{background:var(--danger-bg)}.stat.inf::after{background:var(--info-bg)}
-.up{color:var(--success)}.down{color:var(--danger)}
+.up{color:var(--success-strong)}.down{color:var(--danger)}
 .stack{display:flex;flex-direction:column;gap:12px}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .spacer{flex:1}
