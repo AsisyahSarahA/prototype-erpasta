@@ -74,7 +74,7 @@ function persistDemo() {
       settings: S.settings, consent: S.consent, payrun: PAYRUN.map(r => ({ id: r.id, status: r.status, history: r.history, lines: r.lines })), leaves: LEAVES,
       apps: APP, hires: EMP.filter(e => e.from_app), logbook: LOGBOOK
     }));
-    syncLeaveFeed();
+    syncLeaveFeed(); syncEmployeeFeed();
   } catch (e) { console.warn('persistDemo', e); }
 }
 function restoreDemo() {
@@ -319,6 +319,7 @@ function syncLeaveFeed() {
     localStorage.setItem('asta.hr.leave.feed', JSON.stringify(LEAVES.filter(l => l.status === 'Disetujui').map(l => ({
       employee_id: l.employee_id, nama: l.nama, start_date: l.start, end_date: l.end, availability: 'Cuti'
     }))));
+    INTEG_META.pm_leave = { at: new Date().toISOString() };
   } catch (e) { console.warn('syncLeaveFeed', e); }
 }
 
@@ -500,6 +501,68 @@ function publishPayroll(run = PAYRUN.find(r => !r.frozen)) {
 }
 const DRAFT_END = iso(new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0));
 const slips = () => EMP.filter(e => e.tipe !== 'PKL' && e.masuk <= DRAFT_END).map(computePayslip);
+
+/* ===== Status integrasi HR–PM–Finance (HR-100 3.7) =====
+   Status dihitung dari data nyata di browser (localStorage bridge + seed PM), bukan label statis. */
+const EMP_FEED_KEY = 'asta.hr.employee.feed';
+const INTEG_META = { pm_time: { at: '2026-12-03T07:00:00+07:00' } };
+function syncEmployeeFeed() {
+  try { localStorage.setItem(EMP_FEED_KEY, JSON.stringify({ updated_at: new Date().toISOString(), employees: PM_EMPLOYEE_FEED() })); }
+  catch (e) { INTEG_META.pm_emp = { error: 'Gagal menulis feed: ' + e.message }; }
+}
+const readJson = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
+const INTEGRATIONS = {
+  pm_emp: { nama: 'Data karyawan', arah: 'HR → PM', retry: syncEmployeeFeed, check: () => {
+    const f = readJson(EMP_FEED_KEY), n = PM_EMPLOYEE_FEED().length;
+    if (INTEG_META.pm_emp?.error) return { status: 'error', error: INTEG_META.pm_emp.error };
+    if (!f) return { status: 'error', error: 'Feed karyawan belum pernah dikirim ke PM' };
+    if ((f.employees || []).length !== n) return { status: 'error', at: f.updated_at, error: `Feed usang: PM menerima ${(f.employees || []).length} karyawan, HR punya ${n}` };
+    return { status: 'success', at: f.updated_at, detail: `${n} karyawan aktif non-PKL` };
+  } },
+  pm_leave: { nama: 'Feed cuti (kapasitas)', arah: 'HR → PM', retry: syncLeaveFeed, check: () => {
+    const f = readJson('asta.hr.leave.feed'), n = LEAVES.filter(l => l.status === 'Disetujui').length;
+    if (!Array.isArray(f)) return { status: 'error', error: 'Feed cuti belum pernah dikirim ke PM' };
+    if (f.length !== n) return { status: 'error', at: INTEG_META.pm_leave?.at, error: `Feed usang: PM menerima ${f.length} cuti, HR punya ${n} cuti disetujui` };
+    return { status: 'success', at: INTEG_META.pm_leave?.at, detail: `${n} cuti disetujui` };
+  } },
+  pm_time: { nama: 'Time log approved', arah: 'PM → HR', retry: () => { INTEG_META.pm_time = { at: new Date().toISOString() }; }, check: () => {
+    const missing = LOGS.filter(l => l.time_log_id && !PM_TIME_LOGS.some(t => t.time_log_id === l.time_log_id));
+    return missing.length ? { status: 'error', at: INTEG_META.pm_time.at, error: `${missing.length} time log dari Daily Log belum diterima dari PM (${missing.slice(0, 3).map(l => l.time_log_id).join(', ')}${missing.length > 3 ? '…' : ''})` }
+      : { status: 'success', at: INTEG_META.pm_time.at, detail: `${PM_TIME_LOGS.length} time log approved` };
+  } },
+  fin_pay: { nama: 'Payroll', arah: 'HR ⇄ Finance', retry: () => { applyPayBridge(); publishPayroll(); }, check: () => {
+    const b = readPayBridge(), r = PAYRUN.find(x => !x.frozen);
+    if (!b.payroll_run_id) return { status: 'error', error: 'Belum ada data payroll di bridge Finance' };
+    if (b.payroll_run_id !== r.id) return { status: 'error', at: b.last_synced_at, error: `Finance memegang ${b.payroll_run_id}, HR ${r.id}` };
+    if (b.sync_status === 'error') return { status: 'error', at: b.last_synced_at, error: 'Sinkron terakhir gagal' };
+    if (payStatusOf(b.status) !== r.status) return { status: 'error', at: b.last_synced_at, error: `Status berbeda: HR ${r.status}, Finance ${payStatusOf(b.status) || b.status}` };
+    return { status: 'success', at: b.last_synced_at, detail: `${r.periode} · ${r.status} · ${rp(b.total_net || 0)}` };
+  } }
+};
+const INTEG_LABEL = { success: ['Tersinkron', 'success'], error: ['Gagal', 'danger'], not_configured: ['Belum dikonfigurasi', 'neutral'] };
+const integErrors = () => Object.keys(INTEGRATIONS).filter(k => INTEGRATIONS[k].check().status === 'error');
+const canRetry = k => S.role === 'hr' || (S.role === 'finance' && k === 'fin_pay');
+function integPanel(keys = Object.keys(INTEGRATIONS), title = 'Status integrasi') {
+  const rows = keys.map(k => { const i = INTEGRATIONS[k], s = i.check(), [l, c] = INTEG_LABEL[s.status];
+    return `<div class="integ-row"><div class="integ-main"><b>${esc(i.nama)}</b> <span class="caption">${esc(i.arah)}</span>
+      <div class="caption">Sinkron terakhir: ${s.at ? fmtTs(s.at) : '—'}${s.detail ? ' · ' + esc(s.detail) : ''}</div>
+      ${s.error ? `<div class="integ-err"><i class=fi-rr-triangle-warning></i> ${esc(s.error)}</div>` : ''}</div>
+      <div class="integ-act">${lz(l, c)}${canRetry(k) ? `<button class="btn btn-sm" data-iretry="${k}">Coba lagi <span class="sim-badge">Simulasi</span></button>` : ''}</div></div>`; }).join('');
+  return `<div class="card integ-panel" data-keys="${keys.join(',')}" data-title="${esc(title)}"><div class="card-h"><h3>${esc(title)}</h3><span class="caption">HR · PM · Finance</span></div><div class="card-b">${rows}</div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-iretry]'); if (!b) return;
+  const k = b.dataset.iretry, i = INTEGRATIONS[k]; if (!i || !canRetry(k)) return;
+  delete INTEG_META[k]?.error;
+  i.retry();
+  const s = i.check();
+  audit('Retry sinkron', 'Integrasi', `${i.nama} (${i.arah}) → ${s.status}`);
+  emitEvent('integration.retry', { integration: k, status: s.status });
+  toast(s.status === 'success' ? `${i.nama}: tersinkron` : `${i.nama}: masih gagal — ${esc(s.error)}`, s.status === 'success' ? 'success' : 'error');
+  const panel = b.closest('.integ-panel');
+  if (panel) panel.outerHTML = integPanel(panel.dataset.keys.split(','), panel.dataset.title);
+  buildNav();
+});
 
 /* ---------------- UI primitives ---------------- */
 function toast(msg, type = 'info') {
@@ -1394,9 +1457,9 @@ function empDrawer(e, tab = 'pribadi') {
       ${LEAVES.filter(l => l.employee_id === e.employee_id).map(l => `<div class="row" style="padding:4px 0"><span>${LEAVE_TYPES[l.type]} · ${fmtD(l.start)}${l.end !== l.start ? ' – ' + fmtD(l.end) : ''}</span><span class="spacer"></span>${leaveBadge(l.status)}</div>`).join('') || '<div class="caption">Belum ada riwayat cuti.</div>'}`,
     payroll: () => { const h = empPayHistory(e); return h.length ? `<div class="kv" style="margin-bottom:10px"><dt>${e.tipe === 'Freelance' ? 'Hourly rate' : 'Gaji pokok'}</dt><dd class="num">${e.tipe === 'Freelance' ? rp(e.rate) + '/jam' : rp(e.gaji)}</dd></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Periode</th><th class="num">Gross</th><th class="num">Net</th><th>Status</th></tr></thead><tbody>${h.map(r => `<tr><td>${r.periode}</td><td class="num">${rp(r.gross)}</td><td class="num">${rp(r.net)}</td><td>${lz(r.status, r.status === 'Paid' ? 'success' : 'warning')}</td></tr>`).join('')}</tbody></table></div>
-      <div class="caption" style="margin-top:6px">Periode Draft = estimasi; finalisasi oleh Finance.</div>` : `<div class="caption">${e.tipe === 'PKL' ? 'Peserta PKL tidak masuk payroll.' : `Belum ada periode payroll — mulai bekerja ${fmtD(e.masuk)}.`}</div>`; },
-    proyek: () => { const pr = empProjects(e); return pr.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Proyek</th><th>Peran</th><th class="num">Jam approved PM</th><th class="num">Jam daily log</th></tr></thead><tbody>${pr.map(m => `<tr><td><b>${esc(m.nama)}</b><div class="caption tabular">${m.project_id}</div></td><td>${esc(m.role)}</td><td class="num">${m.approved || '—'}</td><td class="num">${m.logged || '—'}</td></tr>`).join('')}</tbody></table></div>
-      <div class="caption" style="margin-top:6px">Sumber: PM (project member & time log approved). HR hanya membaca.</div>` : '<div class="caption">Belum terdaftar di proyek PM.</div>'; },
+      <div class="caption" style="margin-top:6px">Periode Draft = estimasi; finalisasi oleh Finance.</div>${`<div style="margin-top:12px">${integPanel(['fin_pay'], 'Sinkron dengan Finance')}</div>`}` : `<div class="caption">${e.tipe === 'PKL' ? 'Peserta PKL tidak masuk payroll.' : `Belum ada periode payroll — mulai bekerja ${fmtD(e.masuk)}.`}</div>`; },
+    proyek: () => { const pr = empProjects(e); return (pr.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Proyek</th><th>Peran</th><th class="num">Jam approved PM</th><th class="num">Jam daily log</th></tr></thead><tbody>${pr.map(m => `<tr><td><b>${esc(m.nama)}</b><div class="caption tabular">${m.project_id}</div></td><td>${esc(m.role)}</td><td class="num">${m.approved || '—'}</td><td class="num">${m.logged || '—'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="caption" style="margin-top:6px">Sumber: PM (project member & time log approved). HR hanya membaca.</div>` : '<div class="caption">Belum terdaftar di proyek PM.</div>') + `<div style="margin-top:12px">${integPanel(['pm_emp', 'pm_leave', 'pm_time'], 'Sinkron dengan PM')}</div>`; },
     aset: () => { const a = EMP_360[e.id]?.aset || []; const baru = (parse(iso(TODAY)) - parse(e.masuk)) / 86400000 < 90;
       const fresh = e.masuk > iso(TODAY);
       const ob = [['Akun email & SSO', !fresh], ['Akses tools (PM, Git)', !fresh], ['Perangkat diserahkan', a.length > 0 || e.tipe !== 'Tetap'], ['Orientasi & NDA', !baru || e.tipe === 'PKL'], ['Review probation', !baru]];
@@ -2892,7 +2955,8 @@ reg('payroll', 'Payroll Engine', ['Payroll'], () => {
       $$('tbody tr[data-id]', h).forEach(tr => { const id = +tr.dataset.id; tr.setAttribute('aria-expanded', String(payExpanded.has(id))); if (!payExpanded.has(id)) return; const s = sl.find(x => x.e.id === id); if (s) tr.insertAdjacentHTML('afterend', `<tr class="pay-detail"><td colspan="8">${payBreak(s)}</td></tr>`); });
       $$('[data-slip]', h).forEach(b => b.onclick = () => slipModal(+b.dataset.slip, run.id));
     }
-  })}</div>`;
+  })}</div>
+  <div style="margin-top:16px">${integPanel(['fin_pay', 'pm_time'], 'Status integrasi payroll')}</div>`;
 }, () => {
   $$('#payTabs button').forEach(b => b.onclick = () => { payTab = b.dataset.r; payExpanded.clear(); render(); });
   paintTable('pay');
@@ -3052,7 +3116,7 @@ reg('pengaturan', 'Pengaturan', ['Pengaturan'], () => `
       <div class="field"><label class="lbl" for="sPphF">PPh 21 freelance (% bruto, flat)</label><input class="input" id="sPphF" type="number" min="0" max="35" step="0.1" value="${s.pphFreelance}"></div>
       </div><button class="btn btn-primary" id="sSave">Simpan</button></div>`,
     role: () => { const rows = [['Presensi & log progres', 1, 1, 1, 1, 1, 1, 0], ['Approve lembur/Workload Malam', 0, 0, 0, 0, 1, 1, 0], ['Lihat slip gaji sendiri', 1, 1, 0, 1, 1, 1, 1], ['Kelola rekrutmen', 0, 0, 0, 0, 2, 1, 0], ['Kelola PKL', 0, 0, 0, 3, 2, 1, 0], ['Jalankan payroll', 0, 0, 0, 0, 0, 4, 1], ['Konfigurasi sistem', 0, 0, 0, 0, 0, 1, 0]]; const sym = { 0: '<i class=fi-rr-cross-circle></i>', 1: '<i class=fi-rr-check-circle></i>', 2: '<i class=fi-rr-eye></i>', 3: '<i class=fi-rr-check-circle></i> (evaluasi)', 4: '<i class=fi-rr-check-circle></i> (draft)' }; return `<div class="card"><div class="tbl-wrap"><table class="tbl perm"><thead><tr><th>Fitur</th>${['Karyawan', 'Freelancer', 'PKL', 'Pembimbing', 'Manajer', 'HR Admin', 'Finance'].map(r => `<th>${r}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(v => `<td>${sym[v] || '<i class=fi-rr-check-circle></i> (final)'}</td>`).join('')}</tr>`).join('').replace('<i class=fi-rr-check-circle></i> (draft)</td><td><i class=fi-rr-check-circle></i></td>', '<i class=fi-rr-check-circle></i> (draft)</td><td><i class=fi-rr-check-circle></i> (final)</td>')}</tbody></table></div><div class="pager"><span><i class=fi-rr-eye></i> = hanya lihat · Gunakan pemilih peran di top bar untuk melihat menu dinamis.</span></div></div>`; },
-    integrasi: () => { const L = [['Jira / Trello / ClickUp', 'Tarik ID task untuk Daily Log', 'P1', 1], ['GitHub / GitLab', 'Validasi commit/PR', 'P1', 1], ['Email (SMTP/API)', 'Notifikasi, surat, slip', 'P0', 1], ['Slack / WhatsApp', 'Pengingat presensi', 'P2', 0], ['Google/Microsoft SSO', 'Login', 'P1', 0], ['Google Calendar', 'Jadwal interview', 'P2', 0], ['LinkedIn', 'Butuh akses partner resmi', 'P2', 0]]; return `<div class="grid g2">${L.map(([n, d, p, on]) => { const sync = SYNC_STATUS[n]; const syncLabel = sync.status === 'success' ? `Sinkron ${fmtD(sync.last_synced_at.slice(0, 10))}` : sync.last_error; return `<div class="card card-b row"><div style="flex:1"><b>${n}</b> ${lz(p, 'neutral')} <span class="sim-badge">Simulasi</span><div class="caption">${d}</div><div class="caption" style="margin-top:4px;color:${sync.status === 'success' ? '#15803D' : '#B45309'}">${syncLabel}</div></div><label class="switch"><input type="checkbox" data-int="${n}" ${on ? 'checked' : ''} aria-label="${n}"><span></span></label></div>`; }).join('')}</div>`; },
+    integrasi: () => { const L = [['Jira / Trello / ClickUp', 'Tarik ID task untuk Daily Log', 'P1', 1], ['GitHub / GitLab', 'Validasi commit/PR', 'P1', 1], ['Email (SMTP/API)', 'Notifikasi, surat, slip', 'P0', 1], ['Slack / WhatsApp', 'Pengingat presensi', 'P2', 0], ['Google/Microsoft SSO', 'Login', 'P1', 0], ['Google Calendar', 'Jadwal interview', 'P2', 0], ['LinkedIn', 'Butuh akses partner resmi', 'P2', 0]]; return `${integPanel(Object.keys(INTEGRATIONS), 'Integrasi internal HR–PM–Finance')}<h3 style="margin:20px 0 10px">Integrasi eksternal</h3><div class="grid g2">${L.map(([n, d, p, on]) => { const sync = SYNC_STATUS[n]; const syncLabel = sync.status === 'success' ? `Sinkron ${fmtD(sync.last_synced_at.slice(0, 10))}` : sync.last_error; return `<div class="card card-b row"><div style="flex:1"><b>${n}</b> ${lz(p, 'neutral')} <span class="sim-badge">Simulasi</span><div class="caption">${d}</div><div class="caption" style="margin-top:4px;color:${sync.status === 'success' ? '#15803D' : '#B45309'}">${syncLabel}</div></div><label class="switch"><input type="checkbox" data-int="${n}" ${on ? 'checked' : ''} aria-label="${n}"><span></span></label></div>`; }).join('')}</div>`; },
     audit: () => `<div class="card">${table('audit', { rows: () => AUDIT.map((a, i) => ({ id: i + 1, ...a })), size: 10, cols: [{ k: 't', label: 'Waktu', cls: 'tabular' }, { k: 'actor', label: 'Aktor', fmt: r => person(r.actor) }, { k: 'aksi', label: 'Aksi', fmt: r => lz(r.aksi, 'primary') }, { k: 'entitas', label: 'Entitas' }, { k: 'detail', label: 'Detail' }] })}</div>`,
     demo: () => `<div class="card card-b stack">
       <div class="banner info" style="margin:0"><i class=fi-rr-info></i> <span>Data demo disimpan di <b>localStorage</b> browser ini (<code>${STORE_KEY}</code>). Reload tidak menghapus presensi atau log.</span></div>
@@ -3070,7 +3134,7 @@ reg('pengaturan', 'Pengaturan', ['Pengaturan'], () => `
       b.tabIndex = on ? 0 : -1;
     });
     paintAll();
-    if ($('#demoReset')) $('#demoReset').onclick = () => { [STORE_KEY, PAY_BRIDGE_KEY, 'asta.hr.leave.feed'].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('hr_draft'); toast('Data demo direset', 'info'); setTimeout(() => location.reload(), 400); };
+    if ($('#demoReset')) $('#demoReset').onclick = () => { [STORE_KEY, PAY_BRIDGE_KEY, 'asta.hr.leave.feed', EMP_FEED_KEY].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('hr_draft'); toast('Data demo direset', 'info'); setTimeout(() => location.reload(), 400); };
     const sv = $('#sSave'); if (!sv) { $$('[data-int]').forEach(c => c.onchange = () => { audit('Ubah', 'Integrasi', c.dataset.int); persistDemo(); simToast(c.dataset.int + (c.checked ? ' diaktifkan' : ' dinonaktifkan'), 'success'); }); return; }
     sv.onclick = () => save(() => {
       if (setTab === 'lokasi') { s.ssid = $('#sSsid').value; s.bssid = $('#sBssid').value; s.officeIp = $('#sIp').value; s.wfhRadius = +$('#sRad').value; }

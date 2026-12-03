@@ -119,3 +119,12 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check`; Playwright (lihat log checklist 3.6); `git diff --check`.
 - Next step: 3.7 Integration status panel.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 3.7 Integration status panel
+- Task: Satu komponen `integPanel()` untuk integrasi internal HR→PM (data karyawan, feed cuti), PM→HR (time log approved), HR⇄Finance (payroll): status Tersinkron/Gagal, sinkron terakhir, error terakhir, tombol Coba lagi (simulasi, HR; Finance untuk payroll). Ditampilkan di Payroll, drawer karyawan (tab Proyek/PM & Payroll), dan Pengaturan › Integrasi (di atas daftar integrasi eksternal).
+- Status dihitung dari data: feed karyawan kini benar-benar ditulis ke `asta.hr.employee.feed`; time log PM menunjukkan error nyata (4 `time_log_id` Daily Log tidak ada di seed PM) dan retry tidak menutupi masalah itu. Reset demo ikut menghapus feed karyawan.
+- File berubah: `HR/hr.js`, `HR/hr.css`, `HR/hr.html` (cache v=9), `HR_PRD.md`, checklist, worklog.
+- Validasi: `node --check`; Playwright (lihat log checklist 3.7); smoke 22 route × 6 role tanpa pageerror; `git diff --check`.
+- Catatan: MP belum membaca `asta.hr.employee.feed` (hanya feed cuti) — konsumsi oleh PM = keputusan pemilik modul PM.
+- Next step: 3.8 Upload desain sertifikat & surat.
+- Blocker: tidak ada.

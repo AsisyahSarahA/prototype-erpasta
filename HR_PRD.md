@@ -622,6 +622,15 @@ pkl_settings(tenant_id, eval_min_logbook_pct DEFAULT 80, cert_min_logbook_pct DE
 
 Aturan: satu entri per peserta per tanggal, tanggal di dalam periode PKL dan tidak di masa depan; aktivitas minimal 20 karakter, 1–12 jam; bukti PNG/JPG/PDF maks 2 MB atau link https (opsional). Pembimbing peserta (atau HR) menyetujui atau meminta revisi dengan komentar; entri Revisi diperbaiki peserta lalu kembali Menunggu. Progres peserta = jumlah hari logbook Disetujui / hari kerja (Sen–Jum) periode PKL. Pengajuan evaluasi dibuka bila progres ≥ `eval_min_logbook_pct`; sertifikat (dengan atau tanpa nilai) hanya terbit bila progres ≥ `cert_min_logbook_pct`, dan versi dengan nilai tetap mensyaratkan evaluasi Disetujui. Event: `pkl.logbook.submitted`, `pkl.logbook.reviewed`. Dashboard HR/pembimbing menampilkan peserta aktif tanpa logbook sejak Senin minggu berjalan.
 
+**Status integrasi HR–PM–Finance (HR-100 3.7):**
+
+```text
+integration_sync_status(integration_key[pm_employee_feed|pm_leave_feed|pm_time_log|finance_payroll], direction,
+                        status[success|error|not_configured], last_synced_at, last_error, retried_by_user_id, retried_at)
+```
+
+Status dihitung dari kecocokan data, bukan sekadar flag: feed karyawan = jumlah karyawan aktif non-PKL yang diterima PM; feed cuti = jumlah cuti disetujui; time log = setiap `time_log_id` di Daily Log harus ada di PM; payroll = run & status di Finance sama dengan HR. Retry hanya HR (Finance boleh retry payroll), tercatat di audit dan event `integration.retry`. Prototype: feed karyawan `localStorage['asta.hr.employee.feed']`.
+
 Aturan: `start_date <= end_date`; cuti tahunan tidak boleh melebihi `remaining_days`; tidak boleh overlap dengan pengajuan lain yang belum ditolak; approval oleh HR/Manager. Cuti `Disetujui` memicu event `employee.availability.changed` (field `leave_hours_week`) ke PM. Prototype: feed `localStorage['asta.hr.leave.feed']` = `[{employee_id, nama, start_date, end_date, availability:'Cuti'}]`, dibaca `MP/vanilla/src/data/mockData.js` untuk mengisi `leaveHoursThisWeek`/`onLeave`.
 
 ### 17.2 Attendance, daily log, workload malam
