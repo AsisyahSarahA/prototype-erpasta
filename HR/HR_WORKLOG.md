@@ -263,3 +263,11 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Tetap `[!]` backend: SEC-001..004, B-02 auth, B-03 PDF latar template, B-04 pajak/BPJS, B-05 storage template. DOC-004/006 sudah diputuskan.
 - Next step: 5.7 Baseline & handoff.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 5.7 Baseline & handoff
+- Task: Screenshot baseline `HR/baseline/hr-100/` (31 JPEG, 3,2 MB: 22 route desktop 1440 peran HR, 2 route peran PKL, 8 route mobile 390; jam dibekukan 2026-12-03 09:00 WIB, reduced motion). Skrip QA utama dipindah dari scratchpad ke `HR/qa/` (+ README) agar bisa diulang agent lain. Dokumen `HR/HR_BACKEND_HANDOFF.md`: freeze, route × role, pemetaan state prototype → tabel PRD, event, endpoint tambahan, bridge localStorage → integrasi nyata, Definition of Done final, item terbuka.
+- Freeze: tag lokal `hr-100-baseline` (belum di-push ke remote).
+- File berubah: `HR/HR_BACKEND_HANDOFF.md`, `HR/baseline/hr-100/*`, `HR/qa/*`, checklist, worklog.
+- Validasi: baseline tanpa pageerror/console error; `HR/qa/a11y-keyboard-aria.cjs` 5/5 dan `HR/qa/matrix-route-role.cjs` 64/68/0 dijalankan dari repo; `git diff --check`.
+- Next step: 5.8 Gate Fase 5.
+- Blocker: tidak ada.

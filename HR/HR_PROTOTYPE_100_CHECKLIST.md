@@ -703,11 +703,11 @@ Ringkasan: 132 sel — 64 OK, 68 denied, 0 error. Semua route OK terjangkau dari
 - [x] Update `CLAUDE.md`/`AGENTS.md` agar menunjuk HR-100.
 - [x] Catat item backend yang masih `[!]` (SEC-001..004, DOC-004/006).
 
-### 5.7 — Baseline & handoff
-- [ ] Freeze versi prototype (tag/commit).
-- [ ] Simpan screenshot baseline.
-- [ ] Tulis “Definition of Done” final.
-- [ ] Handoff ke backend: daftar route, data model, event, endpoint.
+### 5.7 — Baseline & handoff ✅ 2026-12-03
+- [x] Freeze versi prototype (tag/commit).
+- [x] Simpan screenshot baseline.
+- [x] Tulis “Definition of Done” final.
+- [x] Handoff ke backend: daftar route, data model, event, endpoint.
 
 ### 5.8 — Gate Fase 5
 - [ ] Semua matrix lulus atau terdokumentasi.
@@ -776,6 +776,7 @@ Ringkasan: 132 sel — 64 OK, 68 denied, 0 error. Semua route OK terjangkau dari
 | 2026-12-03 | 5 | 5.4 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html` | Playwright `t54`: Tab order 4 halaman (mulai skip link, mengikuti DOM, tidak ada fokus tersembunyi, tabindex positif 0); drawer karyawan: 40× Tab/Shift+Tab tetap di drawer, Escape kembali ke baris; modal: fokus awal di modal, trap, `role=dialog` + `aria-modal` + label, Escape kembali ke tombol; Kanban → memindahkan kartu Applied → Screening dan fokus tetap; baris tabel Spasi/Enter membuka drawer; header sortable fokus + Enter mengurutkan + `aria-sort`; 21 route: semua `.tabs` = tablist, tepat 1 `aria-selected`, sinkron dengan `.on`, panah berpindah tab; hamburger & Lainnya `aria-expanded` benar; kontras & fokus (audit 4.6) 0 gagal; reduced motion (4.6) | Perbaikan: header sortable belum bisa dipakai keyboard; tablist Presensi (mode)/Rekap/Evaluasi tanpa role/aria, Payroll/Dokumen tanpa roving tabindex & panah → helper `ariaTabs()` generik + handler panah terdelegasi; `#mobileMenu` kini punya `aria-expanded`/`aria-controls` (sinkron dengan sidebar tanpa mengubah `sidebar.js`) |
 | 2026-12-03 | 5 | 5.5 | Claude Code | `[x]` | `HR/hr.js`, `MP/vanilla/src/data/mockData.js`, `MP/vanilla/src/state/store.js` | Playwright `t55` (HR, PM, Finance dari origin http yang sama, localStorage berbagi) 7/7: feed karyawan dipakai PM (5 anggota, konflik nama 0); cuti disetujui mengurangi kapasitas PM; feed time log PM dibaca HR (8 log, status integrasi `feed PM` tersinkron, tab Proyek Dewi 7.5 jam); THP tidak berubah karena penyelarasan seed; log freelancer baru di PM → payroll Draft + bridge Finance naik live, dihapus → kembali; HR Review → Finance Approved → Paid tampil live di HR; time log/nama/total payroll identik di tiga modul. Regresi smoke 132, t33, t53, t360, t37 tanpa pageerror | Temuan: (1) PM memakai nama lain untuk EMP-001..005 (Asisyah/Azi/Aldyana/Jaka/Parhan ≠ Rina/Bagas/Dewi/Fajar/Citra) → PM kini membaca `asta.hr.employee.feed` (HR = master identitas); (2) 6 time log yang dirujuk HR (Daily Log TL-003..006, freelancer TL-007/008) tidak ada di PM, dan HR memegang salinan sendiri → PM jadi master, terbitkan `asta.pm.timelog.feed`, HR membaca feed (seed cadangan identik bila PM belum dibuka); (3) jam approved baru dari PM tidak menerbitkan ulang bridge Finance → HR menerbitkan ulang saat run masih Draft. Perubahan di file MP perlu dikonfirmasi pemilik modul PM |
 | 2026-12-03 | 5 | 5.6 | Claude Code | `[x]` | `HR/HR_REPAIR_CHECKLIST.md`, `HR_PRD.md`, checklist, worklog | `git diff --check`; tautan CLAUDE.md/AGENTS.md → HR-100 sudah ada (0.7) | Ringkasan fase di worklog; repair checklist: progress + log HR-100; PRD §26 riwayat revisi HR-100 (cuti, template upload, kontrak time log baru); daftar `[!]` backend: SEC-001..004, B-02..B-05; DOC-004/006 sudah diputuskan `[x]` |
+| 2026-12-03 | 5 | 5.7 | Claude Code | `[x]` | `HR/HR_BACKEND_HANDOFF.md`, `HR/baseline/hr-100/`, `HR/qa/` | Baseline 31 screenshot (22 route desktop HR, 2 route PKL, 8 route mobile; jam dibekukan) tanpa pageerror/console error; skrip QA di `HR/qa/` dijalankan ulang dari repo (keyboard/ARIA 5/5, matrix 64/68/0) | Freeze: tag lokal `hr-100-baseline`. Handoff: route × role, pemetaan state → tabel, 18 event, endpoint tambahan di luar PRD §18 (cuti, logbook, template, render PDF, notifikasi, Employee 360, webhook PM/Finance), bridge localStorage → integrasi nyata, DoD final, item terbuka |
 
 ---
 
@@ -815,7 +816,8 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 15. ~~**5.4** — Accessibility~~ ✅ selesai 2026-12-03.
 16. ~~**5.5** — Cross-module~~ ✅ selesai 2026-12-03.
 17. ~~**5.6** — Dokumentasi~~ ✅ selesai 2026-12-03.
-18. **5.7** — Baseline & handoff.
+18. ~~**5.7** — Baseline & handoff~~ ✅ selesai 2026-12-03 (tag lokal `hr-100-baseline`, `HR/HR_BACKEND_HANDOFF.md`).
+19. **5.8** — Gate Fase 5.
 
 **Cara memanggil:** cukup bilang **“lanjut HR-100”**.
 
