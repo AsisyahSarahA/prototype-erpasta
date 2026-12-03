@@ -244,9 +244,9 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 ### 2026-12-03 - Claude Code - HR-100 5.5 Cross-module
 - Task: Tes lintas modul `t55` dengan HR, PM (`MP/vanilla`) dan Finance dimuat dari origin http yang sama (server lokal sementara) agar bridge localStorage benar-benar berbagi.
 - Temuan & perbaikan: (1) identitas ganda: PM menamai EMP-001..005 berbeda dari HR → `mockData.js` membaca `asta.hr.employee.feed` (nama, kapasitas, status cuti dari HR; peran proyek/penugasan tetap PM); (2) time log: 6 log yang dirujuk HR tidak ada di PM dan HR punya salinan sendiri → seed PM dilengkapi, `store.js` menerbitkan `asta.pm.timelog.feed` setiap `timeLogs` berubah, HR membaca feed itu (seed cadangan identik bila PM belum dibuka), status integrasi menyebut sumbernya; (3) jam approved baru tidak sampai ke Finance → HR menerbitkan ulang bridge payroll saat run masih Draft (Review/Paid tetap beku).
-- Hasil: t55 7/7 (feed karyawan, cuti, time log, THP tetap, jam baru → Draft & Finance, Review → Approved → Paid live, tidak ada data bertentangan).
+- Hasil: t55 8/8 (feed karyawan, cuti, time log, THP tetap, jam baru → Draft & Finance, Review → Approved → Paid live, tidak ada data bertentangan).
 - File berubah: `HR/hr.js`, `MP/vanilla/src/data/mockData.js`, `MP/vanilla/src/state/store.js`, `HR_PRD.md`, checklist, worklog.
-- Validasi: `node --check`; t55 7/7; smoke 132, t33, t53 13/13, t360, t37 tanpa pageerror.
+- Validasi: `node --check`; t55 8/8; smoke 132, t33, t53 13/13, t360, t37 tanpa pageerror.
 - Next step: 5.6 Dokumentasi.
 - Koordinasi: perubahan di `MP/` (konsumsi feed karyawan HR, feed time log) menyentuh modul PM; mohon konfirmasi pemilik modul PM. Nama anggota di demo PM kini mengikuti HR.
 - Blocker: tidak ada.
@@ -258,7 +258,7 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
   - Fase 2: navigasi role-aware (subnav + Lainnya), guard route, responsive & a11y dasar.
   - Fase 3: Cuti & Izin, Employee 360, payroll breakdown + bridge Finance, rekrutmen → hire, logbook PKL, laporan berbasis data, panel integrasi, upload template, notification center.
   - Fase 4: token desain, tipografi, komponen, inline style 363 → 125, print A4, WCAG AA, visual QA.
-  - Fase 5: matrix 22 route × 6 role (64 OK / 68 denied / 0 error), responsive 4 viewport, data integrity 13/13 (badge Cuti diperbaiki), aksesibilitas keyboard/ARIA, lintas modul 7/7 (identitas & time log tunggal).
+  - Fase 5: matrix 22 route × 6 role (64 OK / 68 denied / 0 error), responsive 4 viewport, data integrity 13/13 (badge Cuti diperbaiki), aksesibilitas keyboard/ARIA, lintas modul 8/8 (identitas & time log tunggal).
 - Dokumen: `HR/HR_REPAIR_CHECKLIST.md` (progress + log HR-100), `HR_PRD.md` §26, checklist §11 (B-06..B-08). CLAUDE.md/AGENTS.md sudah menunjuk HR-100.
 - Tetap `[!]` backend: SEC-001..004, B-02 auth, B-03 PDF latar template, B-04 pajak/BPJS, B-05 storage template. DOC-004/006 sudah diputuskan.
 - Next step: 5.7 Baseline & handoff.
@@ -271,3 +271,11 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: baseline tanpa pageerror/console error; `HR/qa/a11y-keyboard-aria.cjs` 5/5 dan `HR/qa/matrix-route-role.cjs` 64/68/0 dijalankan dari repo; `git diff --check`.
 - Next step: 5.8 Gate Fase 5.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 5.8 Gate Fase 5
+- Regresi penuh pada kode final: smoke 132; matrix 64/68/0; t, t360, t33–t39, t45, a11y 0/0, t47 0 isu, t52 0 isu, t53 13/13, t54 5/5, cross-module 8/8, baseline 31 gambar; 0 pageerror, 0 console error.
+- Penyesuaian tes: `t39` mensimulasikan feed PM yang kehilangan log karena notifikasi "Sinkron gagal" tidak lagi muncul di data normal (efek perbaikan 5.5, bukan regresi).
+- Gate: matrix lulus, console bersih, dokumentasi lengkap. **User menerima demo: menunggu** — Fase 5 tetap `[~]` sampai user mengonfirmasi.
+- File berubah: checklist, worklog, `HR/qa/README.md` (koreksi jumlah cek cross-module 8).
+- Next step: demo ke user; setelah diterima tandai 5.8 dan Fase 5 `[x]`; push tag `hr-100-baseline` bila disetujui; konfirmasi pemilik PM atas bridge `MP/vanilla` (B-06) dan keputusan radius (B-07).
+- Blocker: penerimaan demo (user).

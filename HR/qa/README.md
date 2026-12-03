@@ -15,4 +15,4 @@ python -m http.server 8765 --bind 127.0.0.1 &   # lalu
 node HR/qa/cross-module.cjs          # 5.5 HR <-> PM <-> Finance
 ```
 
-Hasil yang diharapkan (baseline 2026-12-03): smoke 132 kunjungan tanpa error; matrix 64 OK / 68 denied / 0 error; a11y 0 gagal; keyboard 5/5 PASS; cross-module 7/7 PASS; baseline 31 gambar tanpa pageerror/console error.
+Hasil yang diharapkan (baseline 2026-12-03): smoke 132 kunjungan tanpa error; matrix 64 OK / 68 denied / 0 error; a11y 0 gagal; keyboard 5/5 PASS; cross-module 8/8 PASS; baseline 31 gambar tanpa pageerror/console error.
