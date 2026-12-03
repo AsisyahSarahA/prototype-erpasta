@@ -110,7 +110,7 @@ Membuat prototype HR:
 | 0 | Keputusan & baseline | `[x]` | Semua keputusan dikunci, dokumen diperbarui |
 | 1 | Trust & data integrity | `[x]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
-| 3 | Kelengkapan fitur | `[~]` (3.1–3.8 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
+| 3 | Kelengkapan fitur | `[~]` (3.1–3.9 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
 | 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
 
@@ -534,15 +534,15 @@ Membuat prototype HR:
 
 ---
 ### 3.9 — Notification center
-- [ ] Notifikasi actionable:
+- [x] Notifikasi actionable:
   - approval cuti/klaim/evaluasi;
   - payroll closing;
   - kontrak habis;
   - peserta PKL tanpa logbook;
   - sync error.
-- [ ] Tandai sudah dibaca.
-- [ ] Link ke halaman terkait.
-- [ ] Badge angka akurat.
+- [x] Tandai sudah dibaca.
+- [x] Link ke halaman terkait.
+- [x] Badge angka akurat.
 
 ### 3.10 — Gate Fase 3
 - [x] Cuti & Izin end-to-end.
@@ -731,6 +731,7 @@ Membuat prototype HR:
 | 2026-12-03 | 3 | 3.6 | Claude Code | `[x]` | `HR/hr.js` | Playwright: default 6 bulan (headcount 10, kehadiran 92,8%, payroll 2 periode Rp 183.778.409, funnel 7 pelamar); preset Bulan ini; rentang 2025 Q1 → 4 empty state; rentang terbalik → pesan error; tambah karyawan + cuti disetujui → headcount 10 → 11, cuti & payroll Desember ikut berubah; CSV 39 baris; 390px tanpa overflow | `bars` statis & KPI target dihapus; `reportData(range)`: headcount per tipe/tim, kehadiran per bulan (hari ini dari presensi, sebelumnya riwayat demo deterministik), cuti per jenis, biaya payroll per periode, funnel dari riwayat stage, puncak kuota PKL |
 | 2026-12-03 | 3 | 3.7 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html` | Playwright: panel Payroll menunjukkan Payroll HR⇄Finance Tersinkron + Time log PM→HR Gagal (4 time log Daily Log tidak ada di PM; retry tetap gagal dengan pesan); bridge Finance dirusak (run PR-2026-10) → Gagal, Coba lagi → Tersinkron; feed karyawan dihapus → drawer tab Proyek/PM Gagal, Coba lagi → Tersinkron (8 karyawan); Pengaturan › Integrasi menampilkan 4 integrasi internal + 7 eksternal; Manager tanpa tombol retry, Finance hanya retry payroll; smoke 22 route × 6 role tanpa pageerror | `INTEGRATIONS` (pm_emp, pm_leave, pm_time, fin_pay) dengan `check()` dari data nyata + `retry()`; `integPanel()` di Payroll, drawer karyawan (tab Proyek/PM & Payroll), Pengaturan; feed karyawan HR→PM ditulis ke `asta.hr.employee.feed` |
 | 2026-12-03 | 3 | 3.8 | Claude Code | `[x]` (PDF `[!]` B-03) | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `HR_PRD.md` | Playwright: Desain Template 3 kartu (bawaan); file palsu .png, file kosong, PDF 2 halaman, PDF 1 halaman ditolak dengan pesan jelas + tombol Simpan nonaktif; PNG 2000×1414 → pratinjau data asli Raka; field wajib dimatikan → peringatan; simpan → aktif; halaman Sertifikat memakai desain (Nadin) + transkrip halaman 2; Cetak/PDF → 1 halaman A4 landscape (842×595 pt); nama file berbahaya disanitasi; PNG 600px → peringatan resolusi; Aktifkan template lain & Ganti file → v2; reload tetap aktif; surat penerimaan dari Pengajuan memakai kop kustom; Reset ke default → desain bawaan; Finance tanpa tombol kelola; 390px tanpa overflow | Tab Template Surat / Desain Template; dropzone + progres; PNG/JPG dikompres (sisi panjang ≤1754px) ke localStorage `asta.hr.templates.v1`; preset posisi field; cetak A4 via `printPaper()`; peringatan placeholder wajib juga di editor teks |
+| 2026-12-03 | 3 | 3.9 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html` | Playwright 6 role: HR 11 notifikasi (cuti, klaim, evaluasi, pengajuan PKL, payroll tutup 25 Des, 3 kontrak, PKL tanpa logbook, sync time log PM gagal, payroll Nov dibayar), Manager 5, Finance 1, Pembimbing 3, PKL 2, Karyawan 2; klik kontrak → Karyawan + drawer tab Kontrak, badge 11 → 10; klik sync → Pengaturan › Integrasi; Tandai semua dibaca → badge 0, tetap 0 setelah reload; cuti baru → item cuti kembali belum dibaca (badge 1); semua cuti disetujui → item hilang | `notifList()` dihitung dari data per role (hanya link ke halaman yang diizinkan); status baca per id + signature di demo store; badge lonceng = jumlah belum dibaca |
 
 ---
 
@@ -758,7 +759,7 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 6. ~~**3.6** — Laporan berbasis data~~ ✅ selesai 2026-12-03.
 7. ~~**3.7** — Integration status panel~~ ✅ selesai 2026-12-03.
 8. ~~**3.8** — Upload desain sertifikat & surat~~ ✅ selesai 2026-12-03 (PDF latar `[!]` B-03).
-9. **3.9** — Notification center.
+9. ~~**3.9** — Notification center~~ ✅ selesai 2026-12-03.
 10. **3.10** — Gate Fase 3.
 
 **Cara memanggil:** cukup bilang **“lanjut HR-100”**.

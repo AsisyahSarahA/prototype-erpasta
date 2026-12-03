@@ -138,3 +138,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check`; Playwright (lihat log checklist 3.8); `git diff --check`.
 - Next step: 3.9 Notification center.
 - Blocker: B-03 (PDF overlay), SEC-002 (upload backend).
+
+### 2026-12-03 - Claude Code - HR-100 3.9 Notification center
+- Task: Drawer notifikasi diganti `notifList()` yang dihitung dari data per role: approval cuti/klaim/evaluasi/pengajuan PKL, payroll closing (HR: tutup tgl 25; Finance: menunggu approval/siap bayar), kontrak berakhir ≤ 60 hari, peserta PKL tanpa logbook minggu ini, logbook menunggu review/revisi, sync error (dari panel integrasi 3.7), keputusan cuti untuk pemohon, status evaluasi peserta, payroll dibayar. Setiap item link ke halaman terkait (kontrak membuka drawer tab Kontrak; sync membuka Pengaturan › Integrasi), klik = tandai dibaca, tombol Tandai semua dibaca. Status baca disimpan per id + signature (jumlah/isi) di demo store → item muncul lagi bila berubah. Badge lonceng = jumlah belum dibaca.
+- File berubah: `HR/hr.js`, `HR/hr.css`, `HR/hr.html` (cache v=11), checklist, worklog.
+- Validasi: `node --check`; Playwright 6 role (lihat log checklist 3.9); `git diff --check`.
+- Next step: 3.10 Gate Fase 3.
+- Blocker: tidak ada.

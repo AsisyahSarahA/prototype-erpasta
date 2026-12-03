@@ -72,7 +72,7 @@ function persistDemo() {
     localStorage.setItem(STORE_KEY, JSON.stringify({
       v: 1, role: S.role, attendance: ATTENDANCE, logs: LOGS.slice(0, 60), night: NIGHT.map(n => ({ id: n.id, status: n.status })),
       settings: S.settings, consent: S.consent, payrun: PAYRUN.map(r => ({ id: r.id, status: r.status, history: r.history, lines: r.lines })), leaves: LEAVES,
-      apps: APP, hires: EMP.filter(e => e.from_app), logbook: LOGBOOK
+      apps: APP, hires: EMP.filter(e => e.from_app), logbook: LOGBOOK, notifRead: S.notifRead || {}
     }));
     syncLeaveFeed(); syncEmployeeFeed();
   } catch (e) { console.warn('persistDemo', e); }
@@ -90,6 +90,7 @@ function restoreDemo() {
     (d.payrun || []).forEach(r => { const t = PAYRUN.find(x => x.id === r.id); if (!t || t.frozen) return; t.status = r.status; if (Array.isArray(r.history)) t.history = r.history; if (Array.isArray(r.lines)) t.lines = r.lines; });
     if (Array.isArray(d.leaves) && d.leaves.length) LEAVES.splice(0, LEAVES.length, ...d.leaves);
     if (Array.isArray(d.apps) && d.apps.length) APP.splice(0, APP.length, ...d.apps);
+    if (d.notifRead) S.notifRead = d.notifRead;
     if (Array.isArray(d.logbook) && d.logbook.length) LOGBOOK.splice(0, LOGBOOK.length, ...d.logbook);
     (d.hires || []).forEach(e => { if (!EMP.some(x => x.employee_id === e.employee_id)) EMP.push(employeeIdentity(e)); });
   } catch (e) { console.warn('restoreDemo', e); }
@@ -702,14 +703,14 @@ const NAV = [
 ];
 const allowed = id => { if (ROLE_ONLY[id] && !ROLE_ONLY[id].includes(S.role)) return false; const a = ROLE_ACCESS[S.role]; return a.includes('*') || a.includes(id); };
 const badges = () => ({ pengajuan: PKL.filter(p => p.status === 'Menunggu').length, evaluasi: evPending(), workload: NIGHT.filter(n => n.status === 'Pending').length, leave: LEAVES.filter(l => l.status === 'Menunggu').length, logbook: S.role === 'pkl' ? logsOf(ME_PKL_ID).filter(l => l.status === 'Revisi').length : S.role === 'pembimbing' ? logPending() : 0 });
-const notifCount = b => S.role === 'pembimbing' ? b.evaluasi + b.logbook : S.role === 'pkl' ? (['Revisi', 'Disetujui'].includes(evStatusOf(ME_PKL_ID)) ? 1 : 0) + b.logbook : S.role === 'hr' ? b.pengajuan + b.evaluasi + b.workload + b.leave : S.role === 'manager' ? b.pengajuan + b.workload + b.leave : b.pengajuan;
+// Badge lonceng = jumlah notifikasi belum dibaca (notifUnread, HR-100 3.9).
 function buildNav() {
   const b = badges(), cur = currentRoute();
   syncSharedSidebar(cur);
 
   const nd = $('#notifDot'); 
   if (nd) {
-    const nc = notifCount(b);
+    const nc = notifUnread().length;
     nd.textContent = nc;
     nd.style.display = nc ? '' : 'none';
   }
@@ -3433,26 +3434,51 @@ _on('#btnAvatar', 'onclick', () => {
   $$('#drawerBody a').forEach(a => a.addEventListener('click', closeDrawer));
   $('#drawerRole').onchange = e => { const r = e.target.value; closeDrawer(); applyRole(r); };
 });
-_on('#btnNotif', 'onclick', () => {
-  const b = badges(), items = [];
-  if (b.pengajuan && ['hr', 'manager'].includes(S.role)) items.push(`<div class="banner info"><i class=fi-rr-graduation-cap></i> ${b.pengajuan} pengajuan PKL baru</div>`);
-  if (b.leave && ['hr', 'manager'].includes(S.role)) items.push(`<div class="banner warn"><i class=fi-rr-calendar-minus></i> ${b.leave} pengajuan cuti menunggu persetujuan</div>`);
-  if (b.evaluasi) items.push(`<div class="banner info"><i class=fi-rr-star></i> ${b.evaluasi} evaluasi PKL menunggu persetujuan</div>`);
-  if (S.role === 'pembimbing' && b.logbook) items.push(`<div class="banner warn"><i class=fi-rr-book-alt></i> <a href="#logbook">${b.logbook} logbook PKL menunggu review</a></div>`);
-  if (['hr', 'pembimbing'].includes(S.role) && noLogThisWeek().length) items.push(`<div class="banner warn"><i class=fi-rr-book-alt></i> ${noLogThisWeek().length} peserta belum mengisi logbook minggu ini</div>`);
-  if (S.role === 'pkl' && b.logbook) items.push(`<div class="banner danger"><i class=fi-rr-book-alt></i> <a href="#logbook">${b.logbook} logbook perlu direvisi</a></div>`);
-  if (b.workload && ['hr', 'manager'].includes(S.role)) items.push(`<div class="banner warn"><i class=fi-rr-moon></i> ${b.workload} klaim Workload Malam menunggu approval</div>`);
-  const lvMe = leaveEmp();
-  if (lvMe) LEAVES.filter(l => l.employee_id === lvMe.employee_id && ['Disetujui', 'Ditolak'].includes(l.status) && l.end >= iso(TODAY)).forEach(l =>
-    items.push(`<div class="banner ${l.status === 'Disetujui' ? 'ok' : 'danger'}"><i class=fi-rr-calendar-minus></i> Cuti ${fmtD(l.start)} ${l.status.toLowerCase()}${l.approver ? ' oleh ' + esc(l.approver) : ''}</div>`));
-  if (S.role === 'pkl') {
-    const st = evStatusOf(ME_PKL_ID);
-    if (st === 'Revisi') items.push('<div class="banner danger"><i class=fi-rr-triangle-warning></i> Pembimbing meminta revisi evaluasi Anda</div>');
-    if (st === 'Disetujui') items.push('<div class="banner ok"><i class=fi-rr-check-circle></i> Evaluasi Anda telah disetujui</div>');
-  }
-  if (S.role !== 'pkl') items.push(`<div class="banner ok"><i class=fi-rr-check-circle></i> Payroll ${PAYRUN.find(r => r.status === 'Paid')?.periode || 'November 2026'} telah dibayar</div>`);
-  openDrawer('Notifikasi', `<div class="stack">${items.join('')}</div>`);
-});
+/* ===== Notification center (HR-100 3.9) =====
+   Notifikasi dihitung dari data (bukan daftar statis). Status baca disimpan per id + "signature" (jumlah/versi),
+   sehingga notifikasi muncul lagi sebagai belum dibaca jika isinya berubah. */
+function notifList() {
+  const b = badges(), r = S.role, L = [], hrm = ['hr', 'manager'].includes(r);
+  const add = (id, sig, tone, icon, text, href, go) => L.push({ id, sig: `${id}:${sig}`, tone, icon, text, href, go });
+  const run = PAYRUN.find(x => !x.frozen);
+  if (b.leave && hrm) add('leave', b.leave, 'warn', 'fi-rr-calendar-minus', `${b.leave} pengajuan cuti menunggu persetujuan`, 'cuti');
+  if (b.workload && hrm) add('workload', b.workload, 'warn', 'fi-rr-moon', `${b.workload} klaim Workload Malam menunggu approval`, 'workload');
+  if (b.evaluasi) add('evaluasi', b.evaluasi, 'info', 'fi-rr-star', `${b.evaluasi} evaluasi PKL menunggu persetujuan`, 'evaluasi');
+  if (b.pengajuan && hrm) add('pengajuan', b.pengajuan, 'info', 'fi-rr-graduation-cap', `${b.pengajuan} pengajuan PKL baru`, 'pengajuan');
+  if (run && r === 'hr' && run.status === 'Draft') { const close = iso(new Date(TODAY.getFullYear(), TODAY.getMonth(), 25)), d = Math.round((parse(close) - TODAY) / 86400000);
+    if (d >= 0) add('pay-close', run.id + d, d <= 7 ? 'warn' : 'info', 'fi-rr-coins', `Payroll ${run.periode} ditutup ${fmtD(close)} (${d} hari lagi) — kirim ke Finance setelah data lengkap`, 'payroll'); }
+  if (run && r === 'finance' && ['Review', 'Approved'].includes(run.status)) add('pay-fin', run.id + run.status, 'warn', 'fi-rr-coins', `Payroll ${run.periode} ${run.status === 'Review' ? 'menunggu approval Finance' : 'sudah disetujui — siap dibayar'}`, 'payroll');
+  if (r === 'hr') contractAlerts().forEach(({ e, c }) => add('ctr-' + e.id, c.selesai, c.alert === 'danger' ? 'danger' : 'warn', 'fi-rr-document-signed', `Kontrak ${e.nama} berakhir ${fmtD(c.selesai)} (${c.daysLeft} hari)`, 'karyawan', () => setTimeout(() => empDrawer(e, 'kontrak'), 80)));
+  if (['hr', 'pembimbing'].includes(r)) { const m = noLogThisWeek(); if (m.length) add('nolog', weekStart(iso(TODAY)) + m.map(p => p.id).join('.'), 'warn', 'fi-rr-book-alt', `${m.length} peserta PKL belum mengisi logbook minggu ini: ${m.map(p => p.nama).join(', ')}`, 'logbook'); }
+  if (r === 'pembimbing' && b.logbook) add('lb-review', b.logbook, 'warn', 'fi-rr-book-alt', `${b.logbook} logbook PKL menunggu review`, 'logbook');
+  if (r === 'pkl' && b.logbook) add('lb-revisi', b.logbook, 'danger', 'fi-rr-book-alt', `${b.logbook} logbook perlu direvisi`, 'logbook');
+  if (['hr', 'finance'].includes(r)) integErrors().forEach(k => { const i = INTEGRATIONS[k], s = i.check();
+    add('sync-' + k, s.error, 'danger', 'fi-rr-plug-circle-exclamation', `Sinkron ${i.nama} (${i.arah}) gagal: ${s.error}`, k === 'fin_pay' ? 'payroll' : 'pengaturan', k === 'fin_pay' ? null : () => { setTab = 'integrasi'; }); });
+  const me = leaveEmp();
+  if (me) LEAVES.filter(l => l.employee_id === me.employee_id && ['Disetujui', 'Ditolak'].includes(l.status) && l.end >= iso(TODAY)).forEach(l =>
+    add('lv-' + l.id, l.status, l.status === 'Disetujui' ? 'ok' : 'danger', 'fi-rr-calendar-minus', `Cuti ${fmtD(l.start)} ${l.status.toLowerCase()}${l.approver ? ' oleh ' + l.approver : ''}`, 'cuti'));
+  if (r === 'pkl') { const st = evStatusOf(ME_PKL_ID);
+    if (st === 'Revisi') add('ev-me', st, 'danger', 'fi-rr-triangle-warning', 'Pembimbing meminta revisi evaluasi Anda', 'evaluasi_saya');
+    if (st === 'Disetujui') add('ev-me', st, 'ok', 'fi-rr-check-circle', 'Evaluasi Anda telah disetujui', 'evaluasi_saya'); }
+  const paid = PAYRUN.filter(x => x.status === 'Paid').slice(-1)[0];
+  if (paid && r !== 'pkl') add('paid-' + paid.id, 1, 'ok', 'fi-rr-check-circle', `Payroll ${paid.periode} telah dibayar`, 'payslip');
+  return L.filter(n => allowed(n.href));
+}
+const notifUnread = () => notifList().filter(n => (S.notifRead || {})[n.id] !== n.sig);
+function notifDrawer() {
+  const L = notifList(), un = new Set(notifUnread().map(n => n.id));
+  openDrawer('Notifikasi', `<div class="row" style="margin-bottom:10px"><span class="caption">${un.size} belum dibaca · ${L.length} total</span><span class="spacer"></span>${un.size ? '<button class="btn btn-sm" id="nAll">Tandai semua dibaca</button>' : ''}</div>
+    <div class="stack" role="list">${L.length ? L.map(n => `<a class="notif-item ${n.tone} ${un.has(n.id) ? 'unread' : ''}" role="listitem" href="#${n.href}" data-nid="${n.id}"><i class="${n.icon}" aria-hidden="true"></i><span class="nt">${esc(n.text)}</span>${un.has(n.id) ? '<span class="nd" aria-label="belum dibaca"></span>' : ''}</a>`).join('')
+      : '<div class="empty-state"><div class="ei"><i class=fi-rr-bell></i></div><b>Tidak ada notifikasi</b><div>Semua sudah beres.</div></div>'}</div>`);
+  const mark = ids => { S.notifRead = { ...(S.notifRead || {}) }; L.filter(n => ids.includes(n.id)).forEach(n => { S.notifRead[n.id] = n.sig; }); persistDemo(); buildNav(); };
+  if ($('#nAll')) $('#nAll').onclick = () => { mark(L.map(n => n.id)); notifDrawer(); };
+  $$('[data-nid]').forEach(a => a.onclick = ev => {
+    const n = L.find(x => x.id === a.dataset.nid); mark([n.id]);
+    ev.preventDefault(); closeDrawer(); if (n.go) n.go();
+    if (location.hash === '#' + n.href) render(); else location.hash = n.href;
+  });
+}
+_on('#btnNotif', 'onclick', notifDrawer);
 _on('#btnHelp', 'onclick', () => openModal('Bantuan', '<p>Gunakan <kbd>Ctrl</kbd>+<kbd>K</kbd> untuk pencarian cepat. Ganti peran di top bar untuk melihat hak akses berbeda.</p><div class="banner warn" style="margin-top:12px"><i class=fi-rr-triangle-warning></i> Browser tidak bisa membaca SSID/BSSID — validasi onsite memakai Public IP statis.</div>'));
 _on('#btnCreate', 'onclick', () => {
   openModal('Buat baru', `<div class="stack">${[['Daily Log', 'dailylog'], ['Karyawan', 'karyawan'], ['Lowongan', 'lowongan'], ['Pengajuan PKL (form publik)', 'pengajuan']].map(([l, h]) => `<button class="btn" data-c="${h}" style="justify-content:flex-start">+ ${l}</button>`).join('')}</div>`);
