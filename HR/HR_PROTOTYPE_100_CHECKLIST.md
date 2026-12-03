@@ -112,7 +112,7 @@ Membuat prototype HR:
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
 | 3 | Kelengkapan fitur | `[x]` (3.1–3.10 selesai; PDF latar template `[!]` B-03) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[x]` (4.1–4.8 selesai) | Token, font, komponen, print, inline style bersih |
-| 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
+| 5 | QA & freeze | `[~]` (5.1 selesai) | Matrix role/route, responsive, a11y, docs, baseline |
 
 ---
 
@@ -632,12 +632,41 @@ Membuat prototype HR:
 
 **Tujuan:** memastikan prototype stabil dan siap jadi acuan backend.
 
-### 5.1 — Matrix route × role
-- [ ] 20 route × 6 role:
+### 5.1 — Matrix route × role ✅ 2026-12-03
+- [x] 20 route × 6 role (aktual 22 route):
   - HR, Manager, Employee, PKL, Pembimbing, Finance.
-- [ ] Catat hasil: OK / access denied / error.
-- [ ] Tidak ada route yang hanya bisa diakses lewat command palette.
+- [x] Catat hasil: OK / access denied / error.
+- [x] Tidak ada route yang hanya bisa diakses lewat command palette.
 - **File:** `HR/HR_PROTOTYPE_100_CHECKLIST.md` (tabel hasil)
+
+**Hasil 2026-12-03** (Playwright, file://, data demo bersih; ✅ = halaman tampil tanpa pageerror/console error, 🔒 = layar "Akses dibatasi"; ⚑ = OK tetapi tidak ada di menu — tidak ada):
+
+| Route | HR | Manager | Employee | PKL | Pembimbing | Finance |
+|---|---|---|---|---|---|---|
+| `beranda` | ✅ OK | ✅ OK | ✅ OK | ✅ OK | ✅ OK | ✅ OK |
+| `presensi` | ✅ OK | ✅ OK | ✅ OK | ✅ OK | ✅ OK | 🔒 denied |
+| `dailylog` | ✅ OK | ✅ OK | ✅ OK | ✅ OK | ✅ OK | 🔒 denied |
+| `cuti` | ✅ OK | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied |
+| `workload` | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied |
+| `rekap` | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied |
+| `karyawan` | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied |
+| `lowongan` | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied |
+| `pipeline` | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied |
+| `pengajuan` | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied |
+| `kalender` | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied |
+| `peserta` | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | ✅ OK | 🔒 denied |
+| `logbook` | ✅ OK | ✅ OK | 🔒 denied | ✅ OK | ✅ OK | 🔒 denied |
+| `evaluasi` | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | ✅ OK | 🔒 denied |
+| `evaluasi_saya` | 🔒 denied | 🔒 denied | 🔒 denied | ✅ OK | 🔒 denied | 🔒 denied |
+| `sertifikat` | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied |
+| `payroll` | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied | ✅ OK |
+| `payslip` | ✅ OK | ✅ OK | ✅ OK | 🔒 denied | ✅ OK | ✅ OK |
+| `dokumen` | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied | ✅ OK |
+| `laporan` | ✅ OK | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | ✅ OK |
+| `pengaturan` | ✅ OK | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied | 🔒 denied |
+| `profil` | ✅ OK | ✅ OK | ✅ OK | ✅ OK | ✅ OK | ✅ OK |
+
+Ringkasan: 132 sel — 64 OK, 68 denied, 0 error. Semua route OK terjangkau dari subnav, menu *Lainnya*, atau sidebar; menu tidak menampilkan link ke route yang ditolak.
 
 ### 5.2 — Responsive
 - [ ] 390×844, 768×1024, 1440×900, 1500×1000.
@@ -741,6 +770,7 @@ Membuat prototype HR:
 | 2026-12-03 | 4 | 4.6 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | Audit otomatis 22 route × 2 peran (HR, PKL): kontras teks AA (4.5:1 normal, 3:1 besar; warna efektif dengan latar berlapis) 7 pola gagal → 0; semua elemen interaktif di konten (link, tombol, input, baris tabel) punya outline/box-shadow fokus; durasi transisi drawer .25s/modal .2s/tombol .15s, dan ≈0 dengan `prefers-reduced-motion: reduce`; smoke 132 kunjungan tanpa pageerror | Palet avatar digelapkan (`--av-2/4/5/6`), `.btn-success` & teks `.up` memakai `--success-strong`, gradasi avatar pengguna memakai `--info-strong`, langkah alur payroll yang belum tercapai abu-abu muda dengan teks gelap |
 | 2026-12-03 | 4 | 4.7 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.html` | 22 route × 390/768/1440 (66 screenshot): overflow halaman 0, teks keluar kartu 0, CLS ≤ 0,05 (terukur 0), font Inter/Plus Jakarta termuat dan tanpa fallback; kolom Kanban Pipeline melebar di dalam `.board` (`overflow-x:auto`, disengaja). Dibandingkan dengan MP (`MP/vanilla`, via server lokal): sidebar & font heading Plus Jakarta sama; MP memakai radius kartu 16/tombol 10, HR mengikuti spesifikasi 4.1 (12/8) | Perbaikan: angka KPI 20px di ≤560px + `overflow-wrap` (sebelumnya "Rp 100.090.000" terpotong di 390px); nilai numerik tabel `nowrap` (Rupiah tidak pecah baris) |
 | 2026-12-03 | 4 | 4.8 | Claude Code | `[x]` | checklist, worklog | Regresi penuh Fase 4 (Playwright, file://): smoke 22 route × 6 role; tes 3.1–3.9 (cuti, Employee 360, payroll HR⇄Finance, rekrutmen, logbook, laporan, integrasi, template, notifikasi); print 4.5 (slip 1 hal portrait, sertifikat+transkrip 2 hal landscape, surat 1 hal, template upload ikut tercetak); audit a11y 4.6 (kontras 0 gagal, fokus 0 tanpa gaya); visual QA 4.7 (0 isu); semua tanpa pageerror | Fase 4 selesai. Catatan: radius MP (16/10) ≠ spesifikasi HR (12/8) — keputusan design system lintas modul |
+| 2026-12-03 | 5 | 5.1 | Claude Code | `[x]` | checklist, worklog | Playwright (file://, data demo bersih): 22 route × 6 role = 132 sel → 64 OK, 68 akses ditolak, 0 error/pageerror/console error, 0 halaman kosong; hasil sesuai `ROLE_ACCESS`/`ROLE_ONLY`; semua route OK terjangkau dari subnav/menu Lainnya/sidebar (0 hanya-command-palette); menu tidak menautkan halaman yang ditolak (0) | Tabel hasil di §5.1 |
 
 ---
 
@@ -771,6 +801,8 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 9. ~~**3.9** — Notification center~~ ✅ selesai 2026-12-03.
 10. ~~**3.10** — Gate Fase 3~~ ✅ selesai 2026-12-03 (PDF latar template `[!]` B-03).
 11. ~~**4.1–4.8** — Fase 4 Design system polish~~ ✅ selesai 2026-12-03 (token, tipografi, komponen, inline style 363 → 125, print A4, WCAG AA, visual QA).
+12. ~~**5.1** — Matrix route × role~~ ✅ selesai 2026-12-03 (64 OK / 68 denied / 0 error).
+13. **5.2** — Responsive.
 
 **Cara memanggil:** cukup bilang **“lanjut HR-100”**.
 

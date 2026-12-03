@@ -210,3 +210,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - File berubah: checklist, worklog.
 - Next step: Fase 5 — 5.1 Matrix route × role.
 - Blocker: tidak ada. Keputusan terbuka: samakan radius MP vs HR di design system lintas modul.
+
+### 2026-12-03 - Claude Code - HR-100 5.1 Matrix route × role
+- Task: Tes otomatis 22 route × 6 role (HR, Manager, Employee, PKL, Pembimbing, Finance): status OK / denied / error / kosong, pageerror + console error, jangkauan menu (subnav, menu Lainnya, sidebar HR) dan kebocoran link ke halaman yang ditolak. Tabel hasil dicatat di checklist §5.1.
+- Hasil: 64 OK, 68 denied, 0 error; 0 route hanya-command-palette; 0 link menu ke halaman ditolak. Tidak ada perubahan kode.
+- File berubah: checklist, worklog.
+- Next step: 5.2 Responsive.
+- Blocker: tidak ada.
