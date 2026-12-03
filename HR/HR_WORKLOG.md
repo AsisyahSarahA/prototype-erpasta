@@ -173,3 +173,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check`; Playwright mengukur ukuran komponen, toast bisa ditutup, smoke 132 kunjungan tanpa pageerror, 390px tanpa overflow.
 - Next step: 4.4 Bersihkan inline style.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 4.4 Bersihkan inline style
+- Task: Audit 363 `style=` di `hr.js`; deklarasi statis yang umum dipindah ke 55 kelas utilitas di `hr.css` (bagian akhir, `!important` agar perilaku setara inline) lewat skrip yang menggabungkan ke atribut `class` yang ada. Sisa 125: nilai dinamis (`${...}` lebar bar/warna avatar), lebar kolom tetap, dan kombinasi layout unik.
+- File berubah: `HR/hr.js`, `HR/hr.css`, `HR/hr.html` (cache v=15), checklist, worklog.
+- Validasi: `node --check`; diff piksel full-page 38 halaman sebelum/sesudah dengan jam dibekukan (35 identik; 3 beda hanya toast peran yang memudar); smoke 132 kunjungan + t33/t35/t38/t39 tanpa pageerror.
+- Next step: 4.5 Print styles.
+- Blocker: tidak ada.
