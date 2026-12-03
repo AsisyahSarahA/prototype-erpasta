@@ -110,7 +110,7 @@ Membuat prototype HR:
 | 0 | Keputusan & baseline | `[x]` | Semua keputusan dikunci, dokumen diperbarui |
 | 1 | Trust & data integrity | `[x]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
-| 3 | Kelengkapan fitur | `[ ]` | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
+| 3 | Kelengkapan fitur | `[~]` (3.1 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
 | 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
 
@@ -351,18 +351,18 @@ Membuat prototype HR:
 **Tujuan:** menutup fitur HR inti yang belum ada dan membuat integrasi terlihat di UI.
 
 ### 3.1 — Cuti & Izin (v1 minimal)
-- [ ] Model data: `leave_id`, `employee_id`, `type` (tahunan/sakit/izin), `start_date`, `end_date`, `reason`, `status`, `approver`, `balance`.
-- [ ] Halaman “Cuti & Izin”:
+- [x] Model data: `leave_id`, `employee_id`, `type` (tahunan/sakit/izin), `start_date`, `end_date`, `reason`, `status`, `approver`, `balance`.
+- [x] Halaman “Cuti & Izin”:
   - saldo cuti per karyawan;
   - form pengajuan;
   - list pengajuan saya;
   - approval untuk HR/Manager;
   - kalender tim.
-- [ ] Employee drawer: tab “Cuti” dengan saldo dan riwayat.
-- [ ] Dashboard: kartu “Cuti hari ini” / “Anggota cuti”.
-- [ ] Feed ke PM: `employee_id`, tanggal cuti, availability.
-- [ ] Notifikasi: pengajuan baru, approval/reject.
-- [ ] Validasi: tanggal mulai ≤ selesai; saldo cukup; tidak overlap.
+- [x] Employee drawer: bagian “Cuti” dengan saldo dan riwayat (jadi tab di 3.2).
+- [x] Dashboard: kartu “Cuti hari ini” / “Anggota cuti”.
+- [x] Feed ke PM: `employee_id`, tanggal cuti, availability.
+- [x] Notifikasi: pengajuan baru, approval/reject.
+- [x] Validasi: tanggal mulai ≤ selesai; saldo cukup; tidak overlap.
 - **File:** `HR/hr.js`, `HR/hr.html`, `HR/hr.css`, `HR_PRD.md`
 - **Kriteria selesai:** karyawan bisa ajukan cuti; HR approve; PM melihat dampak kapasitas.
 - **Validasi:** ajukan → approve → cek kalender & dashboard.
@@ -545,7 +545,7 @@ Membuat prototype HR:
 - [ ] Badge angka akurat.
 
 ### 3.10 — Gate Fase 3
-- [ ] Cuti & Izin end-to-end.
+- [x] Cuti & Izin end-to-end.
 - [ ] Employee 360 tabs.
 - [ ] Payroll breakdown + sync.
 - [ ] Rekrutmen tambah pelamar + hire.
@@ -723,6 +723,7 @@ Membuat prototype HR:
 | 2026-12-03 | 2 | 2.7 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.html`, `HR/hr.css` | fokus masuk/kembali; scroll lock; Escape | scrim + focus trap + aria dialog |
 | 2026-12-03 | 2 | 2.8 | OpenCode | `[x]` | `HR/hr.js`, `HR/hr.css` | kanban ←/→, tabel Enter, tabs panah | ARIA tabs, ikon dekoratif, reduced motion |
 | 2026-12-03 | 2 | 2.9 | OpenCode | `[x]` | file ini | gate Fase 2 lengkap | Lanjut Fase 3 |
+| 2026-12-03 | 3 | 3.1 | OpenCode + Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `sidebar.js`, `MP/vanilla/src/data/mockData.js`, `HR_PRD.md` | E2E Playwright: Karyawan ajukan → overlap ditolak → HR setujui → feed/dashboard/notif; 6 role tanpa pageerror; 390px tanpa overflow; PM feed diuji di Node | Route `#cuti`, saldo 12 hari, kalender tim, approval HR/Manager, feed `asta.hr.leave.feed` dibaca PM (`leaveHoursThisWeek`/`onLeave`); notif keputusan untuk pemohon; notif PKL hanya HR/Manager |
 
 ---
 
@@ -742,7 +743,7 @@ Membuat prototype HR:
 
 Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 
-1. **3.1** — Cuti & Izin v1 (saldo, pengajuan, approval, kalender tim, feed kapasitas PM).
+1. ~~**3.1** — Cuti & Izin v1~~ ✅ selesai 2026-12-03.
 2. **3.2** — Employee 360.
 3. **3.3** — Payroll breakdown & sinkron Finance.
 4. **3.4** — Rekrutmen (job detail, hire → employee).

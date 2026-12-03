@@ -565,6 +565,17 @@ employee_availability(employee_id, week_start, capacity_hours, leave_hours, allo
 
 `employee_code` adalah `employee_id` lintas modul; `users.id` adalah `user_id`. Nama hanya display field, bukan foreign key.
 
+**Cuti & Izin (v1 minimal):**
+
+```text
+leave_requests(leave_id, employee_id, type[tahunan|sakit|izin], start_date, end_date,
+               days, reason, status[Menunggu|Disetujui|Ditolak], approver_user_id,
+               decided_at, created_at)
+leave_balances(employee_id, year, quota_days=12, used_days, remaining_days)
+```
+
+Aturan: `start_date <= end_date`; cuti tahunan tidak boleh melebihi `remaining_days`; tidak boleh overlap dengan pengajuan lain yang belum ditolak; approval oleh HR/Manager. Cuti `Disetujui` memicu event `employee.availability.changed` (field `leave_hours_week`) ke PM. Prototype: feed `localStorage['asta.hr.leave.feed']` = `[{employee_id, nama, start_date, end_date, availability:'Cuti'}]`, dibaca `MP/vanilla/src/data/mockData.js` untuk mengisi `leaveHoursThisWeek`/`onLeave`.
+
 ### 17.2 Attendance, daily log, workload malam
 
 ```text

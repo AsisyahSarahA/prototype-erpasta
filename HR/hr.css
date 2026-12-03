@@ -379,3 +379,15 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0}
 .ev-delta.up{background:var(--success-bg);color:#166534}.ev-delta.down{background:var(--warning-bg);color:#92400E}
 .ev-score{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
 .ev-score .num{font-size:32px;font-weight:700;line-height:1.1}
+/* ---------- Cuti & Izin (3.1) ---------- */
+.lvreq{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--border)}
+.lvreq:last-child{border-bottom:0}
+.lvcal .lvdow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:10px;font-weight:700;color:var(--text-secondary);text-align:center;margin-bottom:4px}
+.lvgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.lvday{position:relative;aspect-ratio:1;display:grid;place-items:center;border-radius:6px;font-size:12px;background:var(--bg-main);color:var(--text-secondary)}
+.lvday.off{background:transparent}
+.lvday.has{background:var(--warning-bg);color:#92400E;font-weight:700}
+.lvday.today{outline:2px solid var(--primary);outline-offset:-2px}
+.lvday i{position:absolute;top:1px;right:3px;font-style:normal;font-size:9px;font-weight:700;color:#92400E}
+.lvdota,.lvdott{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--warning-bg);border:1px solid #FCD34D;vertical-align:-1px;margin-right:3px}
+.lvdott{background:#fff;border:2px solid var(--primary)}

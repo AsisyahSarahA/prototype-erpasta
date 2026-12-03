@@ -577,6 +577,31 @@ INITIAL_MEMBERS.forEach((member) => {
   member.leaveHoursThisWeek = member.onLeave ? member.capacityHoursPerWeek : 0;
 });
 
+// Prototype bridge HR -> PM: cuti yang disetujui di HR (localStorage
+// `asta.hr.leave.feed`, ditulis oleh HR/hr.js) mengurangi kapasitas minggu ini.
+(function applyHrLeaveFeed() {
+  let feed = [];
+  try { feed = JSON.parse(localStorage.getItem("asta.hr.leave.feed") || "[]"); } catch (_) { return; }
+  if (!Array.isArray(feed) || !feed.length) return;
+  const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const weekDays = Array.from({ length: 5 }, (_, i) => isoDay(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)));
+  const today = isoDay(now);
+  INITIAL_MEMBERS.forEach((member) => {
+    const mine = feed.filter((l) => l.employee_id === member.employeeId);
+    if (!mine.length) return;
+    const leaveDays = weekDays.filter((d) => mine.some((l) => l.start_date <= d && l.end_date >= d)).length;
+    const hoursPerDay = (member.capacityHoursPerWeek || 40) / 5;
+    member.leaveHoursThisWeek = Math.max(member.leaveHoursThisWeek, Math.round(leaveDays * hoursPerDay));
+    if (mine.some((l) => l.start_date <= today && l.end_date >= today)) {
+      member.onLeave = true;
+      member.availabilityStatus = "leave";
+    }
+    member.hrLeaves = mine.map((l) => ({ startDate: l.start_date, endDate: l.end_date }));
+  });
+})();
+
 // Prototype bridge: PM consumes this feed from HR, while HR/Finance consume
 // approved time logs. In production this becomes API/event data, not a second master.
 const INITIAL_TIME_LOGS = [

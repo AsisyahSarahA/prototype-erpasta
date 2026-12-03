@@ -70,8 +70,9 @@ function persistDemo() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify({
       v: 1, role: S.role, attendance: ATTENDANCE, logs: LOGS.slice(0, 60), night: NIGHT.map(n => ({ id: n.id, status: n.status })),
-      settings: S.settings, consent: S.consent, payrun: PAYRUN.map(r => ({ id: r.id, status: r.status }))
+      settings: S.settings, consent: S.consent, payrun: PAYRUN.map(r => ({ id: r.id, status: r.status })), leaves: LEAVES
     }));
+    syncLeaveFeed();
   } catch (e) { console.warn('persistDemo', e); }
 }
 function restoreDemo() {
@@ -85,6 +86,7 @@ function restoreDemo() {
     if (d.settings) Object.assign(S.settings, d.settings);
     if (typeof d.consent === 'boolean') S.consent = d.consent;
     (d.payrun || []).forEach(r => { const t = PAYRUN.find(x => x.id === r.id); if (t) t.status = r.status; });
+    if (Array.isArray(d.leaves) && d.leaves.length) LEAVES.splice(0, LEAVES.length, ...d.leaves);
   } catch (e) { console.warn('restoreDemo', e); }
 }
 const syncAttendance = () => { S.attendance = ATTENDANCE[currentUser().user_id] || null; };
@@ -120,7 +122,6 @@ const employeeIdentity = e => {
 EMP.forEach(employeeIdentity);
 const personId = (prefix, id) => `PER-${prefix}-${String(id).padStart(3, '0')}`;
 const PM_EMPLOYEE_FEED = () => EMP.filter(e => e.status === 'Aktif' && e.tipe !== 'PKL').map(e => ({ employee_id: e.employee_id, user_id: e.user_id, nama: e.nama, role: e.jabatan, skills: e.skills, availability: e.availability, capacity_weekly_hours: e.capacity_weekly_hours }));
-const LEAVE = [{ leave_id: 'LV-2026-003', employee_id: 'EMP-004', user_id: 'USR-004', start_date: dOff(3), end_date: dOff(4), status: 'Approved', reason: 'Cuti tahunan' }];
 const PM_PROJECT_MEMBERS = [{ project_id: 'PRJ-MOB-01', employee_id: 'EMP-007', user_id: 'USR-007', role: 'Mobile Developer', access_level: 'member' }, { project_id: 'PRJ-DSG-01', employee_id: 'EMP-008', user_id: 'USR-008', role: 'Illustrator', access_level: 'member' }];
 
 // Klaim Workload Malam (ABS-07 s/d ABS-09). Data ini dipakai bersama oleh
@@ -248,6 +249,29 @@ const EVALS = {
   8: { 'Code Quality': 85, Teamwork: 90, Punctuality: 82, Communication: 85, 'Problem Solving': 88, _note: 'Menyelesaikan seluruh modul tepat waktu dengan standar kode yang sangat rapi.' }
 };
 const CERTS = [{ no: 'CERT/ASTA/2026/013', placement: 8, nama: 'Raka Aditya', tampil: true, tgl: dOff(-100), token: 'a1b2c3' }];
+
+/* ===== Cuti & Izin (v1 minimal) ===== */
+const LEAVE_TYPES = { tahunan: 'Cuti Tahunan', sakit: 'Sakit', izin: 'Izin' };
+const LEAVE_QUOTA = 12; // hari cuti tahunan per karyawan per tahun
+let LEAVES = [
+  { id: 'LV-2026-001', employee_id: 'EMP-002', nama: 'Bagas Prakoso', type: 'tahunan', start: '2026-12-03', end: '2026-12-03', reason: 'Keperluan keluarga', status: 'Disetujui', approver: 'Rina Anggraini', created: '2026-11-25' },
+  { id: 'LV-2026-002', employee_id: 'EMP-003', nama: 'Dewi Lestari', type: 'tahunan', start: '2026-12-10', end: '2026-12-11', reason: 'Acara keluarga di luar kota', status: 'Disetujui', approver: 'Rina Anggraini', created: '2026-11-28' },
+  { id: 'LV-2026-003', employee_id: 'EMP-004', nama: 'Fajar Nugroho', type: 'sakit', start: '2026-12-08', end: '2026-12-08', reason: 'Demam, surat dokter menyusul', status: 'Menunggu', approver: '', created: '2026-12-02' },
+  { id: 'LV-2026-004', employee_id: 'EMP-005', nama: 'Citra Maharani', type: 'izin', start: '2026-12-15', end: '2026-12-15', reason: 'Mengurus dokumen kependudukan', status: 'Menunggu', approver: '', created: '2026-12-03' },
+  { id: 'LV-2026-005', employee_id: 'EMP-006', nama: 'Putra Mahendra', type: 'tahunan', start: '2026-11-17', end: '2026-11-18', reason: 'Liburan tahunan', status: 'Disetujui', approver: 'Rina Anggraini', created: '2026-11-10' }
+];
+const leaveDays = l => Math.max(1, Math.round((new Date(l.end) - new Date(l.start)) / 86400000) + 1);
+const leaveEmp = () => EMP.find(e => e.nama === currentUser().nama || e.email === currentUser().email);
+const leaveUsed = (empId, year) => LEAVES.filter(l => l.employee_id === empId && l.type === 'tahunan' && l.status === 'Disetujui' && new Date(l.start).getFullYear() === year).reduce((a, l) => a + leaveDays(l), 0);
+const leaveBalance = (empId, year = TODAY.getFullYear()) => Math.max(0, LEAVE_QUOTA - leaveUsed(empId, year));
+const leaveOn = dateStr => LEAVES.filter(l => l.status === 'Disetujui' && l.start <= dateStr && l.end >= dateStr);
+function syncLeaveFeed() {
+  try {
+    localStorage.setItem('asta.hr.leave.feed', JSON.stringify(LEAVES.filter(l => l.status === 'Disetujui').map(l => ({
+      employee_id: l.employee_id, nama: l.nama, start_date: l.start, end_date: l.end, availability: 'Cuti'
+    }))));
+  } catch (e) { console.warn('syncLeaveFeed', e); }
+}
 
 // Evaluasi PKL berbasis pengajuan peserta (PKL-17 s/d PKL-22)
 // status: Belum Diajukan (tidak ada entri) → Diajukan → Disetujui | Revisi
@@ -452,8 +476,8 @@ const paintAll = () => Object.keys(TBL).forEach(paintTable);
 /* ---------------- Navigation & roles ---------------- */
 const ROLE_ACCESS = {
   hr: ['*'],
-  manager: ['beranda', 'absensi', 'presensi', 'dailylog', 'workload', 'rekap', 'karyawan', 'rekrutmen', 'lowongan', 'pipeline', 'pkl', 'pengajuan', 'kalender', 'peserta', 'evaluasi', 'payslip', 'laporan', 'profil'],
-  employee: ['beranda', 'absensi', 'presensi', 'dailylog', 'payslip', 'profil'],
+  manager: ['beranda', 'absensi', 'presensi', 'dailylog', 'cuti', 'workload', 'rekap', 'karyawan', 'rekrutmen', 'lowongan', 'pipeline', 'pkl', 'pengajuan', 'kalender', 'peserta', 'evaluasi', 'payslip', 'laporan', 'profil'],
+  employee: ['beranda', 'absensi', 'presensi', 'dailylog', 'cuti', 'payslip', 'profil'],
   finance: ['beranda', 'payroll', 'payslip', 'laporan', 'dokumen', 'profil'],
   pembimbing: ['beranda', 'absensi', 'presensi', 'dailylog', 'pkl', 'peserta', 'evaluasi', 'payslip', 'profil'],
   pkl: ['beranda', 'absensi', 'presensi', 'dailylog', 'evaluasi_saya', 'profil']
@@ -463,7 +487,7 @@ const ROLE_ONLY = { evaluasi_saya: ['pkl'] };
 const canManageHR = () => S.role === 'hr';
 const NAV = [
   { id: 'beranda', ico: '<i class=fi-rr-home></i>', label: 'Dashboard' },
-  { id: 'absensi', ico: '<i class=fi-rr-check-circle></i>', label: 'Absensi', kids: [['presensi', 'Presensi Saya'], ['dailylog', 'Daily Log'], ['workload', 'Workload Malam'], ['rekap', 'Rekap Tim']] },
+  { id: 'absensi', ico: '<i class=fi-rr-check-circle></i>', label: 'Absensi', kids: [['presensi', 'Presensi Saya'], ['dailylog', 'Daily Log'], ['cuti', 'Cuti & Izin'], ['workload', 'Workload Malam'], ['rekap', 'Rekap Tim']] },
   { id: 'karyawan', ico: '<i class=fi-rr-users></i>', label: 'Karyawan' },
   { id: 'rekrutmen', ico: '<i class=fi-rr-bullseye-arrow></i>', label: 'Rekrutmen', kids: [['lowongan', 'Lowongan'], ['pipeline', 'Pipeline Pelamar']] },
   { id: 'pkl', ico: '<i class=fi-rr-graduation-cap></i>', label: 'Manajemen PKL', kids: [['pengajuan', 'Pengajuan'], ['kalender', 'Kalender Kuota'], ['peserta', 'Peserta Aktif'], ['evaluasi', 'Evaluasi'], ['sertifikat', 'Sertifikat']] },
@@ -476,8 +500,8 @@ const NAV = [
   { id: 'profil', ico: '<i class=fi-rr-user></i>', label: 'Profil Pengguna' }
 ];
 const allowed = id => { if (ROLE_ONLY[id] && !ROLE_ONLY[id].includes(S.role)) return false; const a = ROLE_ACCESS[S.role]; return a.includes('*') || a.includes(id); };
-const badges = () => ({ pengajuan: PKL.filter(p => p.status === 'Menunggu').length, evaluasi: evPending(), workload: NIGHT.filter(n => n.status === 'Pending').length });
-const notifCount = b => S.role === 'pembimbing' ? b.evaluasi : S.role === 'pkl' ? (['Revisi', 'Disetujui'].includes(evStatusOf(ME_PKL_ID)) ? 1 : 0) : S.role === 'hr' ? b.pengajuan + b.evaluasi + b.workload : S.role === 'manager' ? b.pengajuan + b.workload : b.pengajuan;
+const badges = () => ({ pengajuan: PKL.filter(p => p.status === 'Menunggu').length, evaluasi: evPending(), workload: NIGHT.filter(n => n.status === 'Pending').length, leave: LEAVES.filter(l => l.status === 'Menunggu').length });
+const notifCount = b => S.role === 'pembimbing' ? b.evaluasi : S.role === 'pkl' ? (['Revisi', 'Disetujui'].includes(evStatusOf(ME_PKL_ID)) ? 1 : 0) : S.role === 'hr' ? b.pengajuan + b.evaluasi + b.workload + b.leave : S.role === 'manager' ? b.pengajuan + b.workload + b.leave : b.pengajuan;
 function buildNav() {
   const b = badges(), cur = currentRoute();
   syncSharedSidebar(cur);
@@ -516,6 +540,7 @@ const SUB_META = {
   beranda: ['Beranda', 'fi-rr-home'],
   presensi: ['Presensi', 'fi-rr-calendar-clock'],
   dailylog: ['Daily Log', 'fi-rr-memo-pad'],
+  cuti: ['Cuti & Izin', 'fi-rr-calendar-minus'],
   workload: ['Workload Malam', 'fi-rr-moon-stars'],
   rekap: ['Rekap Tim', 'fi-rr-users-alt'],
   karyawan: ['Karyawan', 'fi-rr-id-badge'],
@@ -536,10 +561,10 @@ const SUB_META = {
 };
 // Urutan prioritas tiap peran; sisanya masuk "Lainnya".
 const SUBNAV_ORDER = {
-  hr: ['beranda', 'presensi', 'dailylog', 'karyawan', 'lowongan', 'payroll', 'laporan', 'pipeline', 'pengajuan', 'kalender', 'peserta', 'evaluasi', 'sertifikat', 'dokumen', 'workload', 'rekap', 'pengaturan', 'profil'],
-  manager: ['beranda', 'presensi', 'dailylog', 'rekap', 'karyawan', 'evaluasi', 'laporan', 'workload', 'lowongan', 'pipeline', 'pengajuan', 'kalender', 'peserta', 'payslip', 'profil'],
+  hr: ['beranda', 'presensi', 'dailylog', 'cuti', 'karyawan', 'lowongan', 'payroll', 'laporan', 'pipeline', 'pengajuan', 'kalender', 'peserta', 'evaluasi', 'sertifikat', 'dokumen', 'workload', 'rekap', 'pengaturan', 'profil'],
+  manager: ['beranda', 'presensi', 'dailylog', 'cuti', 'rekap', 'karyawan', 'evaluasi', 'laporan', 'workload', 'lowongan', 'pipeline', 'pengajuan', 'kalender', 'peserta', 'payslip', 'profil'],
   pembimbing: ['beranda', 'presensi', 'dailylog', 'peserta', 'evaluasi', 'payslip', 'profil', 'pengajuan', 'kalender'],
-  employee: ['beranda', 'presensi', 'dailylog', 'payslip', 'profil'],
+  employee: ['beranda', 'presensi', 'dailylog', 'cuti', 'payslip', 'profil'],
   pkl: ['beranda', 'presensi', 'dailylog', 'evaluasi_saya', 'profil'],
   finance: ['beranda', 'payroll', 'payslip', 'laporan', 'dokumen', 'profil']
 };
@@ -629,6 +654,9 @@ reg('beranda', 'Beranda', ['Beranda'], () => {
         
         ${PKL.filter(p => p.status === 'Menunggu').map(p => `<div class="row">${av(p.nama)}<div style="flex:1"><b>${esc(p.nama)}</b><div class="caption">Pengajuan PKL · ${esc(p.instansi)}</div></div><a class="btn btn-sm" href="#pengajuan">Tinjau</a></div>`).join('')}
         ${evTasks()}
+      </div></div>
+      <div class="card"><div class="card-h"><h3>Cuti hari ini</h3><a href="#cuti">Kelola →</a></div><div class="card-b stack">
+        ${leaveOn(iso(TODAY)).length ? leaveOn(iso(TODAY)).map(l => `<div class="row">${av(l.nama)}<div style="flex:1"><b>${esc(l.nama)}</b><div class="caption">${LEAVE_TYPES[l.type]} · s.d. ${fmtD(l.end)}</div></div>${lz('Cuti', 'warning')}</div>`).join('') : '<div class="caption">Tidak ada anggota cuti hari ini.</div>'}
       </div></div>
       <div class="card"><div class="card-h"><h3>Pengumuman</h3></div><div class="card-b stack">
         <div class="banner info" style="margin:0"><i class=fi-rr-megaphone></i> <span>Payroll ${PAYRUN.find(r => r.status !== 'Paid')?.periode || 'Desember 2026'} ditutup tanggal 25. Pastikan Daily Log lengkap.</span></div>
@@ -750,6 +778,91 @@ reg('dailylog', 'Daily Log', ['Absensi', 'Daily Log'], () => `
     let msg = 'Daily Log tersimpan — kehadiran penuh <i class=fi-rr-check-circle></i>';
     sessionStorage.removeItem('hr_draft'); toast(msg, 'success'); buildNav(); render();
   };
+});
+
+/* ===== Cuti & Izin ===== */
+const leaveBadge = st => lz(st, { Disetujui: 'success', Menunggu: 'warning', Ditolak: 'danger' }[st] || 'neutral');
+function leaveCal(y, m) {
+  const startDow = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < startDow; i++) cells.push('<div class="lvday off"></div>');
+  for (let d = 1; d <= days; d++) {
+    const ds = `${y}-${pad(m + 1)}-${pad(d)}`, on = leaveOn(ds), today = ds === iso(TODAY);
+    cells.push(`<div class="lvday${on.length ? ' has' : ''}${today ? ' today' : ''}" title="${esc(on.map(x => x.nama).join(', ')) || 'Tidak ada cuti'}"><span>${d}</span>${on.length ? `<i>${on.length}</i>` : ''}</div>`);
+  }
+  return `<div class="lvcal"><div class="lvdow">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(x => `<span>${x}</span>`).join('')}</div><div class="lvgrid">${cells.join('')}</div></div>`;
+}
+function submitLeave(me) {
+  const type = $('#lvType').value, start = $('#lvStart').value, end = $('#lvEnd').value, reason = $('#lvReason').value.trim();
+  const mark = (sel, on) => { const f = $(sel).closest('.field'); if (f) f.classList.toggle('has-err', on); };
+  mark('#lvReason', !reason); mark('#lvEnd', false);
+  if (!start || !end) return toast('Tanggal mulai dan selesai wajib diisi', 'warn');
+  if (start > end) { mark('#lvEnd', true); return toast('Tanggal selesai tidak boleh sebelum tanggal mulai', 'warn'); }
+  if (!reason) return toast('Alasan wajib diisi', 'warn');
+  if (!me) return toast('Data karyawan untuk akun ini tidak ditemukan', 'error');
+  const days = Math.max(1, Math.round((new Date(end) - new Date(start)) / 86400000) + 1);
+  if (type === 'tahunan' && days > leaveBalance(me.employee_id)) return toast(`Saldo cuti tidak cukup (sisa ${leaveBalance(me.employee_id)} hari)`, 'warn');
+  const overlap = LEAVES.some(l => l.employee_id === me.employee_id && l.status !== 'Ditolak' && !(end < l.start || start > l.end));
+  if (overlap) return toast('Tanggal tumpang tindih dengan pengajuan lain', 'warn');
+  const seq = Math.max(0, ...LEAVES.map(l => +String(l.id).split('-').pop() || 0)) + 1;
+  const id = `LV-${TODAY.getFullYear()}-${String(seq).padStart(3, '0')}`;
+  LEAVES.unshift({ id, employee_id: me.employee_id, nama: me.nama, type, start, end, reason, status: 'Menunggu', approver: '', created: iso(TODAY) });
+  audit('Ajukan cuti', 'Cuti', `${me.nama} · ${LEAVE_TYPES[type]} ${start} s.d. ${end}`);
+  persistDemo(); toast('Pengajuan cuti terkirim', 'success'); render();
+}
+function decideLeave(id, status) {
+  const l = LEAVES.find(x => x.id === id); if (!l) return;
+  l.status = status; l.approver = currentUser().nama;
+  audit(status === 'Disetujui' ? 'Setujui cuti' : 'Tolak cuti', 'Cuti', `${l.nama} · ${l.start} s.d. ${l.end}`);
+  persistDemo(); toast(`${l.nama}: ${status.toLowerCase()}`, status === 'Disetujui' ? 'success' : 'warn'); render();
+}
+reg('cuti', 'Cuti & Izin', ['Absensi', 'Cuti & Izin'], () => {
+  const me = leaveEmp();
+  const mine = me ? LEAVES.filter(l => l.employee_id === me.employee_id) : [];
+  const pending = LEAVES.filter(l => l.status === 'Menunggu');
+  const todayLv = leaveOn(iso(TODAY));
+  const monthKey = iso(TODAY).slice(0, 7);
+  const monthDays = LEAVES.filter(l => l.status === 'Disetujui' && l.start.slice(0, 7) === monthKey).reduce((a, l) => a + leaveDays(l), 0);
+  const canApprove = ['hr', 'manager'].includes(S.role);
+  return `
+  <div class="grid g4" style="margin-bottom:12px">
+    ${me ? `<div class="card stat ok"><div class="k">Saldo cuti saya</div><div class="v">${leaveBalance(me.employee_id)} hari</div><div class="s muted">dari ${LEAVE_QUOTA} hari/tahun</div></div>` : ''}
+    <div class="card stat inf"><div class="k">Cuti hari ini</div><div class="v">${todayLv.length}</div><div class="s muted">anggota</div></div>
+    <div class="card stat warn"><div class="k">Menunggu approval</div><div class="v">${pending.length}</div><div class="s muted">pengajuan</div></div>
+    <div class="card stat"><div class="k">Cuti bulan ini</div><div class="v">${monthDays} hari</div><div class="s muted">disetujui</div></div>
+  </div>
+  <div class="grid g-main">
+    <div class="stack">
+      <div class="card"><div class="card-h"><h3>Ajukan cuti / izin</h3></div>
+        <form class="card-b" id="lvForm" novalidate>
+          <div class="form-grid">
+            <div class="field"><label class="lbl" for="lvType">Jenis *</label><select class="input" id="lvType">${Object.entries(LEAVE_TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+            <div class="field"><label class="lbl" for="lvStart">Mulai *</label><input class="input" type="date" id="lvStart" value="${iso(TODAY)}"></div>
+            <div class="field"><label class="lbl" for="lvEnd">Selesai *</label><input class="input" type="date" id="lvEnd" value="${iso(TODAY)}"></div>
+            <div class="field full"><label class="lbl" for="lvReason">Alasan *</label><input class="input" id="lvReason" placeholder="Contoh: acara keluarga"><div class="err">Wajib diisi</div></div>
+          </div>
+          <div class="banner info" style="margin:12px 0 0"><i class=fi-rr-info></i> <span>Maksimal ${LEAVE_QUOTA} hari cuti tahunan per tahun. Pengajuan tidak boleh tumpang tindih.</span></div>
+          <div class="row" style="margin-top:10px"><button class="btn btn-primary" type="submit">Kirim pengajuan</button><span class="caption">Approval oleh HR atau Manager.</span></div>
+        </form></div>
+      <div class="card"><div class="card-h"><h3>Pengajuan saya</h3>${lz(`${mine.length} entri`, 'neutral')}</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Jenis</th><th>Tanggal</th><th>Hari</th><th>Status</th><th>Approver</th></tr></thead><tbody>
+        ${mine.length ? mine.map(l => `<tr><td>${LEAVE_TYPES[l.type]}</td><td>${fmtD(l.start)}${l.end !== l.start ? ' – ' + fmtD(l.end) : ''}</td><td class="num">${leaveDays(l)}</td><td>${leaveBadge(l.status)}</td><td>${esc(l.approver || '—')}</td></tr>`).join('') : `<tr><td colspan="5"><div class="empty-state" style="padding:20px">Belum ada pengajuan.</div></td></tr>`}
+      </tbody></table></div></div>
+    </div>
+    <div class="stack">
+      ${canApprove ? `<div class="card"><div class="card-h"><h3>Menunggu persetujuan</h3>${pending.length ? lz(pending.length + ' baru', 'warning') : lz('Bersih', 'success')}</div><div class="card-b stack">
+        ${pending.length ? pending.map(l => `<div class="lvreq"><div><b>${esc(l.nama)}</b><div class="caption">${LEAVE_TYPES[l.type]} · ${fmtD(l.start)}${l.end !== l.start ? ' – ' + fmtD(l.end) : ''} · ${leaveDays(l)} hari</div><div class="caption">${esc(l.reason)}</div></div><div class="row"><button class="btn btn-sm btn-primary" data-approve="${l.id}">Setujui</button><button class="btn btn-sm" data-reject="${l.id}">Tolak</button></div></div>`).join('') : '<div class="caption">Tidak ada pengajuan yang menunggu.</div>'}
+      </div></div>` : ''}
+      <div class="card"><div class="card-h"><h3>Kalender tim · ${BULAN[TODAY.getMonth()]} ${TODAY.getFullYear()}</h3></div><div class="card-b">
+        ${leaveCal(TODAY.getFullYear(), TODAY.getMonth())}
+        <div class="caption" style="margin-top:8px"><span class="lvdota"></span> ada anggota cuti · <span class="lvdott"></span> hari ini</div>
+      </div></div>
+    </div>
+  </div>`;
+}, () => {
+  const me = leaveEmp();
+  $('#lvForm').onsubmit = e => { e.preventDefault(); submitLeave(me); };
+  $$('[data-approve]').forEach(b => b.onclick = () => decideLeave(b.dataset.approve, 'Disetujui'));
+  $$('[data-reject]').forEach(b => b.onclick = () => decideLeave(b.dataset.reject, 'Ditolak'));
 });
 
 /* ===== Workload Malam ===== */
@@ -1099,6 +1212,9 @@ function empDrawer(e) {
     <div class="person" style="margin-bottom:16px">${av(e.nama)}<div><h3>${esc(e.nama)}</h3><div class="caption">${esc(e.jabatan)} · ${esc(e.tim)}</div></div></div>
     <dl class="kv"><dt>Email</dt><dd>${esc(e.email)}</dd><dt>Tipe</dt><dd>${lz(e.tipe, { Tetap: 'primary', Freelance: 'info', PKL: 'warning' }[e.tipe])}</dd><dt>Atasan</dt><dd>${esc(e.atasan)}</dd><dt>Bergabung</dt><dd>${fmtD(e.masuk)}</dd>
     <dt>${e.tipe === 'Freelance' ? 'Hourly rate' : 'Gaji pokok'}</dt><dd class="num">${S.role === 'hr' || S.role === 'finance' ? (e.tipe === 'Freelance' ? rp(e.rate) + '/jam' : e.tipe === 'Tetap' ? rp(e.gaji) : '—') : '••••••'}</dd></dl>
+    <div class="sep"></div><h3 style="margin-bottom:8px">Cuti & Izin</h3>
+    <div class="row" style="padding:4px 0"><span>Saldo cuti tahunan</span><span class="spacer"></span><b>${e.tipe === 'PKL' ? '—' : leaveBalance(e.employee_id) + ' hari'}</b></div>
+    ${(LEAVES.filter(l => l.employee_id === e.employee_id).slice(0, 3).map(l => `<div class="row" style="padding:4px 0"><span>${LEAVE_TYPES[l.type]} · ${fmtD(l.start)}</span><span class="spacer"></span>${leaveBadge(l.status)}</div>`).join('') || '<div class="caption">Belum ada riwayat cuti.</div>')}
     <div class="sep"></div><h3 style="margin-bottom:8px">Dokumen</h3>
     ${['Kontrak kerja.pdf', 'KTP.jpg', 'NPWP.pdf'].map(d => `<div class="row" style="padding:4px 0"><i class=fi-rr-clip></i> ${d}<span class="spacer"></span>${S.role === 'hr' ? '<a href="#" data-dl>Unduh <span class="sim-badge">Simulasi</span></a>' : lz('Terbatas')}</div>`).join('')}
     ${s ? `<div class="sep"></div><h3 style="margin-bottom:8px">Estimasi gaji bulan ini</h3><div class="num" style="font-size:22px;font-weight:600">${rp(s.net)}</div>` : ''}`,
@@ -2471,9 +2587,13 @@ _on('#btnAvatar', 'onclick', () => {
 });
 _on('#btnNotif', 'onclick', () => {
   const b = badges(), items = [];
-  if (b.pengajuan && !['pkl', 'pembimbing'].includes(S.role)) items.push(`<div class="banner info"><i class=fi-rr-graduation-cap></i> ${b.pengajuan} pengajuan PKL baru</div>`);
+  if (b.pengajuan && ['hr', 'manager'].includes(S.role)) items.push(`<div class="banner info"><i class=fi-rr-graduation-cap></i> ${b.pengajuan} pengajuan PKL baru</div>`);
+  if (b.leave && ['hr', 'manager'].includes(S.role)) items.push(`<div class="banner warn"><i class=fi-rr-calendar-minus></i> ${b.leave} pengajuan cuti menunggu persetujuan</div>`);
   if (b.evaluasi) items.push(`<div class="banner info"><i class=fi-rr-star></i> ${b.evaluasi} evaluasi PKL menunggu persetujuan</div>`);
   if (b.workload && ['hr', 'manager'].includes(S.role)) items.push(`<div class="banner warn"><i class=fi-rr-moon></i> ${b.workload} klaim Workload Malam menunggu approval</div>`);
+  const lvMe = leaveEmp();
+  if (lvMe) LEAVES.filter(l => l.employee_id === lvMe.employee_id && ['Disetujui', 'Ditolak'].includes(l.status) && l.end >= iso(TODAY)).forEach(l =>
+    items.push(`<div class="banner ${l.status === 'Disetujui' ? 'ok' : 'danger'}"><i class=fi-rr-calendar-minus></i> Cuti ${fmtD(l.start)} ${l.status.toLowerCase()}${l.approver ? ' oleh ' + esc(l.approver) : ''}</div>`));
   if (S.role === 'pkl') {
     const st = evStatusOf(ME_PKL_ID);
     if (st === 'Revisi') items.push('<div class="banner danger"><i class=fi-rr-triangle-warning></i> Pembimbing meminta revisi evaluasi Anda</div>');
@@ -2517,6 +2637,7 @@ _on('#drawerScrim', 'onclick', closeDrawer);
 
 /* ---------------- Boot ---------------- */
 restoreDemo();
+syncLeaveFeed();
 syncAttendance();
 syncChromeUser();
 setTimeout(syncChromeUser, 0);

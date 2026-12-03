@@ -362,6 +362,10 @@
                 <span class="nav-sub-dot"></span>
                 <span>Daily Log</span>
               </a>
+              <a href="${prefix}HR/hr.html#cuti" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "cuti" ? "active" : ""}" data-module="hr" data-sub="cuti" onclick="window.navigateToModuleSubpage('hr', 'cuti', '${prefix}HR/hr.html#cuti', event)">
+                <span class="nav-sub-dot"></span>
+                <span>Cuti & Izin</span>
+              </a>
 
               <a href="${prefix}HR/hr.html#workload" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "workload" ? "active" : ""}" data-module="hr" data-sub="workload" onclick="window.navigateToModuleSubpage('hr', 'workload', '${prefix}HR/hr.html#workload', event)">
                 <span class="nav-sub-dot"></span>

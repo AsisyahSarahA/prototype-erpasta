@@ -69,3 +69,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check HR/hr.js` lulus; matriks 6 role x 20 route tanpa error/overlay; presensi HR vs Employee terpisah; reload mempertahankan state; drawer fokus masuk/kembali + scroll lock; kanban pindah stage dengan panah; tabel Enter membuka detail; screenshot 390/768/1440 di `%TEMP%\oc-shots\hr-p2\`; `scrollWidth === innerWidth` di 390px.
 - Next step: Fase 3.1 Cuti & Izin v1, lalu 3.2 Employee 360.
 - Blocker: B-01 shared sidebar (HR block difilter dari hr.js, koordinasi lintas modul tetap perlu); SEC-001/002/003 backend.
+
+### 2026-12-03 - Claude Code - HR-100 3.1 Cuti & Izin selesai (melanjutkan draft OpenCode)
+- Task: Review & lengkapi draft 3.1 OpenCode yang belum di-commit: feed cuti ditulis saat boot, ID cuti berbasis nomor tertinggi (bukan panjang array), notifikasi keputusan cuti untuk pemohon, notif "pengajuan PKL" hanya HR/Manager; PM membaca `asta.hr.leave.feed` → `leaveHoursThisWeek`/`onLeave`/`hrLeaves`.
+- File berubah: `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `sidebar.js` (link Cuti & Izin), `MP/vanilla/src/data/mockData.js` (bridge feed cuti, additive), `HR_PRD.md` (§17.1 model cuti), `HR/HR_PROTOTYPE_100_CHECKLIST.md`, `HR/HR_WORKLOG.md`.
+- Validasi: `node --check` HR/hr.js & mockData.js; Playwright (file://, Chromium 1243): Karyawan ajukan → overlap ditolak → HR setujui → feed/dashboard/notif benar; `#cuti` × 6 role tanpa pageerror; 390px `scrollWidth === innerWidth`; feed PM diuji di Node (cuti hari ini → 8 jam, onLeave). `git diff --check` bersih.
+- Next step: 3.2 Employee 360 (drawer jadi tabs; bagian Cuti sudah ada).
+- Blocker: server lokal (`python -m http.server`) ditolak permission di sesi Claude Code, jadi uji MP di browser belum dilakukan—hanya uji modul di Node.
