@@ -110,7 +110,7 @@ Membuat prototype HR:
 | 0 | Keputusan & baseline | `[x]` | Semua keputusan dikunci, dokumen diperbarui |
 | 1 | Trust & data integrity | `[x]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
-| 3 | Kelengkapan fitur | `[~]` (3.1–3.9 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
+| 3 | Kelengkapan fitur | `[x]` (3.1–3.10 selesai; PDF latar template `[!]` B-03) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
 | 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
 
@@ -552,7 +552,7 @@ Membuat prototype HR:
 - [x] PKL logbook + progress.
 - [x] Laporan dari data.
 - [x] Template upload sertifikat/surat (PDF sebagai latar `[!]` B-03).
-- [ ] Log diperbarui.
+- [x] Log diperbarui.
 
 ---
 
@@ -732,6 +732,7 @@ Membuat prototype HR:
 | 2026-12-03 | 3 | 3.7 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html` | Playwright: panel Payroll menunjukkan Payroll HR⇄Finance Tersinkron + Time log PM→HR Gagal (4 time log Daily Log tidak ada di PM; retry tetap gagal dengan pesan); bridge Finance dirusak (run PR-2026-10) → Gagal, Coba lagi → Tersinkron; feed karyawan dihapus → drawer tab Proyek/PM Gagal, Coba lagi → Tersinkron (8 karyawan); Pengaturan › Integrasi menampilkan 4 integrasi internal + 7 eksternal; Manager tanpa tombol retry, Finance hanya retry payroll; smoke 22 route × 6 role tanpa pageerror | `INTEGRATIONS` (pm_emp, pm_leave, pm_time, fin_pay) dengan `check()` dari data nyata + `retry()`; `integPanel()` di Payroll, drawer karyawan (tab Proyek/PM & Payroll), Pengaturan; feed karyawan HR→PM ditulis ke `asta.hr.employee.feed` |
 | 2026-12-03 | 3 | 3.8 | Claude Code | `[x]` (PDF `[!]` B-03) | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `HR_PRD.md` | Playwright: Desain Template 3 kartu (bawaan); file palsu .png, file kosong, PDF 2 halaman, PDF 1 halaman ditolak dengan pesan jelas + tombol Simpan nonaktif; PNG 2000×1414 → pratinjau data asli Raka; field wajib dimatikan → peringatan; simpan → aktif; halaman Sertifikat memakai desain (Nadin) + transkrip halaman 2; Cetak/PDF → 1 halaman A4 landscape (842×595 pt); nama file berbahaya disanitasi; PNG 600px → peringatan resolusi; Aktifkan template lain & Ganti file → v2; reload tetap aktif; surat penerimaan dari Pengajuan memakai kop kustom; Reset ke default → desain bawaan; Finance tanpa tombol kelola; 390px tanpa overflow | Tab Template Surat / Desain Template; dropzone + progres; PNG/JPG dikompres (sisi panjang ≤1754px) ke localStorage `asta.hr.templates.v1`; preset posisi field; cetak A4 via `printPaper()`; peringatan placeholder wajib juga di editor teks |
 | 2026-12-03 | 3 | 3.9 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html` | Playwright 6 role: HR 11 notifikasi (cuti, klaim, evaluasi, pengajuan PKL, payroll tutup 25 Des, 3 kontrak, PKL tanpa logbook, sync time log PM gagal, payroll Nov dibayar), Manager 5, Finance 1, Pembimbing 3, PKL 2, Karyawan 2; klik kontrak → Karyawan + drawer tab Kontrak, badge 11 → 10; klik sync → Pengaturan › Integrasi; Tandai semua dibaca → badge 0, tetap 0 setelah reload; cuti baru → item cuti kembali belum dibaca (badge 1); semua cuti disetujui → item hilang | `notifList()` dihitung dari data per role (hanya link ke halaman yang diizinkan); status baca per id + signature di demo store; badge lonceng = jumlah belum dibaca |
+| 2026-12-03 | 3 | 3.10 | Claude Code | `[x]` | checklist, worklog | Regresi penuh Fase 3 (Playwright, file://): smoke 22 route × 6 role tanpa pageerror; 3.1 cuti (ajukan → overlap ditolak → approve → feed PM 4 entri → dashboard & notif); 3.2 Employee 360 (7 tab, banner kontrak, Manager tanpa Payroll); 3.3 payroll 2 tab HR+Finance (Review → Approved live → Paid, THP Rp 91.782.409 sama); 3.4 rekrutmen → hire EMP-011; 3.5 logbook 82% → 86%; 3.6 laporan berubah saat data berubah + CSV; 3.7 integrasi gagal/retry; 3.8 template → sertifikat/surat + PDF A4 1 halaman; 3.9 notifikasi 6 role + status baca; 390px tanpa overflow | Fase 3 selesai kecuali PDF sebagai latar template (`[!]` B-03) dan editor geser field (versi lanjut) |
 
 ---
 
@@ -760,7 +761,7 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 7. ~~**3.7** — Integration status panel~~ ✅ selesai 2026-12-03.
 8. ~~**3.8** — Upload desain sertifikat & surat~~ ✅ selesai 2026-12-03 (PDF latar `[!]` B-03).
 9. ~~**3.9** — Notification center~~ ✅ selesai 2026-12-03.
-10. **3.10** — Gate Fase 3.
+10. ~~**3.10** — Gate Fase 3~~ ✅ selesai 2026-12-03 (PDF latar template `[!]` B-03).
 
 **Cara memanggil:** cukup bilang **“lanjut HR-100”**.
 

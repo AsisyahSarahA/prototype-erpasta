@@ -145,3 +145,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check`; Playwright 6 role (lihat log checklist 3.9); `git diff --check`.
 - Next step: 3.10 Gate Fase 3.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 3.10 Gate Fase 3
+- Task: Regresi penuh Fase 3 di Playwright (file://): smoke 22 route × 6 role tanpa pageerror; ulang tes 3.1–3.9 (cuti, Employee 360, payroll HR⇄Finance 2 tab, rekrutmen → hire, logbook, laporan, integrasi, template desain + PDF A4, notifikasi 6 role); 390px tanpa overflow. Semua lulus.
+- Status: Fase 3 `[x]`; sisa `[!]` B-03 (PDF sebagai latar template) dan editor geser field (versi lanjut, belum).
+- File berubah: checklist, worklog.
+- Next step: Fase 4 — 4.1 Token desain.
+- Blocker: B-03, SEC-002 (backend).
