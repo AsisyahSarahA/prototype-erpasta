@@ -102,3 +102,12 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Catatan: parsing CV dan unggah file tetap simulasi (file tidak disimpan, hanya nama); jadwal interview belum masuk Google Calendar (integrasi not_configured).
 - Next step: 3.5 PKL logbook.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 3.5 Logbook PKL
+- Task: Halaman baru `#logbook` (menu PKL + sidebar + subnav). Peserta PKL: KPI progres/jam/menunggu/revisi, form harian (tanggal, jam, aktivitas, bukti PNG/JPG/PDF atau link https), riwayat dikelompokkan per minggu, perbaiki entri Revisi. Pembimbing (mentee sendiri) & HR: ringkasan per peserta, filter peserta/status, Setujui/Revisi (komentar wajib), setujui massal; Manager read-only.
+- Progres peserta kini = hari logbook disetujui / hari kerja periode (bukan sekadar tanggal) — dipakai di Peserta Aktif, Evaluasi Saya (gate pengajuan ≥ 80%), dan Sertifikat (gate ≥ 70%, diatur di Pengaturan › PKL). Dashboard & notifikasi: peserta tanpa logbook minggu ini, logbook menunggu review (pembimbing), revisi (peserta). Seed logbook dibuat dari periode tiap peserta; disimpan di `asta.hr.demo.v1` (`logbook`).
+- File berubah: `HR/hr.js`, `HR/hr.css`, `HR/hr.html` (cache v=8), `sidebar.js` (link Logbook PKL di blok HR), `HR_PRD.md`, checklist, worklog.
+- Validasi: `node --check` hr.js & sidebar.js; Playwright alur peserta → HR/pembimbing (lihat log checklist 3.5); smoke 21 route × 6 role tanpa pageerror; 390px tanpa overflow; `git diff --check`.
+- Catatan: unggah bukti tetap simulasi (hanya nama file disimpan). Demo pembimbing = Bagas, jadi Nadin (pembimbing Fajar) ditinjau lewat peran HR.
+- Next step: 3.6 Laporan berbasis data.
+- Blocker: tidak ada.

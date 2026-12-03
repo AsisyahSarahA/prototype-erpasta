@@ -404,6 +404,10 @@
                 <span class="nav-sub-dot"></span>
                 <span>Peserta Aktif</span>
               </a>
+              <a href="${prefix}HR/hr.html#logbook" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "logbook" ? "active" : ""}" data-module="hr" data-sub="logbook" onclick="window.navigateToModuleSubpage('hr', 'logbook', '${prefix}HR/hr.html#logbook', event)">
+                <span class="nav-sub-dot"></span>
+                <span>Logbook PKL</span>
+              </a>
               <a href="${prefix}HR/hr.html#evaluasi" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "evaluasi" ? "active" : ""}" data-module="hr" data-sub="evaluasi" onclick="window.navigateToModuleSubpage('hr', 'evaluasi', '${prefix}HR/hr.html#evaluasi', event)">
                 <span class="nav-sub-dot"></span>
                 <span>Evaluasi PKL</span>

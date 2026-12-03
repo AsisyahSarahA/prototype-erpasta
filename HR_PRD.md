@@ -611,6 +611,17 @@ offers(applicant_id, employment_type[Tetap|Freelance], amount, start_date, manag
 
 Aturan: email + posisi unik untuk lamaran aktif; CV PDF/DOC maks 2 MB (parsing CV = simulasi, backend nanti); interview Online wajib link https; menjadwalkan interview dari Applied/Screening memindahkan stage ke Interview; Hired hanya lewat offer → konversi (`employeeIdentity()`, `person_id` dipertahankan, email yang sudah ada dihubungkan, bukan diduplikasi); Hired terkunci; setiap perpindahan stage dicatat (siapa, kapan, dari → ke) dan memancarkan event `applicant.stage_changed` / `employee.hired`. HR mengelola pelamar; Manager boleh scorecard & catatan. Karyawan baru masuk payroll Draft hanya bila tanggal mulai ≤ akhir periode.
 
+**Logbook PKL (HR-100 3.5):**
+
+```text
+pkl_logbooks(logbook_id, pkl_id, date, activity, hours, evidence_file_id NULL, evidence_url NULL,
+             status[Menunggu|Disetujui|Revisi], mentor_comment, reviewed_by_user_id, reviewed_at, created_at)
+  UNIQUE(pkl_id, date)
+pkl_settings(tenant_id, eval_min_logbook_pct DEFAULT 80, cert_min_logbook_pct DEFAULT 70)
+```
+
+Aturan: satu entri per peserta per tanggal, tanggal di dalam periode PKL dan tidak di masa depan; aktivitas minimal 20 karakter, 1–12 jam; bukti PNG/JPG/PDF maks 2 MB atau link https (opsional). Pembimbing peserta (atau HR) menyetujui atau meminta revisi dengan komentar; entri Revisi diperbaiki peserta lalu kembali Menunggu. Progres peserta = jumlah hari logbook Disetujui / hari kerja (Sen–Jum) periode PKL. Pengajuan evaluasi dibuka bila progres ≥ `eval_min_logbook_pct`; sertifikat (dengan atau tanpa nilai) hanya terbit bila progres ≥ `cert_min_logbook_pct`, dan versi dengan nilai tetap mensyaratkan evaluasi Disetujui. Event: `pkl.logbook.submitted`, `pkl.logbook.reviewed`. Dashboard HR/pembimbing menampilkan peserta aktif tanpa logbook sejak Senin minggu berjalan.
+
 Aturan: `start_date <= end_date`; cuti tahunan tidak boleh melebihi `remaining_days`; tidak boleh overlap dengan pengajuan lain yang belum ditolak; approval oleh HR/Manager. Cuti `Disetujui` memicu event `employee.availability.changed` (field `leave_hours_week`) ke PM. Prototype: feed `localStorage['asta.hr.leave.feed']` = `[{employee_id, nama, start_date, end_date, availability:'Cuti'}]`, dibaca `MP/vanilla/src/data/mockData.js` untuk mengisi `leaveHoursThisWeek`/`onLeave`.
 
 ### 17.2 Attendance, daily log, workload malam

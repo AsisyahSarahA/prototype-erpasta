@@ -56,7 +56,7 @@ const nowTime = () => { const n = new Date(); return `${pad(n.getHours())}:${pad
 const S = {
   role: 'hr',
   settings: {
-    nightThreshold: '22:00', wfhRadius: 200, quotaMax: 5, evalThreshold: 80, autoReject: true, claimMode: 'approval', compensation: 'carryover',
+    nightThreshold: '22:00', wfhRadius: 200, quotaMax: 5, evalThreshold: 80, logbookMin: 70, autoReject: true, claimMode: 'approval', compensation: 'carryover',
     incentiveRate: 75000, incentiveMax: 8, officeIp: '203.0.113.42', bssid: 'A4:5E:60:C1:9B:2F', ssid: 'Asta', pkgRule: 'global',
     officeLat: -6.2001, officeLng: 106.8167, signer: 'Rina Anggraini, HR Manager', letterNo: 23, certNo: 14,
     bpjsKes: 1, bpjsTk: 2, pph21: 5, pphFreelance: 2.5
@@ -72,7 +72,7 @@ function persistDemo() {
     localStorage.setItem(STORE_KEY, JSON.stringify({
       v: 1, role: S.role, attendance: ATTENDANCE, logs: LOGS.slice(0, 60), night: NIGHT.map(n => ({ id: n.id, status: n.status })),
       settings: S.settings, consent: S.consent, payrun: PAYRUN.map(r => ({ id: r.id, status: r.status, history: r.history, lines: r.lines })), leaves: LEAVES,
-      apps: APP, hires: EMP.filter(e => e.from_app)
+      apps: APP, hires: EMP.filter(e => e.from_app), logbook: LOGBOOK
     }));
     syncLeaveFeed();
   } catch (e) { console.warn('persistDemo', e); }
@@ -90,6 +90,7 @@ function restoreDemo() {
     (d.payrun || []).forEach(r => { const t = PAYRUN.find(x => x.id === r.id); if (!t || t.frozen) return; t.status = r.status; if (Array.isArray(r.history)) t.history = r.history; if (Array.isArray(r.lines)) t.lines = r.lines; });
     if (Array.isArray(d.leaves) && d.leaves.length) LEAVES.splice(0, LEAVES.length, ...d.leaves);
     if (Array.isArray(d.apps) && d.apps.length) APP.splice(0, APP.length, ...d.apps);
+    if (Array.isArray(d.logbook) && d.logbook.length) LOGBOOK.splice(0, LOGBOOK.length, ...d.logbook);
     (d.hires || []).forEach(e => { if (!EMP.some(x => x.employee_id === e.employee_id)) EMP.push(employeeIdentity(e)); });
   } catch (e) { console.warn('restoreDemo', e); }
 }
@@ -332,7 +333,40 @@ const EVALREQ = {
   10: { status: 'Revisi', diajukan: dOff(-3), revisi: 1, self: sj(95, 95, 95, 95, 95), refleksi: 'Semua tugas saya selesai dengan baik.', catatan: 'Nilai diri terlalu seragam dan refleksi terlalu singkat. Mohon tulis contoh pekerjaan konkret lalu sesuaikan nilainya.' }
 };
 const evStatusOf = id => EVALREQ[id]?.status || 'Belum Diajukan';
-const progressOf = p => { const t = parse(p.selesai) - parse(p.mulai); return t > 0 ? Math.min(100, Math.max(0, Math.round((TODAY - parse(p.mulai)) / t * 100))) : 100; };
+// Logbook PKL (HR-100 3.5): progres peserta = hari logbook yang DISETUJUI pembimbing / hari kerja periode.
+const workDays = (a, b) => { const out = []; for (let d = parse(a); iso(d) <= b; d = addDays(d, 1)) if (d.getDay() % 6) out.push(iso(d)); return out; };
+const weekStart = s => { const d = parse(s); return iso(addDays(d, -((d.getDay() + 6) % 7))); };
+const LOG_ACTS = {
+  Engineering: ['Membuat endpoint REST untuk modul presensi dan menulis unit test-nya', 'Memperbaiki bug validasi form login lalu membuat pull request', 'Mempelajari struktur database proyek dan membuat ERD sederhana', 'Code review bersama pembimbing untuk fitur upload dokumen', 'Menulis dokumentasi API di README dan Postman collection', 'Refactor komponen tabel agar mendukung sorting dan paging'],
+  Design: ['Membuat wireframe halaman onboarding di Figma', 'Riset pengguna: wawancara 3 karyawan tentang alur cuti', 'Menyusun komponen tombol dan input untuk design system', 'Revisi mockup dashboard sesuai masukan pembimbing', 'Membuat ilustrasi kosong (empty state) untuk modul HR', 'Prototype interaktif alur pengajuan PKL']
+};
+const LOGBOOK = [];
+PKL.filter(p => ['Aktif', 'Selesai'].includes(p.status) && p.mulai < iso(TODAY) && p.id !== 5).forEach(p => {
+  const days = workDays(p.mulai, p.selesai < iso(TODAY) ? p.selesai : dOff(-1)), acts = LOG_ACTS[p.divisi] || LOG_ACTS.Engineering;
+  days.forEach((d, i) => {
+    if ((i * 7 + p.id * 3) % 11 === 0) return; // hari tanpa logbook
+    const left = days.length - i, active = p.status === 'Aktif';
+    const status = active && left <= 2 ? 'Menunggu' : active && left === 4 ? 'Revisi' : 'Disetujui';
+    LOGBOOK.push({
+      id: `LB-${String(LOGBOOK.length + 1).padStart(4, '0')}`, pkl_id: p.id, tgl: d, aktivitas: acts[i % acts.length], jam: 6 + (i % 3), bukti: i % 4 === 0 ? `bukti-${d}.png` : '',
+      status, komentar: status === 'Revisi' ? 'Tambahkan detail hasil kerja (link PR/file) dan kendala yang ditemui.' : '',
+      reviewer: status === 'Menunggu' ? '' : p.pembimbing, reviewed_at: status === 'Menunggu' ? '' : d, created_at: d
+    });
+  });
+});
+const logsOf = id => LOGBOOK.filter(l => l.pkl_id === id);
+const logStats = p => {
+  const L = logsOf(p.id), total = workDays(p.mulai, p.selesai).length, approved = L.filter(l => l.status === 'Disetujui').length;
+  return { total, approved, pending: L.filter(l => l.status === 'Menunggu').length, revisi: L.filter(l => l.status === 'Revisi').length,
+    hours: L.filter(l => l.status === 'Disetujui').reduce((a, l) => a + l.jam, 0), thisWeek: L.filter(l => l.tgl >= weekStart(iso(TODAY))).length,
+    pct: total ? Math.min(100, Math.round(approved / total * 100)) : 0 };
+};
+const canReviewLog = p => S.role === 'hr' || (S.role === 'pembimbing' && p.pembimbing === ME_PEMB);
+const logScope = () => S.role === 'pkl' ? PKL.filter(p => p.id === ME_PKL_ID) : PKL.filter(p => ['Aktif', 'Selesai'].includes(p.status) && (S.role !== 'pembimbing' || p.pembimbing === ME_PEMB));
+const logPending = () => LOGBOOK.filter(l => l.status === 'Menunggu' && canReviewLog(PKL.find(p => p.id === l.pkl_id) || {})).length;
+const noLogThisWeek = () => logScope().filter(p => p.status === 'Aktif' && p.mulai <= iso(TODAY) && !logStats(p).thisWeek);
+const periodPct = p => { const t = parse(p.selesai) - parse(p.mulai); return t > 0 ? Math.min(100, Math.max(0, Math.round((TODAY - parse(p.mulai)) / t * 100))) : 100; };
+const progressOf = p => logStats(p).pct;
 const weighted = sc => Math.round(CRITERIA.reduce((a, c) => a + (sc[c.k] ?? 75) * c.w / 100, 0));
 const predOf = n => n >= 85 ? 'Sangat Baik (A)' : n >= 75 ? 'Baik (B)' : n >= 60 ? 'Cukup (C)' : 'Kurang (D)';
 const predCls = n => n >= 75 ? 'success' : n >= 60 ? 'warning' : 'danger';
@@ -580,11 +614,11 @@ const paintAll = () => Object.keys(TBL).forEach(paintTable);
 /* ---------------- Navigation & roles ---------------- */
 const ROLE_ACCESS = {
   hr: ['*'],
-  manager: ['beranda', 'absensi', 'presensi', 'dailylog', 'cuti', 'workload', 'rekap', 'karyawan', 'rekrutmen', 'lowongan', 'pipeline', 'pkl', 'pengajuan', 'kalender', 'peserta', 'evaluasi', 'payslip', 'laporan', 'profil'],
+  manager: ['beranda', 'absensi', 'presensi', 'dailylog', 'cuti', 'workload', 'rekap', 'karyawan', 'rekrutmen', 'lowongan', 'pipeline', 'pkl', 'pengajuan', 'kalender', 'peserta', 'logbook', 'evaluasi', 'payslip', 'laporan', 'profil'],
   employee: ['beranda', 'absensi', 'presensi', 'dailylog', 'cuti', 'payslip', 'profil'],
   finance: ['beranda', 'payroll', 'payslip', 'laporan', 'dokumen', 'profil'],
-  pembimbing: ['beranda', 'absensi', 'presensi', 'dailylog', 'pkl', 'peserta', 'evaluasi', 'payslip', 'profil'],
-  pkl: ['beranda', 'absensi', 'presensi', 'dailylog', 'evaluasi_saya', 'profil']
+  pembimbing: ['beranda', 'absensi', 'presensi', 'dailylog', 'pkl', 'peserta', 'logbook', 'evaluasi', 'payslip', 'profil'],
+  pkl: ['beranda', 'absensi', 'presensi', 'dailylog', 'logbook', 'evaluasi_saya', 'profil']
 };
 // Halaman yang hanya untuk peran tertentu (tidak ikut wildcard '*')
 const ROLE_ONLY = { evaluasi_saya: ['pkl'] };
@@ -594,7 +628,7 @@ const NAV = [
   { id: 'absensi', ico: '<i class=fi-rr-check-circle></i>', label: 'Absensi', kids: [['presensi', 'Presensi Saya'], ['dailylog', 'Daily Log'], ['cuti', 'Cuti & Izin'], ['workload', 'Workload Malam'], ['rekap', 'Rekap Tim']] },
   { id: 'karyawan', ico: '<i class=fi-rr-users></i>', label: 'Karyawan' },
   { id: 'rekrutmen', ico: '<i class=fi-rr-bullseye-arrow></i>', label: 'Rekrutmen', kids: [['lowongan', 'Lowongan'], ['pipeline', 'Pipeline Pelamar']] },
-  { id: 'pkl', ico: '<i class=fi-rr-graduation-cap></i>', label: 'Manajemen PKL', kids: [['pengajuan', 'Pengajuan'], ['kalender', 'Kalender Kuota'], ['peserta', 'Peserta Aktif'], ['evaluasi', 'Evaluasi'], ['sertifikat', 'Sertifikat']] },
+  { id: 'pkl', ico: '<i class=fi-rr-graduation-cap></i>', label: 'Manajemen PKL', kids: [['pengajuan', 'Pengajuan'], ['kalender', 'Kalender Kuota'], ['peserta', 'Peserta Aktif'], ['logbook', 'Logbook PKL'], ['evaluasi', 'Evaluasi'], ['sertifikat', 'Sertifikat']] },
   { id: 'evaluasi_saya', ico: '<i class=fi-rr-star></i>', label: 'Evaluasi Saya' },
   { id: 'payroll', ico: '<i class=fi-rr-coins></i>', label: 'Payroll' },
   { id: 'dokumen', ico: '<i class=fi-rr-document></i>', label: 'Dokumen & Template' },
@@ -604,8 +638,8 @@ const NAV = [
   { id: 'profil', ico: '<i class=fi-rr-user></i>', label: 'Profil Pengguna' }
 ];
 const allowed = id => { if (ROLE_ONLY[id] && !ROLE_ONLY[id].includes(S.role)) return false; const a = ROLE_ACCESS[S.role]; return a.includes('*') || a.includes(id); };
-const badges = () => ({ pengajuan: PKL.filter(p => p.status === 'Menunggu').length, evaluasi: evPending(), workload: NIGHT.filter(n => n.status === 'Pending').length, leave: LEAVES.filter(l => l.status === 'Menunggu').length });
-const notifCount = b => S.role === 'pembimbing' ? b.evaluasi : S.role === 'pkl' ? (['Revisi', 'Disetujui'].includes(evStatusOf(ME_PKL_ID)) ? 1 : 0) : S.role === 'hr' ? b.pengajuan + b.evaluasi + b.workload + b.leave : S.role === 'manager' ? b.pengajuan + b.workload + b.leave : b.pengajuan;
+const badges = () => ({ pengajuan: PKL.filter(p => p.status === 'Menunggu').length, evaluasi: evPending(), workload: NIGHT.filter(n => n.status === 'Pending').length, leave: LEAVES.filter(l => l.status === 'Menunggu').length, logbook: S.role === 'pkl' ? logsOf(ME_PKL_ID).filter(l => l.status === 'Revisi').length : S.role === 'pembimbing' ? logPending() : 0 });
+const notifCount = b => S.role === 'pembimbing' ? b.evaluasi + b.logbook : S.role === 'pkl' ? (['Revisi', 'Disetujui'].includes(evStatusOf(ME_PKL_ID)) ? 1 : 0) + b.logbook : S.role === 'hr' ? b.pengajuan + b.evaluasi + b.workload + b.leave : S.role === 'manager' ? b.pengajuan + b.workload + b.leave : b.pengajuan;
 function buildNav() {
   const b = badges(), cur = currentRoute();
   syncSharedSidebar(cur);
@@ -653,6 +687,7 @@ const SUB_META = {
   pengajuan: ['Pengajuan PKL', 'fi-rr-graduation-cap'],
   kalender: ['Kalender Kuota', 'fi-rr-calendar'],
   peserta: ['Peserta Aktif', 'fi-rr-users'],
+  logbook: ['Logbook PKL', 'fi-rr-book-alt'],
   evaluasi: ['Evaluasi PKL', 'fi-rr-star'],
   evaluasi_saya: ['Evaluasi Saya', 'fi-rr-star'],
   sertifikat: ['Sertifikat', 'fi-rr-diploma'],
@@ -665,11 +700,11 @@ const SUB_META = {
 };
 // Urutan prioritas tiap peran; sisanya masuk "Lainnya".
 const SUBNAV_ORDER = {
-  hr: ['beranda', 'presensi', 'dailylog', 'cuti', 'karyawan', 'lowongan', 'payroll', 'laporan', 'pipeline', 'pengajuan', 'kalender', 'peserta', 'evaluasi', 'sertifikat', 'dokumen', 'workload', 'rekap', 'pengaturan', 'profil'],
-  manager: ['beranda', 'presensi', 'dailylog', 'cuti', 'rekap', 'karyawan', 'evaluasi', 'laporan', 'workload', 'lowongan', 'pipeline', 'pengajuan', 'kalender', 'peserta', 'payslip', 'profil'],
-  pembimbing: ['beranda', 'presensi', 'dailylog', 'peserta', 'evaluasi', 'payslip', 'profil', 'pengajuan', 'kalender'],
+  hr: ['beranda', 'presensi', 'dailylog', 'cuti', 'karyawan', 'lowongan', 'payroll', 'laporan', 'pipeline', 'pengajuan', 'kalender', 'peserta', 'logbook', 'evaluasi', 'sertifikat', 'dokumen', 'workload', 'rekap', 'pengaturan', 'profil'],
+  manager: ['beranda', 'presensi', 'dailylog', 'cuti', 'rekap', 'karyawan', 'evaluasi', 'laporan', 'workload', 'lowongan', 'pipeline', 'pengajuan', 'kalender', 'peserta', 'logbook', 'payslip', 'profil'],
+  pembimbing: ['beranda', 'presensi', 'dailylog', 'peserta', 'logbook', 'evaluasi', 'payslip', 'profil', 'pengajuan', 'kalender'],
   employee: ['beranda', 'presensi', 'dailylog', 'cuti', 'payslip', 'profil'],
-  pkl: ['beranda', 'presensi', 'dailylog', 'evaluasi_saya', 'profil'],
+  pkl: ['beranda', 'presensi', 'dailylog', 'logbook', 'evaluasi_saya', 'profil'],
   finance: ['beranda', 'payroll', 'payslip', 'laporan', 'dokumen', 'profil']
 };
 function subnavItem(id, cur, b) {
@@ -758,7 +793,12 @@ reg('beranda', 'Beranda', ['Beranda'], () => {
         
         ${PKL.filter(p => p.status === 'Menunggu').map(p => `<div class="row">${av(p.nama)}<div style="flex:1"><b>${esc(p.nama)}</b><div class="caption">Pengajuan PKL · ${esc(p.instansi)}</div></div><a class="btn btn-sm" href="#pengajuan">Tinjau</a></div>`).join('')}
         ${evTasks()}
+        ${S.role === 'pembimbing' && b.logbook ? `<div class="row"><span style="font-size:20px"><i class=fi-rr-book-alt></i></span><div style="flex:1"><b>${b.logbook} logbook PKL</b><div class="caption">Menunggu review Anda</div></div><a class="btn btn-sm" href="#logbook">Tinjau</a></div>` : ''}
+        ${S.role === 'pkl' && !logsOf(ME_PKL_ID).some(l => l.tgl === iso(TODAY)) ? '<div class="row"><div style="flex:1"><b>Logbook hari ini belum diisi</b><div class="caption">Progres & kelayakan sertifikat dihitung dari logbook yang disetujui</div></div><a class="btn btn-sm btn-primary" href="#logbook">Isi logbook</a></div>' : ''}
       </div></div>
+      ${['hr', 'manager', 'pembimbing'].includes(S.role) ? `<div class="card"><div class="card-h"><h3>Logbook PKL minggu ini</h3><a href="#logbook">Buka →</a></div><div class="card-b stack">
+        ${noLogThisWeek().length ? noLogThisWeek().map(p => `<div class="row">${av(p.nama)}<div style="flex:1"><b>${esc(p.nama)}</b><div class="caption">Belum ada logbook sejak ${fmtD(weekStart(iso(TODAY)))} · pembimbing ${esc(p.pembimbing)}</div></div>${lz('Belum', 'warning')}</div>`).join('') : '<div class="caption">Semua peserta aktif sudah mengisi logbook minggu ini.</div>'}
+      </div></div>` : ''}
       <div class="card"><div class="card-h"><h3>Cuti hari ini</h3><a href="#cuti">Kelola →</a></div><div class="card-b stack">
         ${leaveOn(iso(TODAY)).length ? leaveOn(iso(TODAY)).map(l => `<div class="row">${av(l.nama)}<div style="flex:1"><b>${esc(l.nama)}</b><div class="caption">${LEAVE_TYPES[l.type]} · s.d. ${fmtD(l.end)}</div></div>${lz('Cuti', 'warning')}</div>`).join('') : '<div class="caption">Tidak ada anggota cuti hari ini.</div>'}
       </div></div>
@@ -2481,15 +2521,124 @@ reg('kalender', 'Kalender Kuota', ['Manajemen PKL', 'Kalender Kuota'], () => {
 reg('peserta', 'Peserta Aktif', ['Manajemen PKL', 'Peserta Aktif'], () => `<div class="card">${table('act', {
   rows: () => PKL.filter(p => p.status === 'Aktif'),
   cols: [{ k: 'nama', label: 'Peserta', fmt: r => person(r.nama, r.instansi) }, { k: 'divisi', label: 'Divisi' }, { k: 'pembimbing', label: 'Pembimbing' }, { k: 'selesai', label: 'Periode', fmt: r => `${fmtD(r.mulai)} – ${fmtD(r.selesai)}` },
-    { k: 'prog', label: 'Progres', sort: false, fmt: r => { const t = (parse(r.selesai) - parse(r.mulai)), p = Math.min(100, Math.max(0, Math.round((TODAY - parse(r.mulai)) / t * 100))); return `<div style="min-width:110px"><div class="bar"><i style="width:${p}%"></i></div><div class="caption">${p}%</div></div>`; } },
+    { k: 'prog', label: 'Progres logbook', sort: false, fmt: r => lbBar(r) + `<div class="caption">Periode ${periodPct(r)}% · <a href="#logbook" data-lbgo="${r.id}">Logbook</a></div>` },
     { k: 'ev', label: 'Evaluasi', sort: false, fmt: r => lz(evStatusOf(r.id)) },
     { k: 'x', label: '', sort: false, fmt: r => `<button class="btn btn-sm" data-as="${r.id}">Atur pembimbing</button>` }],
-  after: h => $$('[data-as]', h).forEach(b => b.onclick = () => {
+  after: h => { $$('[data-lbgo]', h).forEach(a => a.onclick = () => { lbState = { pkl: +a.dataset.lbgo, status: 'Semua' }; }); $$('[data-as]', h).forEach(b => b.onclick = () => {
     const p = PKL.find(x => x.id == b.dataset.as);
     openModal('Atur Pembimbing — ' + p.nama, `<div class="field"><label class="lbl" for="aDiv">Divisi</label><select class="input" id="aDiv">${['Engineering', 'Design', 'QA'].map(d => `<option ${p.divisi === d ? 'selected' : ''}>${d}</option>`).join('')}</select></div><div class="field"><label class="lbl" for="aPb">Pembimbing</label><select class="input" id="aPb">${EMP.filter(e => e.tipe === 'Tetap').map(e => `<option ${p.pembimbing === e.nama ? 'selected' : ''}>${esc(e.nama)}</option>`).join('')}</select></div>`, '<button class="btn btn-primary" id="mSave">Simpan</button>');
     $('#mSave').onclick = () => { p.divisi = $('#aDiv').value; p.pembimbing = $('#aPb').value; audit('Ubah', 'Pembimbing PKL', p.nama); toast('Pembimbing diperbarui', 'success'); closeModal(); paintAll(); };
-  })
+  }); }
 })}</div>`, () => paintAll());
+
+/* ===== Logbook PKL (HR-100 3.5) =====
+   Peserta mengisi logbook harian → pembimbing (atau HR) menyetujui / meminta revisi.
+   Progres & kelayakan evaluasi/sertifikat dihitung dari logbook yang disetujui. */
+let lbState = { pkl: 0, status: 'Menunggu' };
+const lbBadge = s => lz(s, { Disetujui: 'success', Menunggu: 'warning', Revisi: 'info' }[s]);
+const lbBar = (p, st = logStats(p)) => `<div style="min-width:120px"><div class="bar ${st.pct >= S.settings.logbookMin ? 'ok' : ''}"><i style="width:${st.pct}%"></i></div><div class="caption">${st.pct}% · ${st.approved}/${st.total} hari</div></div>`;
+function lbRow(l, actions) {
+  const p = PKL.find(x => x.id === l.pkl_id);
+  return `<div class="lb-row" data-lb="${l.id}"><div class="lb-d"><b>${fmtD(l.tgl)}</b><div class="caption">${l.jam} jam</div></div>
+    <div class="lb-b">${S.role === 'pkl' ? '' : `<div class="caption"><b>${esc(p?.nama || '')}</b> · ${esc(p?.divisi || '')}</div>`}<div>${esc(l.aktivitas)}</div>
+      ${l.bukti ? `<div class="caption"><i class=fi-rr-clip></i> ${/^https?:/.test(l.bukti) ? `<a href="${esc(l.bukti)}" target="_blank" rel="noopener">${esc(l.bukti)}</a>` : esc(l.bukti)}</div>` : ''}
+      ${l.komentar ? `<div class="lb-c"><i class=fi-rr-comment></i> ${esc(l.komentar)}${l.reviewer ? ` <span class="caption">— ${esc(l.reviewer)}</span>` : ''}</div>` : ''}</div>
+    <div class="lb-a">${lbBadge(l.status)}${actions}</div></div>`;
+}
+const lbWeeks = list => {
+  const g = {}; list.forEach(l => { (g[weekStart(l.tgl)] ||= []).push(l); });
+  return Object.keys(g).sort().reverse().map(w => ({ w, items: g[w].sort((a, b) => b.tgl.localeCompare(a.tgl)) }));
+};
+function lbSave(p, edit) {
+  const tgl = $('#lbTgl').value, jam = +$('#lbJam').value, akt = $('#lbAkt').value.trim(), file = $('#lbFile').files[0], link = $('#lbLink').value.trim();
+  const dup = LOGBOOK.find(l => l.pkl_id === p.id && l.tgl === tgl && l.id !== edit?.id);
+  const okFile = !file || (/\.(png|jpe?g|pdf)$/i.test(file.name) && file.size <= 2 * 1024 * 1024);
+  const chk = { lbTgl: !!tgl && tgl >= p.mulai && tgl <= iso(TODAY) && tgl <= p.selesai && !dup, lbJam: jam >= 1 && jam <= 12, lbAkt: akt.length >= 20, lbFile: okFile, lbLink: !link || /^https:\/\/\S+$/.test(link) };
+  Object.entries(chk).forEach(([id, ok]) => $('#' + id).closest('.field').classList.toggle('has-err', !ok));
+  const bad = Object.keys(chk).find(k => !chk[k]);
+  if (bad) { if (bad === 'lbTgl' && dup) toast(`Logbook ${fmtD(tgl)} sudah ada (${dup.status}).`, 'warn'); $('#' + bad).focus(); return; }
+  const bukti = file ? file.name : link, now = iso(TODAY);
+  if (edit) Object.assign(edit, { tgl, jam, aktivitas: akt, bukti: bukti || edit.bukti, status: 'Menunggu', reviewer: '', reviewed_at: '', created_at: now });
+  else LOGBOOK.push({ id: `LB-${String(Math.max(0, ...LOGBOOK.map(l => +l.id.slice(3))) + 1).padStart(4, '0')}`, pkl_id: p.id, tgl, aktivitas: akt, jam, bukti, status: 'Menunggu', komentar: '', reviewer: '', reviewed_at: '', created_at: now });
+  audit(edit ? 'Perbaiki' : 'Isi', 'Logbook PKL', `${p.nama} — ${fmtD(tgl)} (${jam} jam)`);
+  emitEvent('pkl.logbook.submitted', { pkl_id: p.id, date: tgl, hours: jam });
+  persistDemo(); buildNav();
+  simToast(`Logbook ${fmtD(tgl)} terkirim ke pembimbing (${esc(p.pembimbing)})`, 'success'); render();
+}
+function lbDecide(ids, status, komentar = '') {
+  const list = LOGBOOK.filter(l => ids.includes(l.id) && l.status === 'Menunggu' && canReviewLog(PKL.find(p => p.id === l.pkl_id)));
+  if (!list.length) { toast('Tidak ada logbook menunggu yang bisa Anda tinjau', 'warn'); return; }
+  list.forEach(l => Object.assign(l, { status, komentar, reviewer: currentUser().nama, reviewed_at: iso(TODAY) }));
+  audit(status === 'Disetujui' ? 'Setujui' : 'Minta revisi', 'Logbook PKL', `${list.length} entri${komentar ? ' — ' + komentar : ''}`);
+  emitEvent('pkl.logbook.reviewed', { ids: list.map(l => l.id), status });
+  persistDemo(); buildNav();
+  toast(status === 'Disetujui' ? `${list.length} logbook disetujui` : 'Revisi diminta — peserta mendapat notifikasi', status === 'Disetujui' ? 'success' : 'info'); render();
+}
+reg('logbook', 'Logbook PKL', ['Manajemen PKL', 'Logbook'], () => {
+  const scope = logScope();
+  if (S.role === 'pkl') {
+    const p = scope[0], st = logStats(p), L = logsOf(p.id), edit = L.find(l => l.id === S.lbEdit && l.status === 'Revisi');
+    return `<div class="grid g4" style="margin-bottom:16px">
+      <div class="card stat ${st.pct >= S.settings.logbookMin ? 'ok' : 'warn'}"><div class="k">Progres logbook</div><div class="v">${st.pct}%</div><div class="s muted">${st.approved} dari ${st.total} hari kerja disetujui</div></div>
+      <div class="card stat"><div class="k">Jam disetujui</div><div class="v">${st.hours}</div><div class="s muted">total jam kerja</div></div>
+      <div class="card stat warn"><div class="k">Menunggu review</div><div class="v">${st.pending}</div><div class="s muted">oleh ${esc(p.pembimbing)}</div></div>
+      <div class="card stat inf"><div class="k">Perlu revisi</div><div class="v">${st.revisi}</div><div class="s muted">perbaiki lalu kirim ulang</div></div></div>
+    <div class="banner ${st.pct >= S.settings.evalThreshold ? 'ok' : 'info'}"><i class=fi-rr-info></i> <span>Evaluasi bisa diajukan saat progres logbook ≥ <b>${S.settings.evalThreshold}%</b>; sertifikat butuh ≥ <b>${S.settings.logbookMin}%</b>. Periode berjalan ${periodPct(p)}%.</span></div>
+    <div class="grid g-main">
+      <div class="card"><div class="card-h"><h3>Riwayat logbook</h3><span class="caption">${L.length} entri</span></div><div class="card-b">
+        ${L.length ? lbWeeks(L).map(({ w, items }) => `<div class="lb-week"><div class="lb-wh">Minggu ${fmtD(w)} · ${items.reduce((a, l) => a + l.jam, 0)} jam</div>${items.map(l => lbRow(l, l.status === 'Revisi' ? `<button class="btn btn-sm" data-lbfix="${l.id}">Perbaiki</button>` : '')).join('')}</div>`).join('') : '<div class="empty-state"><b>Belum ada logbook</b><div>Isi aktivitas harian Anda di formulir.</div></div>'}
+      </div></div>
+      <div class="card" id="lbFormCard"><div class="card-h"><h3>${edit ? 'Perbaiki logbook' : 'Isi logbook harian'}</h3></div><div class="card-b">
+        ${edit ? `<div class="banner info"><i class=fi-rr-comment></i> <span>${esc(edit.komentar)}</span></div>` : ''}
+        <div class="field"><label class="lbl" for="lbTgl">Tanggal *</label><input class="input" type="date" id="lbTgl" min="${p.mulai}" max="${[iso(TODAY), p.selesai].sort()[0]}" value="${edit?.tgl || iso(TODAY)}"><div class="err">Tanggal di dalam periode PKL, tidak di masa depan, dan belum diisi</div></div>
+        <div class="field"><label class="lbl" for="lbJam">Jam kerja *</label><input class="input" type="number" id="lbJam" min="1" max="12" value="${edit?.jam || 8}"><div class="err">1–12 jam</div></div>
+        <div class="field"><label class="lbl" for="lbAkt">Aktivitas *</label><textarea class="input" id="lbAkt" rows="4" placeholder="Apa yang dikerjakan, hasilnya, dan kendalanya…">${esc(edit?.aktivitas || '')}</textarea><div class="err">Minimal 20 karakter</div></div>
+        <div class="field"><label class="lbl" for="lbFile">Bukti foto/PDF (opsional, maks 2 MB)</label><input class="input" type="file" id="lbFile" accept=".png,.jpg,.jpeg,.pdf"><div class="err">Hanya PNG/JPG/PDF maks 2 MB</div></div>
+        <div class="field"><label class="lbl" for="lbLink">atau link bukti (opsional)</label><input class="input" id="lbLink" placeholder="https://github.com/…/pull/12" value="${edit && /^https:/.test(edit.bukti) ? esc(edit.bukti) : ''}"><div class="err">Link harus diawali https://</div></div>
+        <div class="row" style="gap:8px"><button class="btn btn-primary" id="lbSave"><i class="fi-rr-paper-plane"></i> ${edit ? 'Kirim ulang' : 'Kirim ke pembimbing'}</button>${edit ? '<button class="btn" id="lbCancel">Batal</button>' : ''}</div>
+      </div></div></div>`;
+  }
+  const pf = lbState.pkl, sf = lbState.status, reviewable = scope.some(canReviewLog);
+  const list = LOGBOOK.filter(l => scope.some(p => p.id === l.pkl_id) && (!pf || l.pkl_id === pf) && (sf === 'Semua' || l.status === sf)).sort((a, b) => b.tgl.localeCompare(a.tgl));
+  const pendIds = list.filter(l => l.status === 'Menunggu' && canReviewLog(PKL.find(p => p.id === l.pkl_id))).map(l => l.id);
+  const miss = noLogThisWeek();
+  return `${miss.length ? `<div class="banner warn"><i class=fi-rr-triangle-warning></i> <span><b>${miss.length} peserta belum mengisi logbook minggu ini:</b> ${miss.map(p => esc(p.nama)).join(', ')}</span></div>` : ''}
+    <div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Ringkasan peserta</h3><span class="caption">Progres = hari disetujui / hari kerja periode · sertifikat ≥ ${S.settings.logbookMin}%</span></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Peserta</th><th>Pembimbing</th><th>Progres logbook</th><th class="num">Menunggu</th><th class="num">Revisi</th><th class="num">Minggu ini</th></tr></thead><tbody>
+      ${scope.map(p => { const st = logStats(p); return `<tr><td>${person(p.nama, p.instansi + (p.status === 'Selesai' ? ' · Selesai' : ''))}</td><td>${esc(p.pembimbing || '—')}</td><td>${lbBar(p, st)}</td><td class="num">${st.pending || '—'}</td><td class="num">${st.revisi || '—'}</td><td class="num">${p.status === 'Aktif' ? (st.thisWeek || lz('Belum', 'warning')) : '—'}</td></tr>`; }).join('')}
+      </tbody></table></div></div>
+    <div class="card"><div class="card-h"><h3>Entri logbook</h3><span class="caption">${list.length} entri</span></div>
+      <div class="toolbar" style="padding:0 16px 12px;flex-wrap:wrap;gap:8px">
+        <select class="input" id="lbP" aria-label="Filter peserta"><option value="0">Semua peserta</option>${scope.map(p => `<option value="${p.id}" ${pf === p.id ? 'selected' : ''}>${esc(p.nama)}</option>`).join('')}</select>
+        <select class="input" id="lbS" aria-label="Filter status">${['Menunggu', 'Revisi', 'Disetujui', 'Semua'].map(s => `<option ${sf === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <span class="spacer"></span>${reviewable && pendIds.length ? `<button class="btn btn-success btn-sm" id="lbAll">Setujui ${pendIds.length} yang menunggu</button>` : ''}</div>
+      <div class="card-b" style="padding-top:0">${list.length ? list.slice(0, 40).map(l => lbRow(l, l.status === 'Menunggu' && canReviewLog(PKL.find(p => p.id === l.pkl_id)) ? `<button class="btn btn-sm btn-success" data-lbok="${l.id}">Setujui</button><button class="btn btn-sm" data-lbrev="${l.id}">Revisi</button>` : '')).join('') + (list.length > 40 ? `<div class="caption" style="margin-top:8px">Menampilkan 40 dari ${list.length} entri — persempit filter.</div>` : '')
+        : `<div class="empty-state"><b>Tidak ada logbook ${sf === 'Semua' ? '' : sf.toLowerCase()}</b><div>${sf === 'Menunggu' ? 'Semua logbook sudah ditinjau.' : 'Ubah filter untuk melihat entri lain.'}</div></div>`}</div></div>`;
+}, () => {
+  if (S.role === 'pkl') {
+    const p = PKL.find(x => x.id === ME_PKL_ID);
+    const edit = LOGBOOK.find(l => l.id === S.lbEdit && l.status === 'Revisi');
+    if ($('#lbSave')) $('#lbSave').onclick = () => { S.lbEdit = null; lbSave(p, edit); };
+    if ($('#lbCancel')) $('#lbCancel').onclick = () => { S.lbEdit = null; render(); };
+    $$('[data-lbfix]').forEach(b => b.onclick = () => { S.lbEdit = b.dataset.lbfix; render(); setTimeout(() => $('#lbAkt')?.focus(), 30); });
+    return;
+  }
+  if ($('#lbP')) $('#lbP').onchange = e => { lbState.pkl = +e.target.value; render(); };
+  if ($('#lbS')) $('#lbS').onchange = e => { lbState.status = e.target.value; render(); };
+  if ($('#lbAll')) $('#lbAll').onclick = () => {
+    const ids = $$('[data-lbok]').map(b => b.dataset.lbok);
+    const all = LOGBOOK.filter(l => logScope().some(p => p.id === l.pkl_id) && (!lbState.pkl || l.pkl_id === lbState.pkl) && l.status === 'Menunggu').map(l => l.id);
+    lbDecide(all.length ? all : ids, 'Disetujui');
+  };
+  $$('[data-lbok]').forEach(b => b.onclick = () => lbDecide([b.dataset.lbok], 'Disetujui'));
+  $$('[data-lbrev]').forEach(b => b.onclick = () => {
+    const l = LOGBOOK.find(x => x.id === b.dataset.lbrev);
+    openModal(`Minta revisi — ${fmtD(l.tgl)}`, `<div class="ev-quote" style="margin-bottom:12px">${esc(l.aktivitas)}</div><div class="field"><label class="lbl" for="lbKom">Komentar untuk peserta *</label><textarea class="input" id="lbKom" rows="3" placeholder="Apa yang perlu diperbaiki?"></textarea><div class="err">Minimal 10 karakter</div></div>`,
+      '<button class="btn" id="lbKC">Batal</button><button class="btn btn-primary" id="lbKS">Minta revisi</button>');
+    $('#lbKC').onclick = closeModal;
+    $('#lbKS').onclick = () => { const k = $('#lbKom').value.trim(); $('#lbKom').closest('.field').classList.toggle('has-err', k.length < 10); if (k.length < 10) return; closeModal(); lbDecide([l.id], 'Revisi', k); };
+  });
+});
 
 /* ===== Evaluasi PKL (PKL-12, PKL-17 s/d PKL-22) =====
    Alur: peserta mengajukan (penilaian diri + refleksi) → pembimbing/HR menyetujui, mengubah nilai, atau meminta revisi.
@@ -2611,12 +2760,12 @@ reg('evaluasi_saya', 'Evaluasi Saya', ['Manajemen PKL', 'Evaluasi Saya'], () => 
   const open = st === 'Belum Diajukan' || st === 'Revisi', can = evCanSubmit(p), cert = CERTS.find(c => c.placement === p.id);
   const head = `<div class="card card-b" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
     <div class="person">${av(p.nama)}<div><div style="font-weight:600">${esc(p.nama)} ${lz(st)}</div><div class="caption">${esc(p.instansi)} · ${esc(p.jurusan || '-')}</div><div class="caption">Divisi ${esc(p.divisi || '-')} · Pembimbing ${esc(p.pembimbing || '-')}</div></div></div>
-    <div style="min-width:240px"><div class="caption">Periode PKL · ${fmtD(p.mulai)} – ${fmtD(p.selesai)}</div><div class="bar ${prog >= th ? 'ok' : ''}" style="margin:6px 0 4px"><i style="width:${prog}%"></i></div><div class="caption">Progres ${prog}% · pengajuan dibuka saat ≥ ${th}%</div></div></div></div>`;
+    <div style="min-width:240px"><div class="caption">Periode PKL · ${fmtD(p.mulai)} – ${fmtD(p.selesai)}</div><div class="bar ${prog >= th ? 'ok' : ''}" style="margin:6px 0 4px"><i style="width:${prog}%"></i></div><div class="caption">Progres logbook ${prog}% · periode ${periodPct(p)}% · pengajuan dibuka saat logbook ≥ ${th}% · <a href="#logbook">Isi logbook</a></div></div></div></div>`;
   let note = '';
   if (st === 'Revisi') note = `<div class="banner danger"><i class=fi-rr-triangle-warning></i> <span><b>Pembimbing meminta revisi.</b> ${esc(rq.catatan || '')}</span></div>`;
   else if (st === 'Diajukan') note = `<div class="banner info"><i class=fi-rr-clock></i> <span>Evaluasi diajukan ${fmtD(rq.diajukan)} dan sedang ditinjau oleh <b>${esc(p.pembimbing)}</b>.</span></div>`;
   else if (st === 'Disetujui') note = `<div class="banner ok"><i class=fi-rr-check-circle></i> <span>Evaluasi disetujui oleh <b>${esc(rq.oleh)}</b> pada ${fmtD(rq.disetujui)}.</span></div>`;
-  else if (!can) note = `<div class="banner warn"><i class=fi-rr-triangle-warning></i> <span>Pengajuan evaluasi dibuka saat progres periode PKL mencapai <b>${th}%</b>. Progres Anda saat ini <b>${prog}%</b>.</span></div>`;
+  else if (!can) note = `<div class="banner warn"><i class=fi-rr-triangle-warning></i> <span>Pengajuan evaluasi dibuka saat progres logbook (hari yang disetujui pembimbing) mencapai <b>${th}%</b>. Progres Anda saat ini <b>${prog}%</b>.</span></div>`;
   if (open) {
     const vals = rq?.self || {};
     const sliders = CRITERIA.map(c => { const v = vals[c.k] ?? 75; return `<div class="ev-crit"><div class="row" style="justify-content:space-between"><label class="lbl" for="es-${sl(c.k)}" style="margin:0"><b>${esc(c.k)}</b> <span class="caption">(${c.w}%)</span></label><b id="es-v-${sl(c.k)}">${v}</b></div><input type="range" id="es-${sl(c.k)}" min="0" max="100" value="${v}" ${can ? '' : 'disabled'} style="width:100%;accent-color:var(--primary)"></div>`; }).join('');
@@ -2668,7 +2817,7 @@ function certHTML(p, showGrades, no) {
 }
 reg('sertifikat', 'Sertifikat PKL', ['Manajemen PKL', 'Sertifikat'], () => `
   <div class="grid g-main"><div class="card"><div class="card-h"><h3>Generator sertifikat</h3></div><div class="card-b">
-    <div class="field"><label class="lbl" for="cPes">Peserta</label><select class="input" id="cPes">${PKL.filter(p => ['Aktif', 'Selesai'].includes(p.status)).map(p => `<option value="${p.id}">${esc(p.nama)} — ${esc(p.instansi)} · Evaluasi: ${evStatusOf(p.id)}</option>`).join('')}</select></div>
+    <div class="field"><label class="lbl" for="cPes">Peserta</label><select class="input" id="cPes">${PKL.filter(p => ['Aktif', 'Selesai'].includes(p.status)).map(p => `<option value="${p.id}">${esc(p.nama)} — ${esc(p.instansi)} · Evaluasi: ${evStatusOf(p.id)} · Logbook ${logStats(p).pct}%</option>`).join('')}</select></div>
     <div class="row field" style="justify-content:space-between;padding:10px;border:1px solid var(--border);border-radius:8px"><div><b>Transkrip Nilai</b><div class="caption" id="tgDesc"></div></div><label class="switch"><input type="checkbox" id="tgGrades" checked aria-label="Toggle transkrip nilai"><span></span></label></div>
     <div id="certPrev"></div></div>
     <div class="drawer-foot" style="justify-content:flex-end"><button class="btn btn-primary" id="certIssue">Terbitkan Sertifikat</button></div></div>
@@ -2676,14 +2825,15 @@ reg('sertifikat', 'Sertifikat PKL', ['Manajemen PKL', 'Sertifikat'], () => `
   const draw = () => {
     const p = PKL.find(x => x.id == $('#cPes').value), g = $('#tgGrades').checked;
     $('#tgDesc').textContent = g ? 'ON — sertifikat depan-belakang (nilai kompetensi)' : 'OFF — hanya keterangan menyelesaikan PKL';
-    const blocked = g && evStatusOf(p.id) !== 'Disetujui';
-    $('#certPrev').innerHTML = (blocked ? `<div class="banner danger"><i class=fi-rr-cross-circle></i> <span>Evaluasi berstatus <b>${evStatusOf(p.id)}</b>. Sertifikat dengan Transkrip Nilai hanya dapat diterbitkan setelah evaluasi <b>Disetujui</b>. Matikan toggle untuk menerbitkan tanpa nilai.</span></div>` : '') + certHTML(p, g, 'PRATINJAU');
+    const lb = logStats(p), lbLow = lb.pct < S.settings.logbookMin, blocked = lbLow || (g && evStatusOf(p.id) !== 'Disetujui');
+    $('#certPrev').innerHTML = (lbLow ? `<div class="banner danger"><i class=fi-rr-cross-circle></i> <span>Logbook disetujui baru <b>${lb.pct}%</b> (${lb.approved}/${lb.total} hari kerja). Sertifikat membutuhkan minimal <b>${S.settings.logbookMin}%</b>.</span></div>` : '') + (g && evStatusOf(p.id) !== 'Disetujui' ? `<div class="banner danger"><i class=fi-rr-cross-circle></i> <span>Evaluasi berstatus <b>${evStatusOf(p.id)}</b>. Sertifikat dengan Transkrip Nilai hanya dapat diterbitkan setelah evaluasi <b>Disetujui</b>. Matikan toggle untuk menerbitkan tanpa nilai.</span></div>` : '') + certHTML(p, g, 'PRATINJAU');
     $('#certIssue').disabled = blocked;
   };
   const hist = () => $('#certHist').innerHTML = CERTS.map(c => `<div class="row"><span style="font-size:22px"><i class=fi-rr-medal></i></span><div style="flex:1"><b>${esc(c.nama)}</b><div class="caption">${c.no} · ${fmtD(c.tgl)} · ${c.tampil ? 'dengan nilai' : 'tanpa nilai'}</div></div><button class="btn btn-sm" data-v="${c.no}">Verifikasi QR <span class="sim-badge">Simulasi</span></button></div>`).join('') || '<span class="muted">Belum ada.</span>';
   $('#cPes').onchange = draw; $('#tgGrades').onchange = draw; draw(); hist();
   $('#certIssue').onclick = () => {
     const p = PKL.find(x => x.id == $('#cPes').value), g = $('#tgGrades').checked;
+    if (logStats(p).pct < S.settings.logbookMin) { toast(`Logbook disetujui belum mencapai ${S.settings.logbookMin}% — sertifikat belum dapat diterbitkan`, 'error'); return; }
     if (g && evStatusOf(p.id) !== 'Disetujui') { toast('Evaluasi belum disetujui — sertifikat dengan nilai tidak dapat diterbitkan', 'error'); return; }
     const no = `CERT/ASTA/${TODAY.getFullYear()}/${String(S.settings.certNo++).padStart(3, '0')}`;
     CERTS.unshift({ no, placement: p.id, nama: p.nama, tampil: g, tgl: iso(TODAY), token: Math.random().toString(36).slice(2, 8) });
@@ -2824,7 +2974,7 @@ reg('pengaturan', 'Pengaturan', ['Pengaturan'], () => `
   const P = {
     lokasi: () => `<div class="card card-b"><div class="form-grid"><div class="field"><label class="lbl" for="sSsid">SSID kantor</label><input class="input" id="sSsid" value="${esc(s.ssid)}"></div><div class="field"><label class="lbl" for="sBssid">BSSID (untuk app native)</label><input class="input" id="sBssid" value="${esc(s.bssid)}"></div><div class="field"><label class="lbl" for="sIp">Public IP statis kantor</label><input class="input" id="sIp" value="${esc(s.officeIp)}"></div><div class="field"><label class="lbl" for="sRad">Radius WFH default (m)</label><input class="input" id="sRad" type="number" value="${s.wfhRadius}"></div></div><button class="btn btn-primary" id="sSave">Simpan</button></div>`,
     kebijakan: () => `<div class="card card-b"><div class="form-grid"><div class="field"><label class="lbl" for="sTh">Ambang jam malam</label><input class="input" id="sTh" type="time" value="${s.nightThreshold}"></div><div class="field"><label class="lbl" for="sComp">Kompensasi default</label><select class="input" id="sComp"><option value="carryover" ${s.compensation === 'carryover' ? 'selected' : ''}>Carryover (masuk lebih siang)</option><option value="insentif" ${s.compensation === 'insentif' ? 'selected' : ''}>Insentif lembur</option></select></div><div class="field"><label class="lbl" for="sApp">Approval klaim</label><select class="input" id="sApp"><option value="approval" ${s.claimMode === 'approval' ? 'selected' : ''}>Manual Manajer</option><option value="auto" ${s.claimMode === 'auto' ? 'selected' : ''}>Auto-approve jika ada commit/task</option></select></div><div class="field"><label class="lbl" for="sRate">Rate insentif / jam (Rp)</label><input class="input" id="sRate" type="number" value="${s.incentiveRate}"></div><div class="field"><label class="lbl" for="sMax">Batas jam insentif / bulan</label><input class="input" id="sMax" type="number" value="${s.incentiveMax}"></div></div><button class="btn btn-primary" id="sSave">Simpan</button></div>`,
-    pkl: () => `<div class="card card-b"><div class="form-grid"><div class="field"><label class="lbl" for="sQ">Kuota maksimal simultan</label><input class="input" id="sQ" type="number" min="1" value="${s.quotaMax}"></div><div class="field"><label class="lbl" for="sScope">Cakupan kuota</label><select class="input" id="sScope"><option value="global" ${s.pkgRule === 'global' ? 'selected' : ''}>Global</option><option value="divisi" ${s.pkgRule === 'divisi' ? 'selected' : ''}>Per divisi</option></select></div><div class="field"><label class="lbl" for="sEval">Ambang progres pengajuan evaluasi (%)</label><input class="input" id="sEval" type="number" min="0" max="100" value="${s.evalThreshold}"></div><div class="field full"><label class="row"><span class="switch"><input type="checkbox" id="sAuto" ${s.autoReject ? 'checked' : ''}><span></span></span> Auto-reject surat penolakan bila kuota penuh</label></div><div class="field full"><label class="lbl" for="sSign">Penandatangan digital</label><input class="input" id="sSign" value="${esc(s.signer)}"></div></div><button class="btn btn-primary" id="sSave">Simpan</button></div>`,
+    pkl: () => `<div class="card card-b"><div class="form-grid"><div class="field"><label class="lbl" for="sQ">Kuota maksimal simultan</label><input class="input" id="sQ" type="number" min="1" value="${s.quotaMax}"></div><div class="field"><label class="lbl" for="sScope">Cakupan kuota</label><select class="input" id="sScope"><option value="global" ${s.pkgRule === 'global' ? 'selected' : ''}>Global</option><option value="divisi" ${s.pkgRule === 'divisi' ? 'selected' : ''}>Per divisi</option></select></div><div class="field"><label class="lbl" for="sEval">Ambang progres logbook untuk evaluasi (%)</label><input class="input" id="sEval" type="number" min="0" max="100" value="${s.evalThreshold}"></div><div class="field"><label class="lbl" for="sLbMin">Minimal logbook disetujui untuk sertifikat (%)</label><input class="input" id="sLbMin" type="number" min="0" max="100" value="${s.logbookMin}"></div><div class="field full"><label class="row"><span class="switch"><input type="checkbox" id="sAuto" ${s.autoReject ? 'checked' : ''}><span></span></span> Auto-reject surat penolakan bila kuota penuh</label></div><div class="field full"><label class="lbl" for="sSign">Penandatangan digital</label><input class="input" id="sSign" value="${esc(s.signer)}"></div></div><button class="btn btn-primary" id="sSave">Simpan</button></div>`,
     payroll: () => `<div class="card card-b"><div class="banner warn" style="margin:0 0 12px"><i class=fi-rr-triangle-warning></i> <span>Placeholder konfigurasi, <b>bukan tax engine</b> (B-04). Perubahan hanya memengaruhi payroll berstatus Draft.</span></div><div class="form-grid">
       <div class="field"><label class="lbl" for="sKes">BPJS Kesehatan karyawan (% gaji pokok)</label><input class="input" id="sKes" type="number" min="0" max="10" step="0.1" value="${s.bpjsKes}"></div>
       <div class="field"><label class="lbl" for="sTk">BPJS Ketenagakerjaan JHT (% gaji pokok)</label><input class="input" id="sTk" type="number" min="0" max="10" step="0.1" value="${s.bpjsTk}"></div>
@@ -2856,7 +3006,7 @@ reg('pengaturan', 'Pengaturan', ['Pengaturan'], () => `
       if (setTab === 'lokasi') { s.ssid = $('#sSsid').value; s.bssid = $('#sBssid').value; s.officeIp = $('#sIp').value; s.wfhRadius = +$('#sRad').value; }
       if (setTab === 'kebijakan') { s.nightThreshold = $('#sTh').value; s.compensation = $('#sComp').value; s.claimMode = $('#sApp').value; s.incentiveRate = +$('#sRate').value; s.incentiveMax = +$('#sMax').value; }
       if (setTab === 'payroll') { const n = (id, max) => Math.min(max, Math.max(0, +$(id).value || 0)); s.bpjsKes = n('#sKes', 10); s.bpjsTk = n('#sTk', 10); s.pph21 = n('#sPph', 35); s.pphFreelance = n('#sPphF', 35); const d = PAYRUN.find(r => !r.frozen && r.status === 'Draft'); if (d) publishPayroll(d); }
-      if (setTab === 'pkl') { s.quotaMax = Math.max(1, +$('#sQ').value); s.pkgRule = $('#sScope').value; s.autoReject = $('#sAuto').checked; s.signer = $('#sSign').value; s.evalThreshold = Math.min(100, Math.max(0, +$('#sEval').value)); }
+      if (setTab === 'pkl') { s.quotaMax = Math.max(1, +$('#sQ').value); s.pkgRule = $('#sScope').value; s.autoReject = $('#sAuto').checked; s.signer = $('#sSign').value; s.evalThreshold = Math.min(100, Math.max(0, +$('#sEval').value)); s.logbookMin = Math.min(100, Math.max(0, +$('#sLbMin').value)); }
     });
   };
   $$('#setTabs button').forEach(b => {
@@ -2976,6 +3126,9 @@ _on('#btnNotif', 'onclick', () => {
   if (b.pengajuan && ['hr', 'manager'].includes(S.role)) items.push(`<div class="banner info"><i class=fi-rr-graduation-cap></i> ${b.pengajuan} pengajuan PKL baru</div>`);
   if (b.leave && ['hr', 'manager'].includes(S.role)) items.push(`<div class="banner warn"><i class=fi-rr-calendar-minus></i> ${b.leave} pengajuan cuti menunggu persetujuan</div>`);
   if (b.evaluasi) items.push(`<div class="banner info"><i class=fi-rr-star></i> ${b.evaluasi} evaluasi PKL menunggu persetujuan</div>`);
+  if (S.role === 'pembimbing' && b.logbook) items.push(`<div class="banner warn"><i class=fi-rr-book-alt></i> <a href="#logbook">${b.logbook} logbook PKL menunggu review</a></div>`);
+  if (['hr', 'pembimbing'].includes(S.role) && noLogThisWeek().length) items.push(`<div class="banner warn"><i class=fi-rr-book-alt></i> ${noLogThisWeek().length} peserta belum mengisi logbook minggu ini</div>`);
+  if (S.role === 'pkl' && b.logbook) items.push(`<div class="banner danger"><i class=fi-rr-book-alt></i> <a href="#logbook">${b.logbook} logbook perlu direvisi</a></div>`);
   if (b.workload && ['hr', 'manager'].includes(S.role)) items.push(`<div class="banner warn"><i class=fi-rr-moon></i> ${b.workload} klaim Workload Malam menunggu approval</div>`);
   const lvMe = leaveEmp();
   if (lvMe) LEAVES.filter(l => l.employee_id === lvMe.employee_id && ['Disetujui', 'Ditolak'].includes(l.status) && l.end >= iso(TODAY)).forEach(l =>
