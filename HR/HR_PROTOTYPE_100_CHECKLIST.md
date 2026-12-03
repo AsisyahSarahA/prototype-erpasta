@@ -583,14 +583,14 @@ Membuat prototype HR:
 - [x] Hapus font-size aneh/inline.
 - **File:** `HR/hr.html`, `HR/hr.css`
 
-### 4.3 — Komponen konsisten
-- [ ] Button: primary/secondary/danger/ghost, height 36 desktop/44 mobile.
-- [ ] Card: radius 12, padding 18–20.
-- [ ] Table: header sticky, row 12px, numeric right.
-- [ ] Form: label, help, error, required.
-- [ ] Badge/lozenge, tabs, toolbar, empty state, skeleton.
-- [ ] Modal/drawer: header/body/footer konsisten.
-- [ ] Toast: icon, color, close.
+### 4.3 — Komponen konsisten ✅ 2026-12-03
+- [x] Button: primary/secondary/danger/ghost, height 36 desktop/44 mobile.
+- [x] Card: radius 12, padding 18–20.
+- [x] Table: header sticky, row 12px, numeric right.
+- [x] Form: label, help, error, required.
+- [x] Badge/lozenge, tabs, toolbar, empty state, skeleton.
+- [x] Modal/drawer: header/body/footer konsisten.
+- [x] Toast: icon, color, close.
 - **File:** `HR/hr.css`, `HR/hr.js`
 
 ### 4.4 — Bersihkan inline style
@@ -735,6 +735,7 @@ Membuat prototype HR:
 | 2026-12-03 | 3 | 3.10 | Claude Code | `[x]` | checklist, worklog | Regresi penuh Fase 3 (Playwright, file://): smoke 22 route × 6 role tanpa pageerror; 3.1 cuti (ajukan → overlap ditolak → approve → feed PM 4 entri → dashboard & notif); 3.2 Employee 360 (7 tab, banner kontrak, Manager tanpa Payroll); 3.3 payroll 2 tab HR+Finance (Review → Approved live → Paid, THP Rp 91.782.409 sama); 3.4 rekrutmen → hire EMP-011; 3.5 logbook 82% → 86%; 3.6 laporan berubah saat data berubah + CSV; 3.7 integrasi gagal/retry; 3.8 template → sertifikat/surat + PDF A4 1 halaman; 3.9 notifikasi 6 role + status baca; 390px tanpa overflow | Fase 3 selesai kecuali PDF sebagai latar template (`[!]` B-03) dan editor geser field (versi lanjut) |
 | 2026-12-03 | 4 | 4.1 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | Hex di `hr.css` di luar `:root`: 0 (sebelumnya ±190); hex di `hr.js`: 3 yang disengaja (overlay error darurat, `canvas.fillStyle`, CSS slip HTML yang diunduh) dari ±80; diff piksel sebelum/sesudah 8 halaman 0,2–1,4% (Beranda 7,5% karena jam berjalan + gradasi hero); smoke 22 route × 6 role tanpa pageerror | Token font (heading Plus Jakarta Sans/body Inter/serif/script/mono), primary `#305BA3`, semantic success/warning/danger/info (+bg/soft/fg/border/strong), radius card 12 · control 8 · modal 16, shadow card/pop, spacing 4–32, palet avatar `--av-1..8`; `.card`, `.btn`, `.input`, `.modal` memakai token radius |
 | 2026-12-03 | 4 | 4.2 | Claude Code | `[x]` | `HR/hr.html`, `HR/hr.css`, `HR/hr.js` | Plus Jakarta Sans dimuat (`document.fonts.check` true); terukur: judul halaman Plus Jakarta 24/32, body Inter 14/22, tabel 13/20, caption 12/16, judul kartu 16/24; 12 halaman × 1440/768/390 tanpa overflow; smoke 22 route × 6 role tanpa pageerror | Token skala `--fs-*`/`--lh-*`; heading, tombol, subnav, angka KPI & jam memakai `--font-heading`; ukuran pecahan (10.5/12.5/13.5px) dihapus; semua `font-size` px inline di `hr.js` diganti token; sisa px di CSS hanya ukuran khusus (ikon, kertas sertifikat, avatar) |
+| 2026-12-03 | 4 | 4.3 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | Terukur: tombol 36px desktop / 44px di 390px, kartu radius 12 + padding 18/20, sel tabel padding 12px; kolom numerik (gaji/tunjangan/THP/beban) otomatis rata kanan + tabular-nums; 25 label wajib memakai `.req`; toast punya ikon berwarna + tombol tutup (tertutup saat diklik); smoke 132 kunjungan tanpa pageerror; 390px tanpa overflow | Varian tombol primary/secondary/danger (outline + `.solid`)/ghost/success + focus-visible; `.help` untuk teks bantuan; header modal/drawer seragam, footer kosong disembunyikan; badge/tabs/toolbar/empty state/skeleton sudah ada dan memakai token |
 
 ---
 

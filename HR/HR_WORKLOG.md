@@ -166,3 +166,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check`; Playwright: font termuat, ukuran terukur sesuai, 12 halaman × 3 lebar tanpa overflow, smoke 132 kunjungan tanpa pageerror.
 - Next step: 4.3 Komponen konsisten.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 4.3 Komponen konsisten
+- Task: Tombol 36px (44px ≤820px), varian secondary/ghost/danger solid + focus-visible; input 36/44px; kartu padding 18/20; sel tabel padding 12px, kolom numerik otomatis rata kanan di `paintTable` (deteksi isi sel Rp/angka/%/jam/SP); `.req` untuk 25 label wajib, `.help` untuk teks bantuan; header modal/drawer seragam, footer modal kosong disembunyikan; toast dengan ikon berwarna per tipe + tombol tutup.
+- File berubah: `HR/hr.css`, `HR/hr.js`, `HR/hr.html` (cache v=14), checklist, worklog.
+- Validasi: `node --check`; Playwright mengukur ukuran komponen, toast bisa ditutup, smoke 132 kunjungan tanpa pageerror, 390px tanpa overflow.
+- Next step: 4.4 Bersihkan inline style.
+- Blocker: tidak ada.

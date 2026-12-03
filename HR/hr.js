@@ -569,9 +569,10 @@ document.addEventListener('click', e => {
 function toast(msg, type = 'info') {
   const el = document.createElement('div');
   el.className = `toast ${type}`; el.setAttribute('role', 'status');
-  el.innerHTML = `<span>${{ success: '<i class=fi-rr-check-circle></i>', error: '<i class=fi-rr-cross-circle></i>', warn: '<i class=fi-rr-triangle-warning></i>', info: '<i class=fi-rr-info></i>' }[type]}</span><span>${msg}</span>`;
+  el.innerHTML = `<span class="t-ic" aria-hidden="true">${{ success: '<i class=fi-rr-check-circle></i>', error: '<i class=fi-rr-cross-circle></i>', warn: '<i class=fi-rr-triangle-warning></i>', info: '<i class=fi-rr-info></i>' }[type] || '<i class=fi-rr-info></i>'}</span><span class="t-msg">${msg}</span><button class="t-x" type="button" aria-label="Tutup notifikasi"><i class=fi-rr-cross-small></i></button>`;
   $('#toasts').appendChild(el);
-  setTimeout(() => { el.style.opacity = 0; el.style.transition = '.3s'; setTimeout(() => el.remove(), 300); }, 3600);
+  const kill = () => { if (!el.isConnected) return; el.style.opacity = 0; el.style.transition = '.3s'; setTimeout(() => el.remove(), 300); };
+  $('.t-x', el).onclick = kill; setTimeout(kill, 4200);
 }
 function simToast(msg, type = 'info') { toast('Simulasi: ' + msg, type); }
 function audit(aksi, entitas, detail) {
@@ -640,6 +641,9 @@ function paintTable(id) {
   if (t.sort) rows = [...rows].sort((a, b) => (a[t.sort] > b[t.sort] ? 1 : a[t.sort] < b[t.sort] ? -1 : 0) * t.dir);
   const pages = Math.max(1, Math.ceil(rows.length / t.size)); t.page = Math.min(t.page, pages);
   const slice = rows.slice((t.page - 1) * t.size, t.page * t.size);
+  const cellTxt = (c, r) => String(c.fmt ? c.fmt(r) : r[c.k] ?? '').replace(/<[^>]*>/g, '').trim();
+  const numCol = c => slice.length && slice.every(r => /^(Rp\s?)?[-+−]?[\d.,]+\s?(%|jam|hari|SP)?$|^[—–-]$/.test(cellTxt(c, r))) && slice.some(r => /\d/.test(cellTxt(c, r)));
+  t.cols.forEach(c => { if (!/\br\b/.test(c.cls || '') && numCol(c)) c.cls = ((c.cls || '') + ' r').trim(); });
   const filters = typeof t.toolbar === 'function' ? t.toolbar() : '';
   host.innerHTML = `
     <div class="toolbar">
@@ -954,7 +958,7 @@ reg('dailylog', 'Daily Log', ['Absensi', 'Daily Log'], () => `
     <div class="card"><div class="card-h"><h3>Progres kerja hari ini</h3>${S.attendance ? lz(S.attendance.mode) : lz('Belum presensi', 'warning')}</div>
       <form class="card-b" id="logForm" novalidate>
         ${!S.attendance ? '<div class="banner warn"><i class=fi-rr-triangle-warning></i> <span>Anda belum presensi. Log tetap bisa disimpan, tetapi lakukan presensi di <a href="#presensi">Presensi Saya</a>.</span></div>' : ''}
-        <div class="field"><label class="lbl" for="logSum">Ringkasan kerja *</label><textarea class="input" id="logSum" placeholder="Apa yang Anda selesaikan hari ini?"></textarea><div class="err">Isi ringkasan, tautan task, atau commit.</div></div>
+        <div class="field"><label class="lbl" for="logSum">Ringkasan kerja <span class="req" aria-hidden="true">*</span></label><textarea class="input" id="logSum" placeholder="Apa yang Anda selesaikan hari ini?"></textarea><div class="err">Isi ringkasan, tautan task, atau commit.</div></div>
         <div class="form-grid">
           <div class="field"><label class="lbl" for="logTask">Tautan task </label><input class="input" id="logTask" placeholder="ASTA-231 atau URL"></div>
           <div class="field"><label class="lbl" for="logCommit">Tautan commit / PR</label><input class="input" id="logCommit" placeholder="github.com/org/repo/pull/12"></div>
@@ -1044,10 +1048,10 @@ reg('cuti', 'Cuti & Izin', ['Absensi', 'Cuti & Izin'], () => {
       <div class="card"><div class="card-h"><h3>Ajukan cuti / izin</h3></div>
         <form class="card-b" id="lvForm" novalidate>
           <div class="form-grid">
-            <div class="field"><label class="lbl" for="lvType">Jenis *</label><select class="input" id="lvType">${Object.entries(LEAVE_TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
-            <div class="field"><label class="lbl" for="lvStart">Mulai *</label><input class="input" type="date" id="lvStart" value="${iso(TODAY)}"></div>
-            <div class="field"><label class="lbl" for="lvEnd">Selesai *</label><input class="input" type="date" id="lvEnd" value="${iso(TODAY)}"></div>
-            <div class="field full"><label class="lbl" for="lvReason">Alasan *</label><input class="input" id="lvReason" placeholder="Contoh: acara keluarga"><div class="err">Wajib diisi</div></div>
+            <div class="field"><label class="lbl" for="lvType">Jenis <span class="req" aria-hidden="true">*</span></label><select class="input" id="lvType">${Object.entries(LEAVE_TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+            <div class="field"><label class="lbl" for="lvStart">Mulai <span class="req" aria-hidden="true">*</span></label><input class="input" type="date" id="lvStart" value="${iso(TODAY)}"></div>
+            <div class="field"><label class="lbl" for="lvEnd">Selesai <span class="req" aria-hidden="true">*</span></label><input class="input" type="date" id="lvEnd" value="${iso(TODAY)}"></div>
+            <div class="field full"><label class="lbl" for="lvReason">Alasan <span class="req" aria-hidden="true">*</span></label><input class="input" id="lvReason" placeholder="Contoh: acara keluarga"><div class="err">Wajib diisi</div></div>
           </div>
           <div class="banner info" style="margin:12px 0 0"><i class=fi-rr-info></i> <span>Maksimal ${LEAVE_QUOTA} hari cuti tahunan per tahun. Pengajuan tidak boleh tumpang tindih.</span></div>
           <div class="row" style="margin-top:10px"><button class="btn btn-primary" type="submit">Kirim pengajuan</button><span class="caption">Approval oleh HR atau Manager.</span></div>
@@ -1370,8 +1374,8 @@ reg('rekap', 'Rekap Tim', ['Absensi', 'Rekap Tim'], () => `
 /* ===== Karyawan ===== */
 function empForm(e = {}) {
   return `<form id="empForm" class="form-grid" novalidate>
-    <div class="field"><label class="lbl" for="eNama">Nama *</label><input class="input" id="eNama" value="${esc(e.nama)}"><div class="err">Wajib diisi</div></div>
-    <div class="field"><label class="lbl" for="eEmail">Email *</label><input class="input" id="eEmail" type="email" value="${esc(e.email)}"><div class="err">Email tidak valid</div></div>
+    <div class="field"><label class="lbl" for="eNama">Nama <span class="req" aria-hidden="true">*</span></label><input class="input" id="eNama" value="${esc(e.nama)}"><div class="err">Wajib diisi</div></div>
+    <div class="field"><label class="lbl" for="eEmail">Email <span class="req" aria-hidden="true">*</span></label><input class="input" id="eEmail" type="email" value="${esc(e.email)}"><div class="err">Email tidak valid</div></div>
     <div class="field"><label class="lbl" for="eTipe">Tipe pekerja</label><select class="input" id="eTipe">${['Tetap', 'Freelance', 'PKL'].map(t => `<option ${e.tipe === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="field"><label class="lbl" for="eTim">Tim</label><input class="input" id="eTim" value="${esc(e.tim || 'Engineering')}"></div>
     <div class="field"><label class="lbl" for="eJab">Jabatan</label><input class="input" id="eJab" value="${esc(e.jabatan)}"></div>
@@ -1499,7 +1503,7 @@ function jobForm(j = {}) {
   return `<form id="jobForm" class="stack" style="gap:16px" novalidate>
     <div class="form-grid">
       <div class="field full">
-        <label class="lbl" for="jJudul">Posisi / Judul Lowongan *</label>
+        <label class="lbl" for="jJudul">Posisi / Judul Lowongan <span class="req" aria-hidden="true">*</span></label>
         <input class="input" id="jJudul" value="${esc(j.judul || '')}" placeholder="Contoh: Senior Backend Engineer">
         <div class="err">Wajib diisi</div>
       </div>
@@ -1898,8 +1902,8 @@ function offerForm(a, done) {
   const leads = EMP.filter(e => e.status === 'Aktif' && e.tipe === 'Tetap');
   openModal(`Offer — ${a.nama}`, `<form class="form-grid" novalidate>
     <div class="field"><label class="lbl" for="oTipe">Tipe</label><select class="input" id="oTipe">${['Tetap', 'Freelance'].map(t => `<option ${o.tipe === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-    <div class="field"><label class="lbl" for="oNom" id="oNomL">Gaji pokok / bulan *</label><input class="input" id="oNom" type="number" min="0" step="50000" value="${o.nominal || (j?.level === 'Senior' ? 14000000 : 9000000)}"><div class="err">Isi nominal lebih dari 0</div></div>
-    <div class="field"><label class="lbl" for="oMulai">Tanggal mulai *</label><input class="input" id="oMulai" type="date" min="${iso(TODAY)}" value="${o.mulai || start}"><div class="err">Tanggal mulai tidak boleh sebelum hari ini</div></div>
+    <div class="field"><label class="lbl" for="oNom" id="oNomL">Gaji pokok / bulan <span class="req" aria-hidden="true">*</span></label><input class="input" id="oNom" type="number" min="0" step="50000" value="${o.nominal || (j?.level === 'Senior' ? 14000000 : 9000000)}"><div class="err">Isi nominal lebih dari 0</div></div>
+    <div class="field"><label class="lbl" for="oMulai">Tanggal mulai <span class="req" aria-hidden="true">*</span></label><input class="input" id="oMulai" type="date" min="${iso(TODAY)}" value="${o.mulai || start}"><div class="err">Tanggal mulai tidak boleh sebelum hari ini</div></div>
     <div class="field"><label class="lbl" for="oAtasan">Atasan</label><select class="input" id="oAtasan">${leads.map(e => `<option ${(o.atasan || 'Bagas Prakoso') === e.nama ? 'selected' : ''}>${esc(e.nama)}</option>`).join('')}</select></div>
     <div class="field full"><label class="lbl" for="oCat">Catatan offer</label><input class="input" id="oCat" value="${esc(o.catatan || '')}" placeholder="Benefit, masa probation, dll."></div>
   </form>`, '<button class="btn" id="oCancel">Batal</button><button class="btn btn-primary" id="oSave">Simpan Offer</button>');
@@ -1953,8 +1957,8 @@ function applicantDrawer(a, redraw = render, tab = 'profil') {
         <div class="caption">${esc(v.interviewer)} · ${esc(v.mode)}${v.link ? ` · <a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.link)}</a>` : ''}</div></div>
         ${v.status === 'Terjadwal' && iv ? `<div class="row" style="gap:6px"><button class="btn btn-sm" data-ivdone="${v.id}">Selesai</button><button class="btn btn-sm" data-ivcancel="${v.id}">Batal</button></div>` : ''}</div>`).join('') : '<div class="caption">Belum ada jadwal interview.</div>'}
       ${hr && !closed ? `<div class="sep"></div><h3 style="margin-bottom:8px">Jadwalkan interview</h3><div class="form-grid">
-        <div class="field"><label class="lbl" for="ivTgl">Tanggal *</label><input class="input" type="date" id="ivTgl" min="${iso(TODAY)}" value="${dOff(1)}"><div class="err">Tanggal minimal hari ini</div></div>
-        <div class="field"><label class="lbl" for="ivJam">Jam *</label><input class="input" type="time" id="ivJam" value="10:00"><div class="err">Isi jam</div></div>
+        <div class="field"><label class="lbl" for="ivTgl">Tanggal <span class="req" aria-hidden="true">*</span></label><input class="input" type="date" id="ivTgl" min="${iso(TODAY)}" value="${dOff(1)}"><div class="err">Tanggal minimal hari ini</div></div>
+        <div class="field"><label class="lbl" for="ivJam">Jam <span class="req" aria-hidden="true">*</span></label><input class="input" type="time" id="ivJam" value="10:00"><div class="err">Isi jam</div></div>
         <div class="field"><label class="lbl" for="ivBy">Interviewer</label><select class="input" id="ivBy">${EMP.filter(e => e.status === 'Aktif' && e.tipe === 'Tetap').map(e => `<option ${e.nama === 'Bagas Prakoso' ? 'selected' : ''}>${esc(e.nama)}</option>`).join('')}</select></div>
         <div class="field"><label class="lbl" for="ivMode">Mode</label><select class="input" id="ivMode">${INTERVIEW_MODES.map(m => `<option>${m}</option>`).join('')}</select></div>
         <div class="field full"><label class="lbl" for="ivLink">Link meeting (wajib untuk Online)</label><input class="input" id="ivLink" placeholder="https://meet…"><div class="err">Link https:// wajib untuk interview online</div></div>
@@ -2193,12 +2197,12 @@ function publicPklForm() {
         <div class="form-section-body">
           <div class="form-grid">
             <div class="field">
-              <label class="lbl" for="fNama">Nama Lengkap Siswa / Mahasiswa *</label>
+              <label class="lbl" for="fNama">Nama Lengkap Siswa / Mahasiswa <span class="req" aria-hidden="true">*</span></label>
               <input class="input" id="fNama" placeholder="Contoh: Muhammad Kevin Alamsyah">
               <div class="err">Nama pemohon wajib diisi</div>
             </div>
             <div class="field">
-              <label class="lbl" for="fInst">Asal Sekolah / Kampus / Politeknik *</label>
+              <label class="lbl" for="fInst">Asal Sekolah / Kampus / Politeknik <span class="req" aria-hidden="true">*</span></label>
               <input class="input" id="fInst" list="instList" placeholder="Contoh: SMKN 1 Jakarta">
               <datalist id="instList">
                 <option value="SMKN 1 Jakarta">
@@ -2213,7 +2217,7 @@ function publicPklForm() {
               <div class="err">Nama instansi wajib diisi</div>
             </div>
             <div class="field">
-              <label class="lbl" for="fJur">Jurusan / Program Studi *</label>
+              <label class="lbl" for="fJur">Jurusan / Program Studi <span class="req" aria-hidden="true">*</span></label>
               <input class="input" id="fJur" placeholder="Contoh: Rekayasa Perangkat Lunak (RPL)">
               <div class="err">Jurusan wajib diisi</div>
             </div>
@@ -2226,12 +2230,12 @@ function publicPklForm() {
               </select>
             </div>
             <div class="field">
-              <label class="lbl" for="fKon">Email Kontak Aktif (Instansi / Siswa) *</label>
+              <label class="lbl" for="fKon">Email Kontak Aktif (Instansi / Siswa) <span class="req" aria-hidden="true">*</span></label>
               <input class="input" id="fKon" type="email" placeholder="Contoh: nadin@smkn1.sch.id">
               <div class="err">Format email tidak valid</div>
             </div>
             <div class="field">
-              <label class="lbl" for="fHp">Nomor WhatsApp / Handphone *</label>
+              <label class="lbl" for="fHp">Nomor WhatsApp / Handphone <span class="req" aria-hidden="true">*</span></label>
               <input class="input" id="fHp" type="tel" placeholder="Contoh: 0812-3456-7890" value="0812-">
               <div class="err">Nomor kontak wajib diisi</div>
             </div>
@@ -2248,12 +2252,12 @@ function publicPklForm() {
         <div class="form-section-body">
           <div class="form-grid">
             <div class="field">
-              <label class="lbl" for="fMulai">Tanggal Mulai PKL *</label>
+              <label class="lbl" for="fMulai">Tanggal Mulai PKL <span class="req" aria-hidden="true">*</span></label>
               <input class="input" id="fMulai" type="date" value="${defaultStart}">
               <div class="caption" style="margin-top:3px;color:var(--text-muted)">Jadwal hari pertama magang</div>
             </div>
             <div class="field">
-              <label class="lbl" for="fSelesai">Tanggal Selesai PKL *</label>
+              <label class="lbl" for="fSelesai">Tanggal Selesai PKL <span class="req" aria-hidden="true">*</span></label>
               <input class="input" id="fSelesai" type="date" value="${defaultEnd}">
               <div class="err">Tanggal selesai harus setelah tanggal mulai</div>
             </div>
@@ -2273,7 +2277,7 @@ function publicPklForm() {
         <div class="form-section-body">
           <!-- Drop Area -->
           <div class="field">
-            <label class="lbl">Surat Permohonan Resmi dari Sekolah / Kampus *</label>
+            <label class="lbl">Surat Permohonan Resmi dari Sekolah / Kampus <span class="req" aria-hidden="true">*</span></label>
             <div class="drop-zone-enhanced" id="dropZone">
               <input type="file" id="fFile" accept="application/pdf" hidden>
               <div id="dropContent">
@@ -2656,9 +2660,9 @@ reg('logbook', 'Logbook PKL', ['Manajemen PKL', 'Logbook'], () => {
       </div></div>
       <div class="card" id="lbFormCard"><div class="card-h"><h3>${edit ? 'Perbaiki logbook' : 'Isi logbook harian'}</h3></div><div class="card-b">
         ${edit ? `<div class="banner info"><i class=fi-rr-comment></i> <span>${esc(edit.komentar)}</span></div>` : ''}
-        <div class="field"><label class="lbl" for="lbTgl">Tanggal *</label><input class="input" type="date" id="lbTgl" min="${p.mulai}" max="${[iso(TODAY), p.selesai].sort()[0]}" value="${edit?.tgl || iso(TODAY)}"><div class="err">Tanggal di dalam periode PKL, tidak di masa depan, dan belum diisi</div></div>
-        <div class="field"><label class="lbl" for="lbJam">Jam kerja *</label><input class="input" type="number" id="lbJam" min="1" max="12" value="${edit?.jam || 8}"><div class="err">1–12 jam</div></div>
-        <div class="field"><label class="lbl" for="lbAkt">Aktivitas *</label><textarea class="input" id="lbAkt" rows="4" placeholder="Apa yang dikerjakan, hasilnya, dan kendalanya…">${esc(edit?.aktivitas || '')}</textarea><div class="err">Minimal 20 karakter</div></div>
+        <div class="field"><label class="lbl" for="lbTgl">Tanggal <span class="req" aria-hidden="true">*</span></label><input class="input" type="date" id="lbTgl" min="${p.mulai}" max="${[iso(TODAY), p.selesai].sort()[0]}" value="${edit?.tgl || iso(TODAY)}"><div class="err">Tanggal di dalam periode PKL, tidak di masa depan, dan belum diisi</div></div>
+        <div class="field"><label class="lbl" for="lbJam">Jam kerja <span class="req" aria-hidden="true">*</span></label><input class="input" type="number" id="lbJam" min="1" max="12" value="${edit?.jam || 8}"><div class="err">1–12 jam</div></div>
+        <div class="field"><label class="lbl" for="lbAkt">Aktivitas <span class="req" aria-hidden="true">*</span></label><textarea class="input" id="lbAkt" rows="4" placeholder="Apa yang dikerjakan, hasilnya, dan kendalanya…">${esc(edit?.aktivitas || '')}</textarea><div class="err">Minimal 20 karakter</div></div>
         <div class="field"><label class="lbl" for="lbFile">Bukti foto/PDF (opsional, maks 2 MB)</label><input class="input" type="file" id="lbFile" accept=".png,.jpg,.jpeg,.pdf"><div class="err">Hanya PNG/JPG/PDF maks 2 MB</div></div>
         <div class="field"><label class="lbl" for="lbLink">atau link bukti (opsional)</label><input class="input" id="lbLink" placeholder="https://github.com/…/pull/12" value="${edit && /^https:/.test(edit.bukti) ? esc(edit.bukti) : ''}"><div class="err">Link harus diawali https://</div></div>
         <div class="row" style="gap:8px"><button class="btn btn-primary" id="lbSave"><i class="fi-rr-paper-plane"></i> ${edit ? 'Kirim ulang' : 'Kirim ke pembimbing'}</button>${edit ? '<button class="btn" id="lbCancel">Batal</button>' : ''}</div>
@@ -2699,7 +2703,7 @@ reg('logbook', 'Logbook PKL', ['Manajemen PKL', 'Logbook'], () => {
   $$('[data-lbok]').forEach(b => b.onclick = () => lbDecide([b.dataset.lbok], 'Disetujui'));
   $$('[data-lbrev]').forEach(b => b.onclick = () => {
     const l = LOGBOOK.find(x => x.id === b.dataset.lbrev);
-    openModal(`Minta revisi — ${fmtD(l.tgl)}`, `<div class="ev-quote" style="margin-bottom:12px">${esc(l.aktivitas)}</div><div class="field"><label class="lbl" for="lbKom">Komentar untuk peserta *</label><textarea class="input" id="lbKom" rows="3" placeholder="Apa yang perlu diperbaiki?"></textarea><div class="err">Minimal 10 karakter</div></div>`,
+    openModal(`Minta revisi — ${fmtD(l.tgl)}`, `<div class="ev-quote" style="margin-bottom:12px">${esc(l.aktivitas)}</div><div class="field"><label class="lbl" for="lbKom">Komentar untuk peserta <span class="req" aria-hidden="true">*</span></label><textarea class="input" id="lbKom" rows="3" placeholder="Apa yang perlu diperbaiki?"></textarea><div class="err">Minimal 10 karakter</div></div>`,
       '<button class="btn" id="lbKC">Batal</button><button class="btn btn-primary" id="lbKS">Minta revisi</button>');
     $('#lbKC').onclick = closeModal;
     $('#lbKS').onclick = () => { const k = $('#lbKom').value.trim(); $('#lbKom').closest('.field').classList.toggle('has-err', k.length < 10); if (k.length < 10) return; closeModal(); lbDecide([l.id], 'Revisi', k); };
@@ -2951,7 +2955,7 @@ function uploadDesign(type, replace) {
     <div id="dzStat" class="caption" role="status" aria-live="polite" style="margin-top:8px"></div>
     <div class="dz-bar" hidden><i id="dzBar"></i></div>
     <div id="dzMsg"></div>
-    ${replace ? '' : `<div class="form-grid" style="margin-top:12px"><div class="field"><label class="lbl" for="dtName">Nama template *</label><input class="input" id="dtName" value="${esc(T.nama)} ${DTPL.filter(t => t.type === type).length + 1}"><div class="err">Wajib diisi</div></div>
+    ${replace ? '' : `<div class="form-grid" style="margin-top:12px"><div class="field"><label class="lbl" for="dtName">Nama template <span class="req" aria-hidden="true">*</span></label><input class="input" id="dtName" value="${esc(T.nama)} ${DTPL.filter(t => t.type === type).length + 1}"><div class="err">Wajib diisi</div></div>
       <div class="field"><label class="lbl" for="dtPreset">Preset posisi field</label><select class="input" id="dtPreset">${Object.entries(T.presets).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
       <div class="field full"><span class="lbl">Field yang ditampilkan</span><div class="row" style="flex-wrap:wrap;gap:6px">${T.fields.map(f => `<label class="chip"><input type="checkbox" data-fld="${f}" checked> ${DTPL_FIELD[f]}</label>`).join('')}</div></div></div>`}
     <div id="dzPrev" style="margin-top:12px"></div>`,
