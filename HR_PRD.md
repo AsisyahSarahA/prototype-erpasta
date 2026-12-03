@@ -631,6 +631,8 @@ integration_sync_status(integration_key[pm_employee_feed|pm_leave_feed|pm_time_l
 
 Status dihitung dari kecocokan data, bukan sekadar flag: feed karyawan = jumlah karyawan aktif non-PKL yang diterima PM; feed cuti = jumlah cuti disetujui; time log = setiap `time_log_id` di Daily Log harus ada di PM; payroll = run & status di Finance sama dengan HR. Retry hanya HR (Finance boleh retry payroll), tercatat di audit dan event `integration.retry`. Prototype: feed karyawan `localStorage['asta.hr.employee.feed']`.
 
+Kontrak PM → HR time log (HR-100 5.5): PM adalah satu-satunya master time log. Feed `{updated_at, time_logs:[{time_log_id, employee_id, user_id, project_id, task_id, duration_hours, work_date, approval_status: Draft|Submitted|Approved|Rejected, source}]}`; HR hanya menghitung `Approved` (jam alokasi proyek, payroll freelancer). Jam approved yang berubah memicu hitung ulang payroll run DRAFT dan publikasi ulang ke Finance; run REVIEW/APPROVED/PAID dibekukan. Identitas: PM membaca feed karyawan HR dan memakai nama/kapasitas HR untuk `employee_id` yang sama (peran proyek & penugasan tetap milik PM). Prototype: `localStorage['asta.pm.timelog.feed']` diterbitkan `MP/vanilla/src/state/store.js`; HR memakai seed cadangan identik bila PM belum pernah dibuka. Produksi: event `time_log.approved` / API, bukan localStorage.
+
 **Desain template dokumen (HR-100 3.8):**
 
 ```text

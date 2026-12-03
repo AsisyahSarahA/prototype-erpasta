@@ -240,3 +240,13 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check`; t54 5/5, a11y 0/0, smoke 132 kunjungan, t360/t33/t36b/t37/t38 tanpa pageerror.
 - Next step: 5.5 Cross-module.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 5.5 Cross-module
+- Task: Tes lintas modul `t55` dengan HR, PM (`MP/vanilla`) dan Finance dimuat dari origin http yang sama (server lokal sementara) agar bridge localStorage benar-benar berbagi.
+- Temuan & perbaikan: (1) identitas ganda: PM menamai EMP-001..005 berbeda dari HR → `mockData.js` membaca `asta.hr.employee.feed` (nama, kapasitas, status cuti dari HR; peran proyek/penugasan tetap PM); (2) time log: 6 log yang dirujuk HR tidak ada di PM dan HR punya salinan sendiri → seed PM dilengkapi, `store.js` menerbitkan `asta.pm.timelog.feed` setiap `timeLogs` berubah, HR membaca feed itu (seed cadangan identik bila PM belum dibuka), status integrasi menyebut sumbernya; (3) jam approved baru tidak sampai ke Finance → HR menerbitkan ulang bridge payroll saat run masih Draft (Review/Paid tetap beku).
+- Hasil: t55 7/7 (feed karyawan, cuti, time log, THP tetap, jam baru → Draft & Finance, Review → Approved → Paid live, tidak ada data bertentangan).
+- File berubah: `HR/hr.js`, `MP/vanilla/src/data/mockData.js`, `MP/vanilla/src/state/store.js`, `HR_PRD.md`, checklist, worklog.
+- Validasi: `node --check`; t55 7/7; smoke 132, t33, t53 13/13, t360, t37 tanpa pageerror.
+- Next step: 5.6 Dokumentasi.
+- Koordinasi: perubahan di `MP/` (konsumsi feed karyawan HR, feed time log) menyentuh modul PM; mohon konfirmasi pemilik modul PM. Nama anggota di demo PM kini mengikuti HR.
+- Blocker: tidak ada.

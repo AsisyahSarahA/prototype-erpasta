@@ -161,11 +161,25 @@ const NIGHT = [
   { id: 3, nama: 'Bagas Prakoso', tgl: dOff(0), waktu: '22:10', alasan: 'Review arsitektur SSO sebelum rilis', jam: 1, tipe: 'Carryover', status: 'Pending' }
 ];
 
-// Kontrak mock PM: HR hanya membaca time log yang sudah disetujui PM.
-const PM_TIME_LOGS = [
-  { time_log_id: 'TL-2026-10-007', employee_id: 'EMP-007', user_id: 'USR-007', project_id: 'PRJ-MOB-01', task_id: 'TASK-MOB-API', duration_hours: 96, approval_status: 'Approved' },
-  { time_log_id: 'TL-2026-10-008', employee_id: 'EMP-008', user_id: 'USR-008', project_id: 'PRJ-DSG-01', task_id: 'TASK-DSG-ASSET', duration_hours: 64, approval_status: 'Approved' }
+// Kontrak PM → HR (HR-100 5.5): PM = master time log. HR membaca feed `asta.pm.timelog.feed`
+// (diterbitkan MP/vanilla/src/state/store.js); bila PM belum pernah dibuka, dipakai seed cadangan
+// yang IDENTIK dengan INITIAL_TIME_LOGS di MP/vanilla/src/data/mockData.js. Hanya log Approved yang dihitung.
+const PM_TIMELOG_FEED_KEY = 'asta.pm.timelog.feed';
+const PM_TIME_LOGS_SEED = [
+  { time_log_id: 'TL-2026-10-001', employee_id: 'EMP-004', user_id: 'user-dev-3', project_id: 'proj-perpustakaan', task_id: 'task-lib-102', duration_hours: 6.5, approval_status: 'Approved' },
+  { time_log_id: 'TL-2026-10-002', employee_id: 'EMP-003', user_id: 'user-dev-2', project_id: 'proj-perpustakaan', task_id: 'task-lib-103', duration_hours: 4, approval_status: 'Draft' },
+  { time_log_id: 'TL-2026-10-003', employee_id: 'EMP-003', user_id: 'user-dev-2', project_id: 'PRJ-WEB-01', task_id: 'ASTA-212', duration_hours: 7.5, approval_status: 'Approved' },
+  { time_log_id: 'TL-2026-10-004', employee_id: 'EMP-004', user_id: 'user-dev-3', project_id: 'PRJ-ERP-01', task_id: 'ASTA-219', duration_hours: 8, approval_status: 'Approved' },
+  { time_log_id: 'TL-2026-10-005', employee_id: 'EMP-005', user_id: 'user-qa', project_id: 'PRJ-CRM-01', task_id: 'ASTA-205', duration_hours: 6, approval_status: 'Approved' },
+  { time_log_id: 'TL-2026-10-006', employee_id: 'EMP-006', user_id: null, project_id: 'PRJ-ERP-01', task_id: 'ASTA-221', duration_hours: 8, approval_status: 'Approved' },
+  { time_log_id: 'TL-2026-10-007', employee_id: 'EMP-007', user_id: null, project_id: 'PRJ-MOB-01', task_id: 'TASK-MOB-API', duration_hours: 96, approval_status: 'Approved' },
+  { time_log_id: 'TL-2026-10-008', employee_id: 'EMP-008', user_id: null, project_id: 'PRJ-DSG-01', task_id: 'TASK-DSG-ASSET', duration_hours: 64, approval_status: 'Approved' }
 ];
+const readPmTimeLogs = () => { try { const f = JSON.parse(localStorage.getItem(PM_TIMELOG_FEED_KEY) || 'null'); return f && Array.isArray(f.time_logs) ? f : null; } catch (_) { return null; } };
+let PM_TIME_SOURCE = 'seed';
+const PM_TIME_LOGS = [];
+function loadPmTimeLogs() { const f = readPmTimeLogs(); PM_TIME_LOGS.splice(0, PM_TIME_LOGS.length, ...(f ? f.time_logs : PM_TIME_LOGS_SEED)); PM_TIME_SOURCE = f ? 'feed' : 'seed'; }
+loadPmTimeLogs();
 const approvedPmHours = employeeId => PM_TIME_LOGS.filter(l => l.employee_id === employeeId && l.approval_status === 'Approved').reduce((sum, l) => sum + l.duration_hours, 0);
 const absenceDays = { 3: 0, 4: 1, 5: 0, 6: 2 };
 
@@ -526,10 +540,10 @@ const INTEGRATIONS = {
     if (f.length !== n) return { status: 'error', at: INTEG_META.pm_leave?.at, error: `Feed usang: PM menerima ${f.length} cuti, HR punya ${n} cuti disetujui` };
     return { status: 'success', at: INTEG_META.pm_leave?.at, detail: `${n} cuti disetujui` };
   } },
-  pm_time: { nama: 'Time log approved', arah: 'PM → HR', retry: () => { INTEG_META.pm_time = { at: new Date().toISOString() }; }, check: () => {
+  pm_time: { nama: 'Time log approved', arah: 'PM → HR', retry: () => { loadPmTimeLogs(); INTEG_META.pm_time = { at: new Date().toISOString() }; }, check: () => {
     const missing = LOGS.filter(l => l.time_log_id && !PM_TIME_LOGS.some(t => t.time_log_id === l.time_log_id));
     return missing.length ? { status: 'error', at: INTEG_META.pm_time.at, error: `${missing.length} time log dari Daily Log belum diterima dari PM (${missing.slice(0, 3).map(l => l.time_log_id).join(', ')}${missing.length > 3 ? '…' : ''})` }
-      : { status: 'success', at: INTEG_META.pm_time.at, detail: `${PM_TIME_LOGS.length} time log approved` };
+      : { status: 'success', at: INTEG_META.pm_time.at, detail: `${PM_TIME_LOGS.filter(t => t.approval_status === 'Approved').length} time log approved · sumber ${PM_TIME_SOURCE === 'feed' ? 'feed PM' : 'seed cadangan (PM belum dibuka)'}` };
   } },
   fin_pay: { nama: 'Payroll', arah: 'HR ⇄ Finance', retry: () => { applyPayBridge(); publishPayroll(); }, check: () => {
     const b = readPayBridge(), r = PAYRUN.find(x => !x.frozen);
@@ -3571,6 +3585,12 @@ restoreDemo();
 applyPayBridge();
 { const d = PAYRUN.find(r => !r.frozen); if (d && (d.status === 'Draft' || readPayBridge().payroll_run_id !== d.id)) publishPayroll(d); }
 window.addEventListener('storage', ev => {
+  if (ev.key === PM_TIMELOG_FEED_KEY) {
+    // Jam approved PM berubah → payroll Draft dihitung ulang dan bridge Finance diterbitkan ulang (run yang sudah Review/Paid dibekukan).
+    loadPmTimeLogs(); INTEG_META.pm_time = { at: new Date().toISOString() };
+    const run = PAYRUN.find(r => !r.frozen); if (run && run.status === 'Draft') publishPayroll(run);
+    render(); return;
+  }
   if (ev.key !== PAY_BRIDGE_KEY) return;
   if (applyPayBridge()) { persistDemo(); toast('Status payroll diperbarui dari Finance', 'info'); }
   if (['payroll', 'payslip'].includes(currentRoute())) render();
