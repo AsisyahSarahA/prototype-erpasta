@@ -250,3 +250,16 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Next step: 5.6 Dokumentasi.
 - Koordinasi: perubahan di `MP/` (konsumsi feed karyawan HR, feed time log) menyentuh modul PM; mohon konfirmasi pemilik modul PM. Nama anggota di demo PM kini mengikuti HR.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 5.6 Dokumentasi (ringkasan fase)
+- Ringkasan HR-100:
+  - Fase 0 (OpenCode): keputusan D-01..D-10 dikunci, tanggal demo 2026-12-03, identitas default Rina Anggraini, cuti & template upload masuk scope.
+  - Fase 1: identitas tunggal, tanggal & KPI dari data, presensi per user, payroll konsisten, state demo `asta.hr.demo.v1` + reset.
+  - Fase 2: navigasi role-aware (subnav + Lainnya), guard route, responsive & a11y dasar.
+  - Fase 3: Cuti & Izin, Employee 360, payroll breakdown + bridge Finance, rekrutmen → hire, logbook PKL, laporan berbasis data, panel integrasi, upload template, notification center.
+  - Fase 4: token desain, tipografi, komponen, inline style 363 → 125, print A4, WCAG AA, visual QA.
+  - Fase 5: matrix 22 route × 6 role (64 OK / 68 denied / 0 error), responsive 4 viewport, data integrity 13/13 (badge Cuti diperbaiki), aksesibilitas keyboard/ARIA, lintas modul 7/7 (identitas & time log tunggal).
+- Dokumen: `HR/HR_REPAIR_CHECKLIST.md` (progress + log HR-100), `HR_PRD.md` §26, checklist §11 (B-06..B-08). CLAUDE.md/AGENTS.md sudah menunjuk HR-100.
+- Tetap `[!]` backend: SEC-001..004, B-02 auth, B-03 PDF latar template, B-04 pajak/BPJS, B-05 storage template. DOC-004/006 sudah diputuskan.
+- Next step: 5.7 Baseline & handoff.
+- Blocker: tidak ada.
