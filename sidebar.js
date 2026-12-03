@@ -362,6 +362,10 @@
                 <span class="nav-sub-dot"></span>
                 <span>Daily Log</span>
               </a>
+              <a href="${prefix}HR/hr.html#cuti" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "cuti" ? "active" : ""}" data-module="hr" data-sub="cuti" onclick="window.navigateToModuleSubpage('hr', 'cuti', '${prefix}HR/hr.html#cuti', event)">
+                <span class="nav-sub-dot"></span>
+                <span>Cuti & Izin</span>
+              </a>
 
               <a href="${prefix}HR/hr.html#workload" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "workload" ? "active" : ""}" data-module="hr" data-sub="workload" onclick="window.navigateToModuleSubpage('hr', 'workload', '${prefix}HR/hr.html#workload', event)">
                 <span class="nav-sub-dot"></span>
@@ -376,7 +380,7 @@
               <div class="nav-label" style="padding-left:48px; opacity:0.6; margin-top:8px; font-size:10px;">MANAJEMEN</div>
               <a href="${prefix}HR/hr.html#karyawan" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "karyawan" ? "active" : ""}" data-module="hr" data-sub="karyawan" onclick="window.navigateToModuleSubpage('hr', 'karyawan', '${prefix}HR/hr.html#karyawan', event)">
                 <span class="nav-sub-dot"></span>
-                <span>Data Karyawan</span>
+                <span>Karyawan</span>
               </a>
               <a href="${prefix}HR/hr.html#lowongan" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "lowongan" ? "active" : ""}" data-module="hr" data-sub="lowongan" onclick="window.navigateToModuleSubpage('hr', 'lowongan', '${prefix}HR/hr.html#lowongan', event)">
                 <span class="nav-sub-dot"></span>
@@ -400,6 +404,10 @@
                 <span class="nav-sub-dot"></span>
                 <span>Peserta Aktif</span>
               </a>
+              <a href="${prefix}HR/hr.html#logbook" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "logbook" ? "active" : ""}" data-module="hr" data-sub="logbook" onclick="window.navigateToModuleSubpage('hr', 'logbook', '${prefix}HR/hr.html#logbook', event)">
+                <span class="nav-sub-dot"></span>
+                <span>Logbook PKL</span>
+              </a>
               <a href="${prefix}HR/hr.html#evaluasi" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "evaluasi" ? "active" : ""}" data-module="hr" data-sub="evaluasi" onclick="window.navigateToModuleSubpage('hr', 'evaluasi', '${prefix}HR/hr.html#evaluasi', event)">
                 <span class="nav-sub-dot"></span>
                 <span>Evaluasi PKL</span>
@@ -407,6 +415,15 @@
               <a href="${prefix}HR/hr.html#sertifikat" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "sertifikat" ? "active" : ""}" data-module="hr" data-sub="sertifikat" onclick="window.navigateToModuleSubpage('hr', 'sertifikat', '${prefix}HR/hr.html#sertifikat', event)">
                 <span class="nav-sub-dot"></span>
                 <span>Sertifikat PKL</span>
+              </a>
+              <div class="nav-label" style="padding-left:48px; opacity:0.6; margin-top:8px; font-size:10px;">PAYROLL</div>
+              <a href="${prefix}HR/hr.html#payroll" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "payroll" ? "active" : ""}" data-module="hr" data-sub="payroll" onclick="window.navigateToModuleSubpage('hr', 'payroll', '${prefix}HR/hr.html#payroll', event)">
+                <span class="nav-sub-dot"></span>
+                <span>Payroll</span>
+              </a>
+              <a href="${prefix}HR/hr.html#payslip" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "payslip" ? "active" : ""}" data-module="hr" data-sub="payslip" onclick="window.navigateToModuleSubpage('hr', 'payslip', '${prefix}HR/hr.html#payslip', event)">
+                <span class="nav-sub-dot"></span>
+                <span>Slip Gaji Saya</span>
               </a>
 
               <div class="nav-label" style="padding-left:48px; opacity:0.6; margin-top:8px; font-size:10px;">Laporan</div>
@@ -417,11 +434,15 @@
               </a>
               <a href="${prefix}HR/hr.html#laporan" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "laporan" ? "active" : ""}" data-module="hr" data-sub="laporan" onclick="window.navigateToModuleSubpage('hr', 'laporan', '${prefix}HR/hr.html#laporan', event)">
                 <span class="nav-sub-dot"></span>
-                <span>Laporan HR</span>
+                <span>Laporan</span>
               </a>
               <a href="${prefix}HR/hr.html#pengaturan" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "pengaturan" ? "active" : ""}" data-module="hr" data-sub="pengaturan" onclick="window.navigateToModuleSubpage('hr', 'pengaturan', '${prefix}HR/hr.html#pengaturan', event)">
                 <span class="nav-sub-dot"></span>
                 <span>Pengaturan HR</span>
+              </a>
+              <a href="${prefix}HR/hr.html#profil" class="nav-sub-btn ${activeModule === "hr" && activeSubpage === "profil" ? "active" : ""}" data-module="hr" data-sub="profil" onclick="window.navigateToModuleSubpage('hr', 'profil', '${prefix}HR/hr.html#profil', event)">
+                <span class="nav-sub-dot"></span>
+                <span>Profil Pengguna</span>
               </a>
             </div>
           </div>

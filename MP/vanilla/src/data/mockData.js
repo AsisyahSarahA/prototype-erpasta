@@ -577,6 +577,52 @@ INITIAL_MEMBERS.forEach((member) => {
   member.leaveHoursThisWeek = member.onLeave ? member.capacityHoursPerWeek : 0;
 });
 
+// Prototype bridge HR -> PM: cuti yang disetujui di HR (localStorage
+// `asta.hr.leave.feed`, ditulis oleh HR/hr.js) mengurangi kapasitas minggu ini.
+(function applyHrLeaveFeed() {
+  let feed = [];
+  try { feed = JSON.parse(localStorage.getItem("asta.hr.leave.feed") || "[]"); } catch (_) { return; }
+  if (!Array.isArray(feed) || !feed.length) return;
+  const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const weekDays = Array.from({ length: 5 }, (_, i) => isoDay(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)));
+  const today = isoDay(now);
+  INITIAL_MEMBERS.forEach((member) => {
+    const mine = feed.filter((l) => l.employee_id === member.employeeId);
+    if (!mine.length) return;
+    const leaveDays = weekDays.filter((d) => mine.some((l) => l.start_date <= d && l.end_date >= d)).length;
+    const hoursPerDay = (member.capacityHoursPerWeek || 40) / 5;
+    member.leaveHoursThisWeek = Math.max(member.leaveHoursThisWeek, Math.round(leaveDays * hoursPerDay));
+    if (mine.some((l) => l.start_date <= today && l.end_date >= today)) {
+      member.onLeave = true;
+      member.availabilityStatus = "leave";
+    }
+    member.hrLeaves = mine.map((l) => ({ startDate: l.start_date, endDate: l.end_date }));
+  });
+})();
+
+// Prototype bridge HR -> PM (HR-100 5.5): HR = master identitas karyawan. Feed
+// `asta.hr.employee.feed` (ditulis HR/hr.js) menimpa nama, kapasitas & status anggota
+// dengan employeeId yang sama, agar tidak ada dua nama berbeda untuk satu EMP-xxx.
+// Peran proyek, skill PM, dan penugasan tetap milik PM.
+(function applyHrEmployeeFeed() {
+  let feed = null;
+  try { feed = JSON.parse(localStorage.getItem("asta.hr.employee.feed") || "null"); } catch (_) { return; }
+  const list = feed && Array.isArray(feed.employees) ? feed.employees : [];
+  if (!list.length) return;
+  INITIAL_MEMBERS.forEach((member) => {
+    const e = list.find((x) => x.employee_id === member.employeeId);
+    if (!e) { member.hrStatus = "not_in_hr"; return; }
+    member.pmName = member.name;
+    member.name = e.nama;
+    member.hrJobTitle = e.role;
+    member.hrStatus = "synced";
+    if (e.capacity_weekly_hours) member.capacityHoursPerWeek = e.capacity_weekly_hours;
+    if (e.availability === "Cuti" && !member.onLeave) { member.onLeave = true; member.availabilityStatus = "leave"; }
+  });
+})();
+
 // Prototype bridge: PM consumes this feed from HR, while HR/Finance consume
 // approved time logs. In production this becomes API/event data, not a second master.
 const INITIAL_TIME_LOGS = [
@@ -600,6 +646,74 @@ const INITIAL_TIME_LOGS = [
     hours: 4,
     workDate: "2026-10-21",
     approvalStatus: "draft",
+    source: "pm_timer"
+  },
+  // HR-100 5.5: PM = satu-satunya master time log. Log yang dirujuk Daily Log HR dan
+  // jam freelancer (payroll HR) ada di sini; HR membaca lewat feed `asta.pm.timelog.feed`.
+  {
+    timeLogId: "TL-2026-10-003",
+    employeeId: "EMP-003",
+    userId: "user-dev-2",
+    projectId: "PRJ-WEB-01",
+    taskId: "ASTA-212",
+    hours: 7.5,
+    workDate: "2026-12-02",
+    approvalStatus: "approved",
+    source: "pm_timer"
+  },
+  {
+    timeLogId: "TL-2026-10-004",
+    employeeId: "EMP-004",
+    userId: "user-dev-3",
+    projectId: "PRJ-ERP-01",
+    taskId: "ASTA-219",
+    hours: 8,
+    workDate: "2026-12-02",
+    approvalStatus: "approved",
+    source: "pm_timer"
+  },
+  {
+    timeLogId: "TL-2026-10-005",
+    employeeId: "EMP-005",
+    userId: "user-qa",
+    projectId: "PRJ-CRM-01",
+    taskId: "ASTA-205",
+    hours: 6,
+    workDate: "2026-12-01",
+    approvalStatus: "approved",
+    source: "pm_timer"
+  },
+  {
+    timeLogId: "TL-2026-10-006",
+    employeeId: "EMP-006",
+    userId: null,
+    projectId: "PRJ-ERP-01",
+    taskId: "ASTA-221",
+    hours: 8,
+    workDate: "2026-12-02",
+    approvalStatus: "approved",
+    source: "pm_timer"
+  },
+  {
+    timeLogId: "TL-2026-10-007",
+    employeeId: "EMP-007",
+    userId: null,
+    projectId: "PRJ-MOB-01",
+    taskId: "TASK-MOB-API",
+    hours: 96,
+    workDate: "2026-11-30",
+    approvalStatus: "approved",
+    source: "pm_timer"
+  },
+  {
+    timeLogId: "TL-2026-10-008",
+    employeeId: "EMP-008",
+    userId: null,
+    projectId: "PRJ-DSG-01",
+    taskId: "TASK-DSG-ASSET",
+    hours: 64,
+    workDate: "2026-11-30",
+    approvalStatus: "approved",
     source: "pm_timer"
   }
 ];

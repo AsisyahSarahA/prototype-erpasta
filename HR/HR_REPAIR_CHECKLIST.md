@@ -2,6 +2,8 @@
 
 Dokumen ini adalah sumber status utama untuk pekerjaan perbaikan modul HR dan integrasinya dengan Project Management (PM) serta Finance.
 
+> **Checklist eksekusi aktif:** `HR/HR_PROTOTYPE_100_CHECKLIST.md` (HR-100). Dokumen ini menyimpan riwayat audit dan item backend yang terblokir; HR-100 menyimpan rencana kerja Fase 0-5 dan log progres.
+
 ## Status
 
 - `[x]` Selesai
@@ -19,6 +21,7 @@ Catatan: status `Selesai` pada bagian audit berarti masalah sudah diverifikasi, 
 - [x] Menemukan route Workload Malam yang salah.
 - [x] Menemukan duplikasi kepemilikan Payroll antara HR dan Finance.
 - [x] Perbaikan prototype HR dan bridge HR–PM–Finance selesai. Item produksi/backend diberi status blocked.
+- [x] HR-100 (`HR/HR_PROTOTYPE_100_CHECKLIST.md`) Fase 0–5 dieksekusi 2026-12-03: cuti, Employee 360, payroll breakdown, rekrutmen, logbook PKL, laporan, panel integrasi, upload template, notifikasi, design system, QA & freeze. Sisa: item `[!]` backend (bagian F) dan penerimaan demo oleh user.
 
 ## A. Perbaikan Kritis Modul HR
 
@@ -156,16 +159,17 @@ Catatan: status `Selesai` pada bagian audit berarti masalah sudah diverifikasi, 
   - `PRD_Finance.md`: detail Finance.
   - `MASTER_PROMPT_ERP.md`: urutan implementasi teknis.
 
-- [!] **DOC-004 — Hapus duplikasi resume PM**
-  - Pilih salah satu dari `resume_module_MP.md` dan `MP/docs/resume_module_MP.md`.
+- [x] **DOC-004 — Hapus duplikasi resume PM**
+  - Keputusan: simpan `MP/docs/resume_module_MP.md`; hapus duplikat di root.
+  - Validasi: kedua file identik (SHA256 sama) sebelum penghapusan; tidak ada referensi lain ke path root.
 
 - [x] **DOC-005 — Tetapkan lokasi HR PRD**
   - Satu lokasi aktif yang tersedia: `HR_PRD.md` di root project. `HR/HR_PRD.md` sudah tidak digunakan.
 
-- [!] **DOC-006 — Putuskan scope Finance**
-  - `PRD.md` masih memuat Fixed Asset, Taxation, dan Budgeting.
-  - `PRD_Finance.md` menyatakan fitur tersebut dihapus.
-  - Development tidak boleh dimulai sebelum satu keputusan scope dipilih.
+- [x] **DOC-006 — Putuskan scope Finance**
+  - Keputusan 2026-12-03: Finance mengikuti **versi lengkap** (`PRD.md`) — termasuk Fixed Asset, Taxation, dan Budgeting/Costing.
+  - `PRD_Finance.md` §6 diperbarui: penghapusan fitur dibatalkan; status menjadi "belum diimplementasikan", bukan dihapus.
+  - Rekonsiliasi Bank Otomatis tetap ditunda karena tidak termasuk daftar scope lengkap `PRD.md`.
 
 ## F. Keamanan dan Kesiapan Produksi
 
@@ -178,8 +182,9 @@ Catatan: status `Selesai` pada bagian audit berarti masalah sudah diverifikasi, 
 - [!] **SEC-003 — Lindungi data sensitif**
   - Dokumen KTP/NPWP, koordinat WFH, gaji, slip, dan data pelamar memerlukan RBAC, enkripsi, dan audit.
 
-- [!] **SEC-004 — Bedakan prototype dan integrasi nyata**
-  - Tombol sinkronisasi, email, PDF, QR, SSO, Jira, GitHub, Slack, dan LinkedIn harus diberi status simulasi sampai backend tersedia.
+- [~] **SEC-004 — Bedakan prototype dan integrasi nyata**
+  - Prototype 2026-12-03: banner "Mode demo", badge "Simulasi", dan toast "Simulasi:" untuk email, sinkronisasi, PDF, QR, pengumuman, ekspor, dan lamaran.
+  - Sisa: integrasi nyata dan status per tombol saat backend tersedia.
 
 ## G. Acceptance Test Sebelum Development Dimulai
 
@@ -263,3 +268,16 @@ Jika sesi dilanjutkan dengan pesan **“lanjut”**, baca dokumen ini terlebih d
 - Keputusan default yang dikunci: attendance IP/GPS, threshold Workload Malam 22:00, quota PKL prototype 5, evaluasi gate 80%, HR membuat Draft payroll, Finance melakukan Review/Approved/Paid.
 - Batas yang masih configurable: stack backend, provider eksternal, IP kantor final, signer/TTE, retention, dan aturan pajak detail.
 
+### 2026-12-03 - HR-100 Fase 0–5 (OpenCode + Claude Code)
+
+- Status: seluruh task prototype HR-100 selesai dan tervalidasi otomatis (Playwright); detail per task di `HR/HR_PROTOTYPE_100_CHECKLIST.md` §10 dan `HR/HR_WORKLOG.md`.
+- Bagian C/D diverifikasi ulang lintas modul (HR-100 5.5): PM kini membaca feed karyawan HR (identitas tunggal per `employee_id`), PM menerbitkan feed time log `asta.pm.timelog.feed` yang dibaca HR, jam approved baru menghitung ulang payroll Draft dan bridge Finance; Review → Approved → Paid tampil live di HR.
+- DOC-004 dan DOC-006 sudah diputuskan (`[x]`).
+- Tetap `[!]` (butuh backend/keputusan, tidak dianggap selesai karena simulasi): SEC-001 authorization server-side (B-02), SEC-002 validasi upload/storage privat/virus scan (B-05), SEC-003 enkripsi & audit data sensitif, SEC-004 integrasi nyata per tombol (prototype sudah berlabel Simulasi), B-03 render PDF latar template, B-04 engine pajak/BPJS.
+- Koordinasi terbuka: perubahan bridge di `MP/vanilla` perlu dikonfirmasi pemilik modul PM; radius kartu/tombol MP (16/10) berbeda dari spesifikasi HR (12/8).
+
+### 2026-12-04 - HR-100 diterima
+
+- User menerima demo HR-100; Fase 5 selesai.
+- Bridge `MP/vanilla` disetujui user (B-06). Radius kartu HR disamakan dengan MP: 16px (B-07).
+- Item `[!]` backend di bagian F tetap terbuka.

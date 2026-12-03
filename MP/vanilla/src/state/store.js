@@ -8,6 +8,23 @@ import { validateStatusTransition, getCanonicalStatus } from "../utils/workflow.
 import { swalValidation, swalError, swalSuccess } from "../utils/swal.js";
 import { INITIAL_TIME_LOGS } from "../data/mockData.js";
 
+// HR-100 5.5: bridge PM -> HR. PM adalah master time log; HR (Daily Log, jam approved,
+// payroll freelancer) membaca `asta.pm.timelog.feed`. Produksi: API/event, bukan localStorage.
+const PM_TIMELOG_FEED_KEY = "asta.pm.timelog.feed";
+function publishTimeLogFeed(logs) {
+  try {
+    const status = { approved: "Approved", draft: "Draft", submitted: "Submitted", rejected: "Rejected" };
+    localStorage.setItem(PM_TIMELOG_FEED_KEY, JSON.stringify({
+      updated_at: new Date().toISOString(),
+      time_logs: (logs || []).map((l) => ({
+        time_log_id: l.timeLogId, employee_id: l.employeeId, user_id: l.userId || null, project_id: l.projectId,
+        task_id: l.taskId, duration_hours: Number(l.hours || 0), work_date: l.workDate,
+        approval_status: status[l.approvalStatus] || l.approvalStatus, source: l.source
+      }))
+    }));
+  } catch (_) { /* storage penuh / tidak tersedia: HR memakai seed cadangan */ }
+}
+
 class Store {
   constructor() {
     this.state = {
@@ -146,6 +163,7 @@ class Store {
     };
 
     this.listeners = new Set();
+    publishTimeLogFeed(this.state.timeLogs);
   }
 
   getState() {
@@ -169,6 +187,7 @@ class Store {
 
   setState(partialState) {
     this.state = { ...this.state, ...partialState };
+    if (partialState && "timeLogs" in partialState) publishTimeLogFeed(this.state.timeLogs);
     this.notify();
   }
 

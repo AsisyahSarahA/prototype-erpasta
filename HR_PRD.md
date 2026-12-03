@@ -2,6 +2,8 @@
 # HR Product Requirements Document (PRD)
 
 > **Dokumen acuan utama backend HR.** Versi prototype yang menjadi baseline: `HR/hr.html` + `HR/hr.js`. Bagian 1-15 mempertahankan kebutuhan produk awal; **Bagian 16-26 adalah spesifikasi implementasi final dan wajib dibaca sebelum backend dibuat**. Jika ada perbedaan, bagian final ini dan kontrak data lintas modul menjadi acuan.
+>
+> **Checklist eksekusi aktif:** `HR/HR_PROTOTYPE_100_CHECKLIST.md` (HR-100) — status task, gate per fase, dan log antar-agent.
 
 **Versi:** 2.0 — Prototype parity + Backend blueprint  
 **Status:** Ready for backend design, dengan provider eksternal tetap configurable  
@@ -37,7 +39,7 @@ Perbedaan utama dari software HR konvensional: presensi tidak lagi berfokus pada
 - Manajemen performa/OKR penuh
 - Learning Management System
 - Integrasi pajak langsung ke pemerintah (hanya ekspor data)
-- Manajemen cuti & izin
+- ~~Manajemen cuti & izin~~ → **Dipindah ke v1.0 (minimal)** pada 2026-12-03: saldo, pengajuan, approval, kalender tim, dan feed kapasitas ke PM. Detail: `HR/HR_PROTOTYPE_100_CHECKLIST.md` §3.1.
 - Pengganti Project Management Tool (Jira/ClickUp), hanya terintegrasi
 
 ## 4. Persona & Hak Akses
@@ -255,7 +257,7 @@ GROUP BY d;
 |---|---|:-:|
 | SET-01 | Manajemen role & permission (RBAC) | P0 |
 | SET-02 | Konfigurasi lokasi kantor (SSID/BSSID/IP), radius WFH, ambang jam malam, **ambang progres untuk pengajuan evaluasi PKL** (default 80%) | P0 |
-| SET-03 | Template dokumen (surat, sertifikat, slip gaji) | P1 |
+| SET-03 | Template dokumen (surat, sertifikat, slip gaji): template teks + **upload desain (PNG/JPG/PDF)** dengan versi aktif, preview, dan audit | P1 |
 | SET-04 | Audit log seluruh aksi sensitif | P0 |
 | SET-05 | Integrasi (Jira/Trello/ClickUp, GitHub/GitLab, Slack, LinkedIn, Email) | P1 |
 | SET-06 | Notifikasi (in-app, email, push) | P1 |
@@ -563,6 +565,90 @@ employee_availability(employee_id, week_start, capacity_hours, leave_hours, allo
 
 `employee_code` adalah `employee_id` lintas modul; `users.id` adalah `user_id`. Nama hanya display field, bukan foreign key.
 
+**Cuti & Izin (v1 minimal):**
+
+```text
+leave_requests(leave_id, employee_id, type[tahunan|sakit|izin], start_date, end_date,
+               days, reason, status[Menunggu|Disetujui|Ditolak], approver_user_id,
+               decided_at, created_at)
+leave_balances(employee_id, year, quota_days=12, used_days, remaining_days)
+```
+
+**Employee 360 (kontrak & aset):**
+
+```text
+employee_contracts(contract_id, employee_id, type[PKWTT|PKWT|Freelance|PKL], start_date,
+                   end_date NULL, probation_end NULL, status, document_id)
+employee_assets(asset_id, employee_id, label, handed_over_at, returned_at)
+onboarding_tasks(employee_id, task, done_at)
+```
+
+Alert kontrak: `end_date - today <= 30` → danger, `<= 60` → warning (PKL dikecualikan dari banner karyawan; ditangani modul PKL). Tab Payroll hanya untuk HR/Finance; riwayat payroll dan jam proyek dibaca dari Finance/PM, bukan disalin ke HR.
+
+**Payroll bridge HR ⇄ Finance (HR-100 3.3):**
+
+```text
+payroll_runs(payroll_run_id, period, status[DRAFT|REVIEW|APPROVED|PAID], total_gross, total_deduction,
+             total_net, employee_count, journal_entry_id, last_synced_at, sync_status)
+payroll_lines(payroll_run_id, employee_id, items_json, deductions_json, gross, deduction, net)  -- dibekukan saat REVIEW
+payroll_approvals(payroll_run_id, status, actor_user_id, module[HR|Finance], at)
+payroll_deduction_settings(tenant_id, bpjs_kes_pct, bpjs_tk_pct, pph21_pct, pph_freelance_pct)  -- placeholder, bukan tax engine (B-04)
+```
+
+Aturan: DRAFT dihitung live oleh HR; HR mengirim REVIEW (baris dibekukan); Finance hanya APPROVED lalu PAID, tidak boleh melompat. Perubahan pengaturan potongan hanya memengaruhi run DRAFT. Prototype: `localStorage['asta.hr.payroll.sync']` = payload run + `lines` + `history`; Finance (`finance/finance.js`) membaca/menulis status, HR mendengarkan event `storage` dan menganggap status bridge lebih tinggi daripada penyimpanan demo lokal.
+
+**Rekrutmen (HR-100 3.4):**
+
+```text
+applicants(applicant_id, person_id, job_id, name, email, phone, source[Career page|LinkedIn|Referral|Job fair|Lainnya],
+           education, experience, skills, cv_file_id, stage, applied_at, employee_id NULL)
+applicant_stage_history(applicant_id, from_stage NULL, to_stage, actor_user_id, note, at)
+interviews(interview_id, applicant_id, date, time, interviewer_employee_id, mode[Online|Onsite|Telepon], meeting_link, status[Terjadwal|Selesai|Batal])
+scorecards(applicant_id, technical, communication, culture_fit, recommendation[Lanjut|Tahan|Tolak], actor_user_id, at)
+applicant_notes(applicant_id, actor_user_id, text, at)
+offers(applicant_id, employment_type[Tetap|Freelance], amount, start_date, manager_employee_id, note, actor_user_id, at)
+```
+
+Aturan: email + posisi unik untuk lamaran aktif; CV PDF/DOC maks 2 MB (parsing CV = simulasi, backend nanti); interview Online wajib link https; menjadwalkan interview dari Applied/Screening memindahkan stage ke Interview; Hired hanya lewat offer → konversi (`employeeIdentity()`, `person_id` dipertahankan, email yang sudah ada dihubungkan, bukan diduplikasi); Hired terkunci; setiap perpindahan stage dicatat (siapa, kapan, dari → ke) dan memancarkan event `applicant.stage_changed` / `employee.hired`. HR mengelola pelamar; Manager boleh scorecard & catatan. Karyawan baru masuk payroll Draft hanya bila tanggal mulai ≤ akhir periode.
+
+**Logbook PKL (HR-100 3.5):**
+
+```text
+pkl_logbooks(logbook_id, pkl_id, date, activity, hours, evidence_file_id NULL, evidence_url NULL,
+             status[Menunggu|Disetujui|Revisi], mentor_comment, reviewed_by_user_id, reviewed_at, created_at)
+  UNIQUE(pkl_id, date)
+pkl_settings(tenant_id, eval_min_logbook_pct DEFAULT 80, cert_min_logbook_pct DEFAULT 70)
+```
+
+Aturan: satu entri per peserta per tanggal, tanggal di dalam periode PKL dan tidak di masa depan; aktivitas minimal 20 karakter, 1–12 jam; bukti PNG/JPG/PDF maks 2 MB atau link https (opsional). Pembimbing peserta (atau HR) menyetujui atau meminta revisi dengan komentar; entri Revisi diperbaiki peserta lalu kembali Menunggu. Progres peserta = jumlah hari logbook Disetujui / hari kerja (Sen–Jum) periode PKL. Pengajuan evaluasi dibuka bila progres ≥ `eval_min_logbook_pct`; sertifikat (dengan atau tanpa nilai) hanya terbit bila progres ≥ `cert_min_logbook_pct`, dan versi dengan nilai tetap mensyaratkan evaluasi Disetujui. Event: `pkl.logbook.submitted`, `pkl.logbook.reviewed`. Dashboard HR/pembimbing menampilkan peserta aktif tanpa logbook sejak Senin minggu berjalan.
+
+**Status integrasi HR–PM–Finance (HR-100 3.7):**
+
+```text
+integration_sync_status(integration_key[pm_employee_feed|pm_leave_feed|pm_time_log|finance_payroll], direction,
+                        status[success|error|not_configured], last_synced_at, last_error, retried_by_user_id, retried_at)
+```
+
+Status dihitung dari kecocokan data, bukan sekadar flag: feed karyawan = jumlah karyawan aktif non-PKL yang diterima PM; feed cuti = jumlah cuti disetujui; time log = setiap `time_log_id` di Daily Log harus ada di PM; payroll = run & status di Finance sama dengan HR. Retry hanya HR (Finance boleh retry payroll), tercatat di audit dan event `integration.retry`. Prototype: feed karyawan `localStorage['asta.hr.employee.feed']`.
+
+Kontrak PM → HR time log (HR-100 5.5): PM adalah satu-satunya master time log. Feed `{updated_at, time_logs:[{time_log_id, employee_id, user_id, project_id, task_id, duration_hours, work_date, approval_status: Draft|Submitted|Approved|Rejected, source}]}`; HR hanya menghitung `Approved` (jam alokasi proyek, payroll freelancer). Jam approved yang berubah memicu hitung ulang payroll run DRAFT dan publikasi ulang ke Finance; run REVIEW/APPROVED/PAID dibekukan. Identitas: PM membaca feed karyawan HR dan memakai nama/kapasitas HR untuk `employee_id` yang sama (peran proyek & penugasan tetap milik PM). Prototype: `localStorage['asta.pm.timelog.feed']` diterbitkan `MP/vanilla/src/state/store.js`; HR memakai seed cadangan identik bila PM belum pernah dibuka. Produksi: event `time_log.approved` / API, bukan localStorage.
+
+**Desain template dokumen (HR-100 3.8):**
+
+```text
+document_templates(template_id, tenant_id, type[sertifikat_pkl|surat_penerimaan_pkl|surat_penolakan_pkl|surat_offer],
+                   name, file_id, mime[image/png|image/jpeg|application/pdf], width_px, height_px, orientation[portrait|landscape],
+                   paper_size DEFAULT 'A4', preset, fields_json, version, is_active, uploaded_by_user_id, updated_at)
+  UNIQUE(tenant_id, type) WHERE is_active
+files: storage privat  tenants/{tenant_id}/document-templates/{template_id}/v{version}.{ext}  (virus scan sebelum dipakai)
+```
+
+Endpoint: `GET /hr/document-templates?type=` · `POST /hr/document-templates` (multipart; validasi MIME + magic bytes, ≤ 5 MB, satu halaman untuk PDF) · `PUT /hr/document-templates/{id}/file` (ganti file, version+1) · `POST /hr/document-templates/{id}/activate` · `POST /hr/document-templates/reset?type=` · `DELETE /hr/document-templates/{id}`. RBAC: hanya HR Admin untuk tulis; HR/Finance/Manager baca.
+
+Kontrak render PDF: input `{template_id | default, type, data{nama, instansi, jurusan, periode, nomor, nilai, divisi, pembimbing, isi}, qr_url, signer}` → backend me-render latar (PDF halaman 1 dikonversi ke gambar, B-03) + overlay teks pada area aman (margin 8–10%) sesuai preset → PDF A4. Setiap upload/ganti/aktifkan/reset/hapus masuk audit log. Prototype: PNG/JPG dikompres di browser ke `localStorage['asta.hr.templates.v1']` (SIMULASI; SEC-002 storage & virus scan tetap blocker backend).
+
+Aturan: `start_date <= end_date`; cuti tahunan tidak boleh melebihi `remaining_days`; tidak boleh overlap dengan pengajuan lain yang belum ditolak; approval oleh HR/Manager. Cuti `Disetujui` memicu event `employee.availability.changed` (field `leave_hours_week`) ke PM. Prototype: feed `localStorage['asta.hr.leave.feed']` = `[{employee_id, nama, start_date, end_date, availability:'Cuti'}]`, dibaca `MP/vanilla/src/data/mockData.js` untuk mengisi `leaveHoursThisWeek`/`onLeave`.
+
 ### 17.2 Attendance, daily log, workload malam
 
 ```text
@@ -757,3 +843,4 @@ Backend HR selesai jika semua route prototype mendapat endpoint produksi, RBAC s
 |---|---|
 | 2026-10-28 | **Kalender kuota** diubah dari per hari menjadi **per bulan** (PKL-05, §6.3 logika kuota, §8.5, §8.6); perhitungan kuota pengajuan tetap per hari. |
 | 2026-10-28 | **Evaluasi PKL** diubah menjadi berbasis **pengajuan peserta**: penilaian diri + refleksi → pembimbing menyetujui/mengubah nilai/meminta revisi (PKL-12, PKL-17 s/d PKL-22, alur §6.3 & §7, persona, matriks role, model data, SET-02, risiko, roadmap Fase 2, pertanyaan terbuka 10-12). |
+| 2026-12-03 | **HR-100** (checklist `HR/HR_PROTOTYPE_100_CHECKLIST.md`): Cuti & Izin masuk scope (kontrak feed cuti §17.1), upload template sertifikat/surat + kontrak render PDF (§17.1, B-03), status integrasi dihitung dari data, kontrak PM → HR time log (PM master time log, feed `asta.pm.timelog.feed`, payroll Draft dihitung ulang dari jam approved), PM memakai identitas HR per `employee_id`. Item backend tetap terbuka: SEC-001 authorization server-side (B-02), SEC-002 validasi upload/storage privat/virus scan (B-05), SEC-003 enkripsi & audit data sensitif, SEC-004 integrasi nyata per tombol (prototype sudah berlabel Simulasi), B-03 render PDF latar template, B-04 engine pajak/BPJS. |
