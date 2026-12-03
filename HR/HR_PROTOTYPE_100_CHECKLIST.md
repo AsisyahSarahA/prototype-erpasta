@@ -111,7 +111,7 @@ Membuat prototype HR:
 | 1 | Trust & data integrity | `[x]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
 | 3 | Kelengkapan fitur | `[x]` (3.1–3.10 selesai; PDF latar template `[!]` B-03) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
-| 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
+| 4 | Design system polish | `[x]` (4.1–4.8 selesai) | Token, font, komponen, print, inline style bersih |
 | 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
 
 ---
@@ -621,11 +621,11 @@ Membuat prototype HR:
 - [x] Tidak ada layout shift/overflow.
 - [x] Tidak ada font fallback aneh.
 
-### 4.8 — Gate Fase 4
-- [ ] Font/radius/spacing konsisten.
-- [ ] Print lulus.
-- [ ] Inline style berkurang.
-- [ ] Log diperbarui.
+### 4.8 — Gate Fase 4 ✅ 2026-12-03
+- [x] Font/radius/spacing konsisten.
+- [x] Print lulus.
+- [x] Inline style berkurang (363 → 125).
+- [x] Log diperbarui.
 
 ---
 ## 9. FASE 5 — QA & freeze
@@ -740,6 +740,7 @@ Membuat prototype HR:
 | 2026-12-03 | 4 | 4.5 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | PDF Chromium (`page.pdf`, `preferCSSPageSize`): slip 1 hal A4 portrait; sertifikat + transkrip 2 hal A4 landscape; surat PKL 1 hal A4 portrait; sertifikat dari template upload 2 hal landscape dengan gambar latar ikut tercetak; Ctrl+P halaman biasa: sidebar/topbar/subnav/banner/tombol/toolbar `display:none`; tangkapan cetak A4 dicek visual (margin ≥ 14mm, TTD sejajar margin kanan) | Semua cetak lewat `printPaper(el\|list, orientation, kind)`; transkrip ikut dicetak; `@page` dibersihkan setelah cetak; aturan lama `print-slip` dihapus |
 | 2026-12-03 | 4 | 4.6 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | Audit otomatis 22 route × 2 peran (HR, PKL): kontras teks AA (4.5:1 normal, 3:1 besar; warna efektif dengan latar berlapis) 7 pola gagal → 0; semua elemen interaktif di konten (link, tombol, input, baris tabel) punya outline/box-shadow fokus; durasi transisi drawer .25s/modal .2s/tombol .15s, dan ≈0 dengan `prefers-reduced-motion: reduce`; smoke 132 kunjungan tanpa pageerror | Palet avatar digelapkan (`--av-2/4/5/6`), `.btn-success` & teks `.up` memakai `--success-strong`, gradasi avatar pengguna memakai `--info-strong`, langkah alur payroll yang belum tercapai abu-abu muda dengan teks gelap |
 | 2026-12-03 | 4 | 4.7 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.html` | 22 route × 390/768/1440 (66 screenshot): overflow halaman 0, teks keluar kartu 0, CLS ≤ 0,05 (terukur 0), font Inter/Plus Jakarta termuat dan tanpa fallback; kolom Kanban Pipeline melebar di dalam `.board` (`overflow-x:auto`, disengaja). Dibandingkan dengan MP (`MP/vanilla`, via server lokal): sidebar & font heading Plus Jakarta sama; MP memakai radius kartu 16/tombol 10, HR mengikuti spesifikasi 4.1 (12/8) | Perbaikan: angka KPI 20px di ≤560px + `overflow-wrap` (sebelumnya "Rp 100.090.000" terpotong di 390px); nilai numerik tabel `nowrap` (Rupiah tidak pecah baris) |
+| 2026-12-03 | 4 | 4.8 | Claude Code | `[x]` | checklist, worklog | Regresi penuh Fase 4 (Playwright, file://): smoke 22 route × 6 role; tes 3.1–3.9 (cuti, Employee 360, payroll HR⇄Finance, rekrutmen, logbook, laporan, integrasi, template, notifikasi); print 4.5 (slip 1 hal portrait, sertifikat+transkrip 2 hal landscape, surat 1 hal, template upload ikut tercetak); audit a11y 4.6 (kontras 0 gagal, fokus 0 tanpa gaya); visual QA 4.7 (0 isu); semua tanpa pageerror | Fase 4 selesai. Catatan: radius MP (16/10) ≠ spesifikasi HR (12/8) — keputusan design system lintas modul |
 
 ---
 
@@ -769,6 +770,7 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 8. ~~**3.8** — Upload desain sertifikat & surat~~ ✅ selesai 2026-12-03 (PDF latar `[!]` B-03).
 9. ~~**3.9** — Notification center~~ ✅ selesai 2026-12-03.
 10. ~~**3.10** — Gate Fase 3~~ ✅ selesai 2026-12-03 (PDF latar template `[!]` B-03).
+11. ~~**4.1–4.8** — Fase 4 Design system polish~~ ✅ selesai 2026-12-03 (token, tipografi, komponen, inline style 363 → 125, print A4, WCAG AA, visual QA).
 
 **Cara memanggil:** cukup bilang **“lanjut HR-100”**.
 

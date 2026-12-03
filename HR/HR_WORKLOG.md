@@ -203,3 +203,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Keputusan terbuka: radius MP (kartu 16/tombol 10) berbeda dari spesifikasi HR (12/8) — samakan di level design system lintas modul bila diinginkan.
 - Next step: 4.8 Gate Fase 4.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 4.8 Gate Fase 4
+- Task: Regresi penuh Fase 4: smoke 132 kunjungan; t (3.1), t360 (3.2), t33 (3.3), t34 (3.4), t35 (3.5), t36b (3.6), t37 (3.7), t38 (3.8), t39 (3.9), t45 (print), a11y (kontras + fokus) — semua tanpa pageerror.
+- Status: Fase 4 `[x]`.
+- File berubah: checklist, worklog.
+- Next step: Fase 5 — 5.1 Matrix route × role.
+- Blocker: tidak ada. Keputusan terbuka: samakan radius MP vs HR di design system lintas modul.
