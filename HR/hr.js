@@ -39,7 +39,7 @@ const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', '
 const fmtD = s => { const d = parse(s); return `${d.getDate()} ${BULAN[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`; };
 const fmtM = s => { const d = parse(s); return `${BULAN[d.getMonth()]} ${d.getFullYear()}`; };
 const initials = n => n.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
-const COLORS = ['#2563EB', '#0891B2', '#7C3AED', '#DB2777', '#D97706', '#16A34A', '#0B1F4B', '#DC2626'];
+const COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map(i => `var(--av-${i})`); // token di hr.css :root
 const colorOf = n => COLORS[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const av = (n, sm) => `<span class="av ${sm ? 'sm' : ''}" style="background:${colorOf(n)}">${initials(n)}</span>`;
 const person = (n, sub) => `<div class="person">${av(n)}<div><div style="font-weight:500">${esc(n)}</div>${sub ? `<div class="caption">${esc(sub)}</div>` : ''}</div></div>`;
@@ -833,7 +833,7 @@ reg('beranda', 'Beranda', ['Beranda'], () => {
   <div class="grid g-main">
     <div class="stack">
       <div class="hero">
-        <div class="caption" style="color:#BFD3FF">Presensi Hari Ini · ${TODAY.getDate()} ${BULAN[TODAY.getMonth()]} ${TODAY.getFullYear()}</div>
+        <div class="caption" style="color:var(--primary-border)">Presensi Hari Ini · ${TODAY.getDate()} ${BULAN[TODAY.getMonth()]} ${TODAY.getFullYear()}</div>
         <div class="clock" id="clock">--:--:--</div>
         <div id="homeStatus" style="margin:6px 0 16px">${S.attendance ? `<i class=fi-rr-check-circle></i> Tercatat <b>${esc(S.attendance.mode)}</b> pukul ${S.attendance.waktu}` : 'Belum presensi. Pilih mode kerja Anda hari ini.'}</div>
         <div class="row">
@@ -880,7 +880,7 @@ reg('presensi', 'Presensi Saya', ['Absensi', 'Presensi Saya'], () => {
   return `
   <div class="checkin">
     <div class="stack">
-      <div class="hero"><div class="caption" style="color:#BFD3FF">Waktu sekarang · ${fmtD(iso(TODAY))}</div><div class="clock" id="clock">--:--:--</div>
+      <div class="hero"><div class="caption" style="color:var(--primary-border)">Waktu sekarang · ${fmtD(iso(TODAY))}</div><div class="clock" id="clock">--:--:--</div>
         <div style="margin-top:8px">${a ? `<i class=fi-rr-check-circle></i> <b>${esc(a.mode)}</b> · ${a.waktu} · ${esc(a.metode)}` : 'Satu klik untuk hadir. Fokus ke progres, bukan jam.'}</div></div>
       <div class="card"><div class="card-h"><h3>1 · Pilih mode kerja</h3></div><div class="card-b stack">
         <div class="seg" role="tablist" id="modeSeg"><button data-m="onsite" class="${mode === 'onsite' ? 'on' : ''}"><i class=fi-rr-building></i> Onsite</button><button data-m="wfh" class="${mode === 'wfh' ? 'on' : ''}"><i class=fi-rr-home></i> WFH</button></div>
@@ -1108,14 +1108,14 @@ function showTeamDetail(t) {
   const body = `
     <div class="stack" style="gap:16px">
       <!-- Header Profile Card -->
-      <div class="row" style="gap:14px;align-items:center;padding:12px 14px;background:#F8FAFC;border:1px solid var(--border);border-radius:var(--r-md)">
+      <div class="row" style="gap:14px;align-items:center;padding:12px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md)">
         ${av(t.nama, 2)}
         <div style="flex:1">
           <div class="row" style="gap:8px;align-items:center">
             <h3 style="margin:0;font-size:16px;font-weight:700">${esc(t.nama)}</h3>
             ${lz(t.tipe, t.tipe === 'Tetap' ? 'primary' : 'info')}
           </div>
-          <div class="caption" style="margin-top:2px;color:#475569">
+          <div class="caption" style="margin-top:2px;color:var(--text-subtle)">
             <b>${esc(emp.jabatan || 'Staff')}</b> · Tim <b>${esc(t.tim)}</b>
           </div>
         </div>
@@ -1129,7 +1129,7 @@ function showTeamDetail(t) {
             <i class="${iconStatus}" style="font-size:16px;color:var(--${statusCls})"></i>
             <b style="font-size:13px">${esc(t.status)}</b>
           </div>
-          <div class="caption" style="margin-top:4px;color:#64748B">
+          <div class="caption" style="margin-top:4px;color:var(--text-muted)">
             ${isOk ? 'Wifi Kantor "Asta" (IP: 182.253.11.45)' : isInf ? 'Lokasi WFH: Jakarta Selatan (GPS Terverifikasi)' : 'Belum tercatat absensi hari ini'}
           </div>
         </div>
@@ -1140,7 +1140,7 @@ function showTeamDetail(t) {
             <span class="caption num" style="font-weight:600">${p}%</span>
           </div>
           <div class="bar ${p > 100 ? 'bad' : p > 85 ? 'warn' : 'ok'}" style="margin-top:6px"><i style="width:${Math.min(p, 100)}%"></i></div>
-          <div class="caption" style="margin-top:4px;color:${p > 100 ? 'var(--danger)' : '#64748B'}">
+          <div class="caption" style="margin-top:4px;color:${p > 100 ? 'var(--danger)' : 'var(--text-muted)'}">
             ${p > 100 ? 'Overload — perlu pembagian tugas' : p >= 85 ? 'Kapasitas Penuh' : 'Kapasitas Normal'}
           </div>
         </div>
@@ -1152,13 +1152,13 @@ function showTeamDetail(t) {
           <i class="fi-rr-clipboard-list" style="color:var(--primary)"></i>
           <b style="font-size:13px">Task & Aktivitas Aktif</b>
         </div>
-        <div style="background:#F1F5F9;padding:10px 12px;border-radius:6px;margin-bottom:8px">
+        <div style="background:var(--surface-3);padding:10px 12px;border-radius:6px;margin-bottom:8px">
           <div style="font-size:11px;font-weight:700;color:var(--primary)">TASK HARI INI:</div>
-          <div style="font-size:13px;font-weight:600;color:#0F172A;margin-top:2px">${esc(t.task)}</div>
+          <div style="font-size:13px;font-weight:600;color:var(--text-strong);margin-top:2px">${esc(t.task)}</div>
         </div>
         ${logs.length ? `
           <div class="caption" style="margin-bottom:4px">Ringkasan Daily Log Terakhir:</div>
-          <div style="margin:0;font-size:13px;color:#334155;background:#fff;border:1px solid var(--border);border-radius:6px;padding:8px 10px;line-height:1.5">
+          <div style="margin:0;font-size:13px;color:var(--text-body);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 10px;line-height:1.5">
             ${esc(logs[0].ringkasan)}
           </div>
           ${logs[0].commit ? `<div class="caption" style="margin-top:6px"><i class="fi-rr-code-commit"></i> Commit: <a href="https://${esc(logs[0].commit)}" target="_blank" style="color:var(--primary);text-decoration:underline">${esc(logs[0].commit)}</a></div>` : ''}
@@ -1302,7 +1302,7 @@ reg('rekap', 'Rekap Tim', ['Absensi', 'Rekap Tim'], () => `
           <h3 style="margin:0">Kapasitas & Beban Kerja (Story Point Harian)</h3>
           <span class="caption">Klik kartu untuk melihat rincian progres & data karyawan</span>
         </div>
-        <span class="badge" style="background:#eef2ff;color:#3730a3">Kapasitas standar: 8 SP</span>
+        <span class="badge" style="background:var(--primary-tint);color:var(--primary-fg)">Kapasitas standar: 8 SP</span>
       </div>
       <div class="card-b stack" style="gap:10px">
         ${TEAM_TODAY.map(t => {
@@ -1314,15 +1314,15 @@ reg('rekap', 'Rekap Tim', ['Absensi', 'Rekap Tim'], () => `
                   ${av(t.nama, 1)}
                   <div>
                     <div class="row" style="gap:6px;align-items:center">
-                      <b style="color:#0f172a">${esc(t.nama)}</b>
+                      <b style="color:var(--text-strong)">${esc(t.nama)}</b>
                       <span class="caption muted">(${esc(t.tim)})</span>
                       ${lz(t.status)}
                     </div>
-                    <div class="caption" style="margin-top:2px;color:#64748b">Task: ${esc(t.task)}</div>
+                    <div class="caption" style="margin-top:2px;color:var(--text-muted)">Task: ${esc(t.task)}</div>
                   </div>
                 </div>
                 <div style="text-align:right">
-                  <div class="num" style="font-weight:700;font-size:14px">${t.load}/${t.cap} SP <span style="font-size:12px;font-weight:normal;color:#64748b">(${p}%)</span></div>
+                  <div class="num" style="font-weight:700;font-size:14px">${t.load}/${t.cap} SP <span style="font-size:12px;font-weight:normal;color:var(--text-muted)">(${p}%)</span></div>
                   <button class="btn btn-sm btn-outline" style="padding:2px 8px;font-size:11px;margin-top:4px"><i class="fi-rr-eye"></i> Detail</button>
                 </div>
               </div>
@@ -1531,18 +1531,18 @@ function jobForm(j = {}) {
         <label class="lbl" style="margin:0;font-weight:600;display:flex;align-items:center;gap:6px">
           <i class="fi-rr-star" style="color:var(--primary)"></i> Keahlian / Skill yang Dibutuhkan (Multi-Skill & Level) *
         </label>
-        <span class="caption" id="skillCountText" style="color:#64748b">0 Skill terdaftar</span>
+        <span class="caption" id="skillCountText" style="color:var(--text-muted)">0 Skill terdaftar</span>
       </div>
 
       <div class="skill-box-container">
         <!-- Input Row -->
         <div class="row" style="gap:8px;align-items:flex-end;margin-bottom:10px">
           <div style="flex:2;min-width:200px">
-            <label class="lbl" for="newSkillName" style="font-size:11px;color:#64748b;margin-bottom:4px">Nama Keahlian / Teknologi</label>
+            <label class="lbl" for="newSkillName" style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Nama Keahlian / Teknologi</label>
             <input class="input" id="newSkillName" placeholder="Ketik nama skill (misal: React, Node.js, PostgreSQL...)" style="height:38px">
           </div>
           <div style="flex:1;min-width:140px">
-            <label class="lbl" for="newSkillLevel" style="font-size:11px;color:#64748b;margin-bottom:4px">Tingkat Kemahiran (Level)</label>
+            <label class="lbl" for="newSkillLevel" style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Tingkat Kemahiran (Level)</label>
             <select class="input" id="newSkillLevel" style="height:38px">
               <option value="Junior">Pemula (Junior)</option>
               <option value="Mid" selected>Menengah (Mid)</option>
@@ -1557,7 +1557,7 @@ function jobForm(j = {}) {
 
         <!-- Quick Recommendations -->
         <div class="row" style="gap:6px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
-          <span class="caption" style="font-size:11px;color:#64748b">Rekomendasi Cepat:</span>
+          <span class="caption" style="font-size:11px;color:var(--text-muted)">Rekomendasi Cepat:</span>
           ${['React', 'Node.js', 'TypeScript', 'PostgreSQL', 'Figma', 'Docker', 'Python', 'Go', 'Cypress', 'Git', 'AWS'].map(tag => `
             <button type="button" class="chip" data-quick-skill="${tag}" style="font-size:11px;height:24px;padding:0 8px">+ ${tag}</button>
           `).join('')}
@@ -1565,7 +1565,7 @@ function jobForm(j = {}) {
 
         <!-- Container Daftar Skill yang Sudah Ditambahkan -->
         <div style="border-top:1px dashed var(--border);padding-top:10px">
-          <div style="font-size:11px;font-weight:600;color:#64748b;margin-bottom:6px">DAFTAR SKILL DIPERLUKAN:</div>
+          <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:6px">DAFTAR SKILL DIPERLUKAN:</div>
           <div id="skillsChipsContainer" class="skill-chips-wrap"></div>
         </div>
       </div>
@@ -1733,7 +1733,7 @@ reg('lowongan', 'Lowongan', ['Rekrutmen', 'Lowongan'], () => `
           const lvlCls = 'level-' + (s.level || 'mid').toLowerCase();
           return `<span class="skill-pill-badge">${esc(s.name)} <b class="${lvlCls}">${esc(s.level)}</b></span>`;
         }).join('');
-        return `<div><b style="font-size:14px;color:#0F172A">${esc(r.judul)}</b></div><div style="margin-top:4px">${skillsHtml || '<span class="muted">-</span>'}</div>`;
+        return `<div><b style="font-size:14px;color:var(--text-strong)">${esc(r.judul)}</b></div><div style="margin-top:4px">${skillsHtml || '<span class="muted">-</span>'}</div>`;
       }
     },
     { k: 'tim', label: 'Tim' },
@@ -1764,17 +1764,17 @@ function careerPage() {
             <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
               <div style="flex:1;min-width:280px">
                 <div class="row" style="gap:8px;align-items:center">
-                  <b style="font-size:15px;color:#0F172A">${esc(j.judul)}</b>
+                  <b style="font-size:15px;color:var(--text-strong)">${esc(j.judul)}</b>
                   <span class="lz lz-primary">${esc(j.level)}</span>
                 </div>
-                <div class="caption" style="margin:4px 0 8px;color:#475569">
+                <div class="caption" style="margin:4px 0 8px;color:var(--text-subtle)">
                   ${esc(j.tim)} · Lokasi: <b>${esc(j.lokasi)}</b>
                 </div>
                 <div style="margin-top:6px">
-                  <div style="font-size:11px;font-weight:600;color:#64748b;margin-bottom:4px">Kebutuhan Skill:</div>
+                  <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:4px">Kebutuhan Skill:</div>
                   ${skillList.map(s => `<span class="skill-pill-badge">${esc(s.name)} <b class="level-${(s.level||'mid').toLowerCase()}">${esc(s.level)}</b></span>`).join('')}
                 </div>
-                <p class="caption" style="margin-top:8px;color:#334155">${esc(j.deskripsi || '')}</p>
+                <p class="caption" style="margin-top:8px;color:var(--text-body)">${esc(j.deskripsi || '')}</p>
               </div>
               <button class="btn btn-primary" data-apply="${j.id}" style="padding:8px 18px">
                 <i class="fi-rr-paper-plane"></i> Lamar Posisi Ini
@@ -2038,7 +2038,7 @@ function letterPaper(txt, signed, type) {
   const t = type && activeDtpl(type);
   if (t) return designPaper(t, { isi: txt });
   return `<div class="paper letter"><div class="brandline">ASTACODE · SOFTWARE HOUSE</div><div class="caption" style="margin-bottom:12px">Jl. Teknologi No. 1, Jakarta · hr@astacode.id</div><hr><pre style="font:inherit;white-space:pre-wrap;margin-top:12px">${esc(txt)}</pre>
-  <div style="position:absolute;right:32px;bottom:28px;text-align:center">${signed ? '<div class="sig">Rina A.</div>' : '<div style="height:36px"></div>'}<div style="border-top:1px solid #333;padding-top:2px">${esc(S.settings.signer)}</div>${signed ? '<div class="row" style="justify-content:center;margin-top:4px"><div class="qr" style="width:36px;height:36px"></div><span class="caption">TTD digital</span></div>' : ''}</div></div>`;
+  <div style="position:absolute;right:32px;bottom:28px;text-align:center">${signed ? '<div class="sig">Rina A.</div>' : '<div style="height:36px"></div>'}<div style="border-top:1px solid var(--ink);padding-top:2px">${esc(S.settings.signer)}</div>${signed ? '<div class="row" style="justify-content:center;margin-top:4px"><div class="qr" style="width:36px;height:36px"></div><span class="caption">TTD digital</span></div>' : ''}</div></div>`;
 }
 function reviewPkl(id) {
   const p = PKL.find(x => x.id === id);
@@ -2066,7 +2066,7 @@ function reviewPkl(id) {
       <span>${q.available ? `<b>Available</b> — okupansi tertinggi ${q.max}/${mx} dalam ${q.days} hari.` : `<b>Kuota Penuh</b> pada ${fmtM(q.fullDay)} (${q.max}/${mx}).`}</span>
     </div>
     <div class="caption" style="margin-bottom:4px">Okupansi harian dalam rentang periode magang</div>
-    <div class="chart" style="height:80px;gap:1px">${days.map(d => `<div class="c" style="gap:0"><i style="height:${d / mx * 100}%;max-width:none;background:${d >= mx ? '#DC2626' : d >= mx - 1 ? '#D97706' : '#16A34A'}"></i></div>`).join('')}</div>
+    <div class="chart" style="height:80px;gap:1px">${days.map(d => `<div class="c" style="gap:0"><i style="height:${d / mx * 100}%;max-width:none;background:${d >= mx ? 'var(--danger)' : d >= mx - 1 ? 'var(--warning)' : 'var(--success)'}"></i></div>`).join('')}</div>
     ${p.status === 'Menunggu' ? `
       <div class="sep"></div>
       <div class="field">
@@ -2099,22 +2099,22 @@ reg('pengajuan', 'Pengajuan PKL', ['Manajemen PKL', 'Pengajuan'], () => `
     <div class="card stat ok">
       <div class="k">Total Pengajuan</div>
       <div class="v">${PKL.length}</div>
-      <div class="caption" style="color:#64748b;margin-top:2px">Semua permohonan masuk</div>
+      <div class="caption" style="color:var(--text-muted);margin-top:2px">Semua permohonan masuk</div>
     </div>
     <div class="card stat warn">
       <div class="k">Menunggu Review</div>
       <div class="v">${PKL.filter(p => p.status === 'Menunggu').length}</div>
-      <div class="caption" style="color:#64748b;margin-top:2px">Perlu keputusan HR</div>
+      <div class="caption" style="color:var(--text-muted);margin-top:2px">Perlu keputusan HR</div>
     </div>
     <div class="card stat inf">
       <div class="k">Peserta Aktif</div>
       <div class="v">${PKL.filter(p => p.status === 'Aktif').length}</div>
-      <div class="caption" style="color:#64748b;margin-top:2px">Sedang menjalani magang</div>
+      <div class="caption" style="color:var(--text-muted);margin-top:2px">Sedang menjalani magang</div>
     </div>
     <div class="card stat bad">
       <div class="k">Selesai / Ditolak</div>
       <div class="v">${PKL.filter(p => ['Selesai', 'Ditolak'].includes(p.status)).length}</div>
-      <div class="caption" style="color:#64748b;margin-top:2px">Arsip permohonan</div>
+      <div class="caption" style="color:var(--text-muted);margin-top:2px">Arsip permohonan</div>
     </div>
   </div>
 
@@ -2138,7 +2138,7 @@ reg('pengajuan', 'Pengajuan PKL', ['Manajemen PKL', 'Pengajuan'], () => `
   `,
   cols: [
     { k: 'nama', label: 'Nama Pemohon & Jurusan', fmt: r => person(r.nama, `${r.jurusan || '-'} · ${r.kontak || ''}`) },
-    { k: 'instansi', label: 'Asal Sekolah / Kampus', fmt: r => `<span class="badge" style="background:#eef2ff;color:#3730a3"><i class="fi-rr-school" style="margin-right:4px"></i>${esc(r.instansi)}</span>` },
+    { k: 'instansi', label: 'Asal Sekolah / Kampus', fmt: r => `<span class="badge" style="background:var(--primary-tint);color:var(--primary-fg)"><i class="fi-rr-school" style="margin-right:4px"></i>${esc(r.instansi)}</span>` },
     { k: 'divisi', label: 'Divisi', fmt: r => r.divisi ? `<b>${esc(r.divisi)}</b>` : `<span class="muted">${esc(r.minatDivisi || 'Belum diatur')}</span>` },
     { k: 'mulai', label: 'Periode Magang', fmt: r => `${fmtD(r.mulai)} – ${fmtD(r.selesai)}` },
     { k: 'q', label: 'Validasi Kuota', fmt: r => r.q === '—' ? '—' : lz(r.q, r.q === 'Available' ? 'success' : 'danger') },
@@ -2188,7 +2188,7 @@ function publicPklForm() {
       <div class="form-section-card">
         <div class="form-section-header">
           <h4><i class="fi-rr-user-graduate" style="color:var(--primary)"></i> 1. Identitas Pemohon & Instansi Pendidikan</h4>
-          <span class="caption" style="color:#64748b">* Wajib diisi</span>
+          <span class="caption" style="color:var(--text-muted)">* Wajib diisi</span>
         </div>
         <div class="form-section-body">
           <div class="form-grid">
@@ -2243,14 +2243,14 @@ function publicPklForm() {
       <div class="form-section-card">
         <div class="form-section-header">
           <h4><i class="fi-rr-calendar" style="color:var(--primary)"></i> 2. Rencana Periode PKL & Cek Kuota Otomatis</h4>
-          <span class="badge" id="pklDurationBadge" style="background:#eef2ff;color:#3730a3;font-weight:600">Durasi: 90 Hari (~3 Bulan)</span>
+          <span class="badge" id="pklDurationBadge" style="background:var(--primary-tint);color:var(--primary-fg);font-weight:600">Durasi: 90 Hari (~3 Bulan)</span>
         </div>
         <div class="form-section-body">
           <div class="form-grid">
             <div class="field">
               <label class="lbl" for="fMulai">Tanggal Mulai PKL *</label>
               <input class="input" id="fMulai" type="date" value="${defaultStart}">
-              <div class="caption" style="margin-top:3px;color:#64748b">Jadwal hari pertama magang</div>
+              <div class="caption" style="margin-top:3px;color:var(--text-muted)">Jadwal hari pertama magang</div>
             </div>
             <div class="field">
               <label class="lbl" for="fSelesai">Tanggal Selesai PKL *</label>
@@ -2268,7 +2268,7 @@ function publicPklForm() {
       <div class="form-section-card">
         <div class="form-section-header">
           <h4><i class="fi-rr-document" style="color:var(--primary)"></i> 3. Berkas Dokumen Persyaratan & Verifikasi</h4>
-          <span class="caption" style="color:#64748b">Format PDF Resmi (Maks 5 MB)</span>
+          <span class="caption" style="color:var(--text-muted)">Format PDF Resmi (Maks 5 MB)</span>
         </div>
         <div class="form-section-body">
           <!-- Drop Area -->
@@ -2278,11 +2278,11 @@ function publicPklForm() {
               <input type="file" id="fFile" accept="application/pdf" hidden>
               <div id="dropContent">
                 <i class="fi-rr-cloud-upload" style="font-size:36px;color:var(--primary)"></i>
-                <div style="font-weight:600;margin-top:8px;font-size:14px;color:#0F172A">Unggah File Surat Permohonan PKL (PDF)</div>
-                <div class="caption" style="color:#64748B;margin-top:3px">
+                <div style="font-weight:600;margin-top:8px;font-size:14px;color:var(--text-strong)">Unggah File Surat Permohonan PKL (PDF)</div>
+                <div class="caption" style="color:var(--text-muted);margin-top:3px">
                   Tarik & letakkan file di sini, atau <span style="color:var(--primary);text-decoration:underline;font-weight:600">klik untuk menelusuri file</span>
                 </div>
-                <div class="caption" style="font-size:11px;color:#94A3B8;margin-top:5px">
+                <div class="caption" style="font-size:11px;color:var(--text-faint);margin-top:5px">
                   Wajib bertandatangan kepala sekolah/pimpinan & stempel resmi. Ukuran maks. 5 MB.
                 </div>
               </div>
@@ -2294,18 +2294,18 @@ function publicPklForm() {
           <div class="field" style="margin-top:12px">
             <label class="lbl" for="fPorto"><i class="fi-rr-link" style="color:var(--primary)"></i> Link Portofolio / GitHub / Resume (Opsional)</label>
             <input class="input" id="fPorto" placeholder="https://github.com/username atau link Google Drive portofolio karya">
-            <div class="caption" style="margin-top:2px;color:#64748b">Memberikan nilai tambah saat seleksi divisi peminatan</div>
+            <div class="caption" style="margin-top:2px;color:var(--text-muted)">Memberikan nilai tambah saat seleksi divisi peminatan</div>
           </div>
 
           <!-- Anti-Spam Captcha & Consent Box -->
-          <div style="margin-top:14px;padding:12px 16px;background:#F8FAFC;border:1px solid var(--border);border-radius:var(--r-md)">
+          <div style="margin-top:14px;padding:12px 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md)">
             <label class="row" style="cursor:pointer;gap:12px;align-items:flex-start;user-select:none">
               <input type="checkbox" id="fCap" style="width:18px;height:18px;margin-top:2px;accent-color:var(--primary)">
               <div style="flex:1">
-                <div style="font-weight:600;font-size:13px;color:#0F172A;display:flex;align-items:center;gap:6px">
+                <div style="font-weight:600;font-size:13px;color:var(--text-strong);display:flex;align-items:center;gap:6px">
                   <i class="fi-rr-shield-check" style="color:var(--primary)"></i> Konfirmasi Kebenaran Data & Bebas Spam
                 </div>
-                <div class="caption" style="color:#64748B;margin-top:3px;line-height:1.4">
+                <div class="caption" style="color:var(--text-muted);margin-top:3px;line-height:1.4">
                   Saya menyatakan dengan sesungguhnya bahwa seluruh data yang diisikan adalah benar, dan surat permohonan PKL resmi yang dilampirkan adalah sah dikeluarkan oleh instansi pendidikan yang bersangkutan.
                 </div>
               </div>
@@ -2353,12 +2353,12 @@ function publicPklForm() {
           <div class="row" style="justify-content:space-between;align-items:center">
             <div class="row" style="gap:8px;align-items:center">
               <span class="lz lz-success"><i class="fi-rr-check-circle"></i> Kuota Tersedia</span>
-              <b style="font-size:13px;color:#166534">Kapasitas Mencukupi (${q.max}/${mx} Terisi)</b>
+              <b style="font-size:13px;color:var(--success-fg)">Kapasitas Mencukupi (${q.max}/${mx} Terisi)</b>
             </div>
-            <span class="caption" style="color:#166534;font-weight:700">${pct}% Terpakai</span>
+            <span class="caption" style="color:var(--success-fg);font-weight:700">${pct}% Terpakai</span>
           </div>
           <div class="bar ok" style="margin:8px 0 6px"><i style="width:${pct}%"></i></div>
-          <div class="caption" style="color:#14532D">
+          <div class="caption" style="color:var(--success-fg)">
             Tersedia kuota magang yang mencukupi untuk seluruh <b>${q.days} hari</b> pada rentang tanggal yang dipilih. Pengajuan dapat langsung diproses oleh HR.
           </div>
         </div>`;
@@ -2368,12 +2368,12 @@ function publicPklForm() {
           <div class="row" style="justify-content:space-between;align-items:center">
             <div class="row" style="gap:8px;align-items:center">
               <span class="lz lz-danger"><i class="fi-rr-cross-circle"></i> Kuota Penuh</span>
-              <b style="font-size:13px;color:#991B1B">Maksimal Kuota Terlampaui (${q.max}/${mx})</b>
+              <b style="font-size:13px;color:var(--danger-fg)">Maksimal Kuota Terlampaui (${q.max}/${mx})</b>
             </div>
-            <span class="caption" style="color:#991B1B;font-weight:700">100% Penuh</span>
+            <span class="caption" style="color:var(--danger-fg);font-weight:700">100% Penuh</span>
           </div>
           <div class="bar bad" style="margin:8px 0 6px"><i style="width:100%"></i></div>
-          <div class="caption" style="color:#7F1D1D">
+          <div class="caption" style="color:var(--danger-fg)">
             Kuota magang telah terisi penuh (${mx} peserta) pada bulan <b>${fmtM(q.fullDay)}</b>. Mohon sesuaikan tanggal mulai atau selesai untuk memilih jadwal dengan kuota yang masih tersedia.
           </div>
         </div>`;
@@ -2408,10 +2408,10 @@ function publicPklForm() {
     const sizeKB = Math.round(f.size / 1024);
     dropContent.innerHTML = `
       <div class="row" style="justify-content:center;gap:12px;align-items:center">
-        <i class="fi-rr-document-signed" style="font-size:32px;color:#10B981"></i>
+        <i class="fi-rr-document-signed" style="font-size:32px;color:var(--success)"></i>
         <div style="text-align:left">
-          <b style="color:#0F172A;font-size:14px">${esc(f.name)}</b>
-          <div class="caption" style="color:#10B981;font-weight:600"><i class="fi-rr-check-circle"></i> Berkas PDF Valid (${sizeKB} KB)</div>
+          <b style="color:var(--text-strong);font-size:14px">${esc(f.name)}</b>
+          <div class="caption" style="color:var(--success);font-weight:600"><i class="fi-rr-check-circle"></i> Berkas PDF Valid (${sizeKB} KB)</div>
         </div>
         <button type="button" class="btn btn-sm btn-outline" id="btnReplaceFile" style="margin-left:14px;padding:4px 10px">
           Ganti File
@@ -2427,7 +2427,7 @@ function publicPklForm() {
   const dropZone = $('#dropZone');
   const fileInput = $('#fFile');
   dropZone.onclick = () => fileInput.click();
-  dropZone.ondragover = e => { e.preventDefault(); dropZone.style.borderColor = 'var(--primary)'; dropZone.style.background = '#F0F7FF'; };
+  dropZone.ondragover = e => { e.preventDefault(); dropZone.style.borderColor = 'var(--primary)'; dropZone.style.background = 'var(--primary-tint)'; };
   dropZone.ondragleave = () => { dropZone.style.borderColor = ''; dropZone.style.background = ''; };
   dropZone.ondrop = e => {
     e.preventDefault();
@@ -2568,7 +2568,7 @@ reg('kalender', 'Kalender Kuota', ['Manajemen PKL', 'Kalender Kuota'], () => {
       </div>
       <div class="card-b">
         <div class="mgrid">${cells}</div>
-        <div class="legend" style="margin-top:14px"><span><i style="background:#16A34A"></i>Tersedia</span><span><i style="background:#D97706"></i>Hampir penuh</span><span><i style="background:#DC2626"></i>Penuh</span></div>
+        <div class="legend" style="margin-top:14px"><span><i style="background:var(--success)"></i>Tersedia</span><span><i style="background:var(--warning)"></i>Hampir penuh</span><span><i style="background:var(--danger)"></i>Penuh</span></div>
       </div>
     </div>
     <div class="card">
@@ -3049,7 +3049,7 @@ function certHTML(p, showGrades, no, forceDefault) {
   return `${t ? designPaper(t, certData(p, showGrades, no)) : `<div class="paper cert"><div class="brandline">ASTACODE · SOFTWARE HOUSE</div><h2 class="ct">SERTIFIKAT</h2><div class="caption">No. ${esc(no)}</div>
   <p style="margin-top:12px" class="muted">Diberikan kepada</p><div class="nm">${esc(p.nama)}</div>
   <p style="max-width:70%;margin:6px auto">${esc(p.instansi)} — telah menyelesaikan Praktik Kerja Lapangan pada divisi <b>${esc(p.divisi)}</b><br>${fmtD(p.mulai)} s.d. ${fmtD(p.selesai)}${showGrades ? `, dengan nilai akhir <b>${p.score ?? '-'}</b>` : ''}.</p>
-  <div class="row" style="justify-content:space-between;position:absolute;left:36px;right:36px;bottom:24px"><div class="qr" title="QR verifikasi"></div><div style="text-align:center"><div class="sig">Rina A.</div><div style="border-top:1px solid #333;font-size:11px">${esc(S.settings.signer)}</div></div></div></div>`}
+  <div class="row" style="justify-content:space-between;position:absolute;left:36px;right:36px;bottom:24px"><div class="qr" title="QR verifikasi"></div><div style="text-align:center"><div class="sig">Rina A.</div><div style="border-top:1px solid var(--ink);font-size:11px">${esc(S.settings.signer)}</div></div></div></div>`}
   ${showGrades ? `<div class="paper cert" style="margin-top:12px;aspect-ratio:auto;padding-bottom:32px"><div class="brandline">TRANSKRIP NILAI KOMPETENSI</div><table class="transcript"><tr><th>Kompetensi</th><th>Bobot</th><th>Nilai</th></tr>${CRITERIA.map(c => `<tr><td>${c.k}</td><td>${c.w}%</td><td>${ev[c.k] ?? '-'}</td></tr>`).join('')}<tr><th colspan="2">Nilai Akhir</th><th>${p.score ?? '-'}</th></tr></table></div>` : ''}`;
 }
 reg('sertifikat', 'Sertifikat PKL', ['Manajemen PKL', 'Sertifikat'], () => `
@@ -3105,7 +3105,7 @@ reg('payroll', 'Payroll Engine', ['Payroll'], () => {
   const bridge = readPayBridge(), synced = !run.frozen && bridge.payroll_run_id === run.id;
   return `
   <div class="tabs" id="payTabs" role="tablist" aria-label="Periode payroll">${PAYRUN.map(r => `<button role="tab" aria-selected="${r.id === payTab}" class="${r.id === payTab ? 'on' : ''}" data-r="${r.id}">${r.periode} ${lz(r.status, r.status === 'Paid' ? 'success' : r.status === 'Draft' ? 'neutral' : 'warning')}</button>`).join('')}</div>
-  <div class="card card-b" style="margin-bottom:16px"><div class="row">${PAY_FLOW.map((f, i) => `<div class="row" style="flex:1;min-width:110px"><span class="av sm" style="background:${i <= idx ? '#16A34A' : '#B8C0CE'}">${i <= idx ? '<i class=fi-rr-check></i>' : i + 1}</span><b style="color:${i <= idx ? 'inherit' : 'var(--text-secondary)'}">${f}</b><span class="caption">${i === 0 ? 'HR' : i === 1 ? 'HR kirim' : 'Finance'}</span></div>`).join('')}</div></div>
+  <div class="card card-b" style="margin-bottom:16px"><div class="row">${PAY_FLOW.map((f, i) => `<div class="row" style="flex:1;min-width:110px"><span class="av sm" style="background:${i <= idx ? 'var(--success)' : 'var(--border-muted)'}">${i <= idx ? '<i class=fi-rr-check></i>' : i + 1}</span><b style="color:${i <= idx ? 'inherit' : 'var(--text-secondary)'}">${f}</b><span class="caption">${i === 0 ? 'HR' : i === 1 ? 'HR kirim' : 'Finance'}</span></div>`).join('')}</div></div>
   <div class="grid g4" style="margin-bottom:16px"><div class="card stat"><div class="k">Take-home pay</div><div class="v">${rp(t.net)}</div><div class="s muted">${t.count} orang</div></div><div class="card stat inf"><div class="k">Pendapatan bruto</div><div class="v">${rp(t.gross)}</div></div><div class="card stat bad"><div class="k">Total potongan</div><div class="v">${rp(t.ded)}</div><div class="s muted">BPJS/PPh placeholder</div></div><div class="card stat warn"><div class="k">Freelance</div><div class="v">${sl.filter(s => s.e.tipe === 'Freelance').length}</div><div class="s muted">${sl.filter(s => s.e.tipe === 'Tetap').length} tetap</div></div></div>
   <div class="grid g-main" style="margin-bottom:16px">
     <div class="card"><div class="card-h"><h3>Riwayat approval</h3>${lz(run.status, run.status === 'Paid' ? 'success' : 'warning')}</div><div class="card-b">
@@ -3177,7 +3177,7 @@ reg('dokumen', 'Dokumen & Template', ['Dokumen & Template'], () => `
   <div class="tabs emp-tabs" id="docTabs" role="tablist" aria-label="Dokumen">${[['teks', 'Template Surat'], ['desain', 'Desain Template']].map(([k, l]) => `<button role="tab" data-t="${k}" class="${docTab === k ? 'on' : ''}" aria-selected="${docTab === k}">${l}</button>`).join('')}</div>
   ${docTab === 'desain' ? designTab() : `<div class="grid g-main"><div class="card"><div class="card-h"><h3>Editor template (rich-text)</h3><select class="input" id="tplSel" style="width:auto">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${t.nama}</option>`).join('')}</select></div><div class="card-b">
     <div class="row" style="margin-bottom:8px">${['{{nama_siswa}}', '{{sekolah}}', '{{tanggal_mulai}}', '{{tanggal_selesai}}', '{{nomor_surat}}'].map(v => `<button class="chip" data-var="${v}">${v}</button>`).join('')}</div>
-    <textarea class="input" id="tplBody" style="min-height:300px;font-family:ui-monospace,monospace"></textarea>
+    <textarea class="input" id="tplBody" style="min-height:300px;font-family:var(--font-mono)"></textarea>
     <div class="row" style="margin-top:12px"><button class="btn btn-primary" id="tplSave">Simpan template</button><button class="btn" id="tplReset">Pratinjau ulang</button></div></div></div>
   <div class="card"><div class="card-h"><h3>Pratinjau</h3></div><div class="card-b" id="tplPrev"></div></div></div>`}`, () => {
   $$('#docTabs button').forEach(b => b.onclick = () => { docTab = b.dataset.t; render(); });
@@ -3295,7 +3295,7 @@ reg('pengaturan', 'Pengaturan', ['Pengaturan'], () => `
       <div class="field"><label class="lbl" for="sPphF">PPh 21 freelance (% bruto, flat)</label><input class="input" id="sPphF" type="number" min="0" max="35" step="0.1" value="${s.pphFreelance}"></div>
       </div><button class="btn btn-primary" id="sSave">Simpan</button></div>`,
     role: () => { const rows = [['Presensi & log progres', 1, 1, 1, 1, 1, 1, 0], ['Approve lembur/Workload Malam', 0, 0, 0, 0, 1, 1, 0], ['Lihat slip gaji sendiri', 1, 1, 0, 1, 1, 1, 1], ['Kelola rekrutmen', 0, 0, 0, 0, 2, 1, 0], ['Kelola PKL', 0, 0, 0, 3, 2, 1, 0], ['Jalankan payroll', 0, 0, 0, 0, 0, 4, 1], ['Konfigurasi sistem', 0, 0, 0, 0, 0, 1, 0]]; const sym = { 0: '<i class=fi-rr-cross-circle></i>', 1: '<i class=fi-rr-check-circle></i>', 2: '<i class=fi-rr-eye></i>', 3: '<i class=fi-rr-check-circle></i> (evaluasi)', 4: '<i class=fi-rr-check-circle></i> (draft)' }; return `<div class="card"><div class="tbl-wrap"><table class="tbl perm"><thead><tr><th>Fitur</th>${['Karyawan', 'Freelancer', 'PKL', 'Pembimbing', 'Manajer', 'HR Admin', 'Finance'].map(r => `<th>${r}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(v => `<td>${sym[v] || '<i class=fi-rr-check-circle></i> (final)'}</td>`).join('')}</tr>`).join('').replace('<i class=fi-rr-check-circle></i> (draft)</td><td><i class=fi-rr-check-circle></i></td>', '<i class=fi-rr-check-circle></i> (draft)</td><td><i class=fi-rr-check-circle></i> (final)</td>')}</tbody></table></div><div class="pager"><span><i class=fi-rr-eye></i> = hanya lihat · Gunakan pemilih peran di top bar untuk melihat menu dinamis.</span></div></div>`; },
-    integrasi: () => { const L = [['Jira / Trello / ClickUp', 'Tarik ID task untuk Daily Log', 'P1', 1], ['GitHub / GitLab', 'Validasi commit/PR', 'P1', 1], ['Email (SMTP/API)', 'Notifikasi, surat, slip', 'P0', 1], ['Slack / WhatsApp', 'Pengingat presensi', 'P2', 0], ['Google/Microsoft SSO', 'Login', 'P1', 0], ['Google Calendar', 'Jadwal interview', 'P2', 0], ['LinkedIn', 'Butuh akses partner resmi', 'P2', 0]]; return `${integPanel(Object.keys(INTEGRATIONS), 'Integrasi internal HR–PM–Finance')}<h3 style="margin:20px 0 10px">Integrasi eksternal</h3><div class="grid g2">${L.map(([n, d, p, on]) => { const sync = SYNC_STATUS[n]; const syncLabel = sync.status === 'success' ? `Sinkron ${fmtD(sync.last_synced_at.slice(0, 10))}` : sync.last_error; return `<div class="card card-b row"><div style="flex:1"><b>${n}</b> ${lz(p, 'neutral')} <span class="sim-badge">Simulasi</span><div class="caption">${d}</div><div class="caption" style="margin-top:4px;color:${sync.status === 'success' ? '#15803D' : '#B45309'}">${syncLabel}</div></div><label class="switch"><input type="checkbox" data-int="${n}" ${on ? 'checked' : ''} aria-label="${n}"><span></span></label></div>`; }).join('')}</div>`; },
+    integrasi: () => { const L = [['Jira / Trello / ClickUp', 'Tarik ID task untuk Daily Log', 'P1', 1], ['GitHub / GitLab', 'Validasi commit/PR', 'P1', 1], ['Email (SMTP/API)', 'Notifikasi, surat, slip', 'P0', 1], ['Slack / WhatsApp', 'Pengingat presensi', 'P2', 0], ['Google/Microsoft SSO', 'Login', 'P1', 0], ['Google Calendar', 'Jadwal interview', 'P2', 0], ['LinkedIn', 'Butuh akses partner resmi', 'P2', 0]]; return `${integPanel(Object.keys(INTEGRATIONS), 'Integrasi internal HR–PM–Finance')}<h3 style="margin:20px 0 10px">Integrasi eksternal</h3><div class="grid g2">${L.map(([n, d, p, on]) => { const sync = SYNC_STATUS[n]; const syncLabel = sync.status === 'success' ? `Sinkron ${fmtD(sync.last_synced_at.slice(0, 10))}` : sync.last_error; return `<div class="card card-b row"><div style="flex:1"><b>${n}</b> ${lz(p, 'neutral')} <span class="sim-badge">Simulasi</span><div class="caption">${d}</div><div class="caption" style="margin-top:4px;color:${sync.status === 'success' ? 'var(--success-strong)' : 'var(--warning-strong)'}">${syncLabel}</div></div><label class="switch"><input type="checkbox" data-int="${n}" ${on ? 'checked' : ''} aria-label="${n}"><span></span></label></div>`; }).join('')}</div>`; },
     audit: () => `<div class="card">${table('audit', { rows: () => AUDIT.map((a, i) => ({ id: i + 1, ...a })), size: 10, cols: [{ k: 't', label: 'Waktu', cls: 'tabular' }, { k: 'actor', label: 'Aktor', fmt: r => person(r.actor) }, { k: 'aksi', label: 'Aksi', fmt: r => lz(r.aksi, 'primary') }, { k: 'entitas', label: 'Entitas' }, { k: 'detail', label: 'Detail' }] })}</div>`,
     demo: () => `<div class="card card-b stack">
       <div class="banner info" style="margin:0"><i class=fi-rr-info></i> <span>Data demo disimpan di <b>localStorage</b> browser ini (<code>${STORE_KEY}</code>). Reload tidak menghapus presensi atau log.</span></div>

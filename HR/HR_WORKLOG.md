@@ -152,3 +152,10 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - File berubah: checklist, worklog.
 - Next step: Fase 4 — 4.1 Token desain.
 - Blocker: B-03, SEC-002 (backend).
+
+### 2026-12-03 - Claude Code - HR-100 4.1 Token desain
+- Task: `:root` di `hr.css` diperluas: font heading/body/serif/script/mono, primary `#305BA3` (+fg/bg/tint/border), semantic success/warning/danger/info dengan varian bg/soft/fg/border/strong, neutral teks & surface, brand navy/gold, palet avatar `--av-1..8`, radius card 12/control 8/modal 16, shadow card/pop, spacing 4/8/12/16/20/24/32. Semua hex hardcode di `hr.css` (±190) dan `hr.js` (±80, termasuk `COLORS` avatar) diganti `var(--token)`; pengecualian sengaja: overlay error darurat, `canvas.fillStyle`, CSS slip HTML yang diunduh (berdiri sendiri, tanpa akses token). Kartu kini radius 12, modal 16, tombol/input 8.
+- File berubah: `HR/hr.css`, `HR/hr.js`, `HR/hr.html` (cache v=12), checklist, worklog.
+- Validasi: `node --check`; diff piksel 8 halaman sebelum/sesudah (0,2–1,4%; Beranda 7,5% = jam + gradasi hero); smoke 22 route × 6 role tanpa pageerror; `git diff --check`.
+- Next step: 4.2 Tipografi.
+- Blocker: tidak ada.

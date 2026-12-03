@@ -560,15 +560,15 @@ Membuat prototype HR:
 
 **Tujuan:** HR terasa satu produk dengan sidebar/MP, bukan modul terpisah.
 
-### 4.1 — Token desain
-- [ ] Tambahkan token:
+### 4.1 — Token desain ✅ 2026-12-03
+- [x] Tambahkan token:
   - font heading/body;
   - primary `#305BA3`;
   - semantic success/warning/danger/info;
   - radius card 12, button/input 8, modal 16;
   - shadow card/popover;
   - spacing 4/8/12/16/20/24/32.
-- [ ] Ganti hardcoded hex di `hr.js`/`hr.css` dengan token.
+- [x] Ganti hardcoded hex di `hr.js`/`hr.css` dengan token.
 - **File:** `HR/hr.css`, `HR/hr.js`
 
 ### 4.2 — Tipografi
@@ -733,6 +733,7 @@ Membuat prototype HR:
 | 2026-12-03 | 3 | 3.8 | Claude Code | `[x]` (PDF `[!]` B-03) | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `HR_PRD.md` | Playwright: Desain Template 3 kartu (bawaan); file palsu .png, file kosong, PDF 2 halaman, PDF 1 halaman ditolak dengan pesan jelas + tombol Simpan nonaktif; PNG 2000×1414 → pratinjau data asli Raka; field wajib dimatikan → peringatan; simpan → aktif; halaman Sertifikat memakai desain (Nadin) + transkrip halaman 2; Cetak/PDF → 1 halaman A4 landscape (842×595 pt); nama file berbahaya disanitasi; PNG 600px → peringatan resolusi; Aktifkan template lain & Ganti file → v2; reload tetap aktif; surat penerimaan dari Pengajuan memakai kop kustom; Reset ke default → desain bawaan; Finance tanpa tombol kelola; 390px tanpa overflow | Tab Template Surat / Desain Template; dropzone + progres; PNG/JPG dikompres (sisi panjang ≤1754px) ke localStorage `asta.hr.templates.v1`; preset posisi field; cetak A4 via `printPaper()`; peringatan placeholder wajib juga di editor teks |
 | 2026-12-03 | 3 | 3.9 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html` | Playwright 6 role: HR 11 notifikasi (cuti, klaim, evaluasi, pengajuan PKL, payroll tutup 25 Des, 3 kontrak, PKL tanpa logbook, sync time log PM gagal, payroll Nov dibayar), Manager 5, Finance 1, Pembimbing 3, PKL 2, Karyawan 2; klik kontrak → Karyawan + drawer tab Kontrak, badge 11 → 10; klik sync → Pengaturan › Integrasi; Tandai semua dibaca → badge 0, tetap 0 setelah reload; cuti baru → item cuti kembali belum dibaca (badge 1); semua cuti disetujui → item hilang | `notifList()` dihitung dari data per role (hanya link ke halaman yang diizinkan); status baca per id + signature di demo store; badge lonceng = jumlah belum dibaca |
 | 2026-12-03 | 3 | 3.10 | Claude Code | `[x]` | checklist, worklog | Regresi penuh Fase 3 (Playwright, file://): smoke 22 route × 6 role tanpa pageerror; 3.1 cuti (ajukan → overlap ditolak → approve → feed PM 4 entri → dashboard & notif); 3.2 Employee 360 (7 tab, banner kontrak, Manager tanpa Payroll); 3.3 payroll 2 tab HR+Finance (Review → Approved live → Paid, THP Rp 91.782.409 sama); 3.4 rekrutmen → hire EMP-011; 3.5 logbook 82% → 86%; 3.6 laporan berubah saat data berubah + CSV; 3.7 integrasi gagal/retry; 3.8 template → sertifikat/surat + PDF A4 1 halaman; 3.9 notifikasi 6 role + status baca; 390px tanpa overflow | Fase 3 selesai kecuali PDF sebagai latar template (`[!]` B-03) dan editor geser field (versi lanjut) |
+| 2026-12-03 | 4 | 4.1 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html` | Hex di `hr.css` di luar `:root`: 0 (sebelumnya ±190); hex di `hr.js`: 3 yang disengaja (overlay error darurat, `canvas.fillStyle`, CSS slip HTML yang diunduh) dari ±80; diff piksel sebelum/sesudah 8 halaman 0,2–1,4% (Beranda 7,5% karena jam berjalan + gradasi hero); smoke 22 route × 6 role tanpa pageerror | Token font (heading Plus Jakarta Sans/body Inter/serif/script/mono), primary `#305BA3`, semantic success/warning/danger/info (+bg/soft/fg/border/strong), radius card 12 · control 8 · modal 16, shadow card/pop, spacing 4–32, palet avatar `--av-1..8`; `.card`, `.btn`, `.input`, `.modal` memakai token radius |
 
 ---
 
