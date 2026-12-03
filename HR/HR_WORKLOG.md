@@ -180,3 +180,11 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Validasi: `node --check`; diff piksel full-page 38 halaman sebelum/sesudah dengan jam dibekukan (35 identik; 3 beda hanya toast peran yang memudar); smoke 132 kunjungan + t33/t35/t38/t39 tanpa pageerror.
 - Next step: 4.5 Print styles.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 4.5 Print styles
+- Task: Satu jalur cetak `printPaper(el|daftar, orientasi, kind)` untuk slip gaji (portrait, tinggi mengikuti isi), sertifikat + transkrip (landscape, 1 kertas = 1 halaman A4), surat PKL (portrait) dan template desain upload (latar dicetak dengan `print-color-adjust:exact`). Margin aman: sertifikat 14/18mm, surat & slip 20mm, blok TTD surat dipindah ke kelas `.letter-sign` (20mm dari tepi). `@page` dibersihkan setelah cetak agar Ctrl+P halaman biasa tidak ikut landscape. Ctrl+P halaman biasa menyembunyikan sidebar/topbar/subnav/banner demo/tombol/toolbar/pager. Aturan lama `print-slip` dihapus. Margin `!important` di kertas cetak menetralkan utilitas `mt-*` (bug halaman kosong).
+- File berubah: `HR/hr.css`, `HR/hr.js`, `HR/hr.html` (cache v=16), checklist, worklog.
+- Validasi: PDF Chromium per dokumen (jumlah halaman & ukuran A4 sesuai, gambar ikut), tangkapan media print A4 dicek visual, smoke 132 kunjungan + t38 tanpa pageerror.
+- Catatan tes: `page.pdf` memicu `afterprint` dan `emulateMedia('screen')` memaksa CSS layar; tes memakai `media:null`.
+- Next step: 4.6 Motion & aksesibilitas visual.
+- Blocker: tidak ada.

@@ -259,6 +259,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0}
 /* ---------- Certificate / letter ---------- */
 .paper{background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-pop);aspect-ratio:1.414;padding:28px 36px;position:relative;text-align:center;overflow:hidden;
   background-image:linear-gradient(var(--surface),var(--surface))}
+.letter-sign{position:absolute;right:32px;bottom:28px;text-align:center}
 .paper.letter{aspect-ratio:.77;text-align:left;font-size:var(--fs-caption);line-height:18px;padding:32px}
 .paper.cert::before{content:"";position:absolute;inset:10px;border:3px double var(--brand-gold);pointer-events:none}
 .paper .brandline{color:var(--brand-navy);font-weight:700;letter-spacing:.18em;font-size:var(--fs-caption)}
@@ -439,11 +440,6 @@ tr.pay-detail td{background:var(--bg-main);padding:12px 16px}
 .pay-hist{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-table)}
 .slip-paper{aspect-ratio:auto;min-height:420px}
 @media (max-width:768px){.pay-break{grid-template-columns:1fr}.pay-thp{align-items:flex-start}}
-@media print{
-  body.print-slip *{visibility:hidden}
-  body.print-slip .modal .slip-paper,body.print-slip .modal .slip-paper *{visibility:visible}
-  body.print-slip .modal .slip-paper{position:fixed;inset:0;margin:0;box-shadow:none;border:0}
-}
 
 /* Rekrutmen (HR-100 3.4) */
 .iv-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
@@ -497,11 +493,31 @@ tr.pay-detail td{background:var(--bg-main);padding:12px 16px}
 .dz-bar{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:6px}
 .dz-bar i{display:block;height:100%;width:0;background:var(--primary);transition:width .2s}
 #printHost{display:none}
+/* Print (HR-100 4.5) — dokumen A4: slip gaji, sertifikat (+ transkrip), surat PKL, template desain upload */
 @media print{
+  html,body{background:var(--surface)!important}
   body.print-doc>*:not(#printHost){display:none!important}
   body.print-doc #printHost{display:block}
-  body.print-doc #printHost .paper{border:0;box-shadow:none;margin:0;width:297mm;height:210mm;aspect-ratio:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body.print-doc #printHost[data-o="portrait"] .paper{width:210mm;height:297mm}
+  body.print-doc #printHost .paper{border:0;box-shadow:none;margin:0!important;width:297mm;height:calc(210mm - 2px);aspect-ratio:auto;overflow:hidden;break-after:page;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.print-doc #printHost .paper:last-child{break-after:auto}
+  body.print-doc #printHost[data-o="portrait"] .paper{width:210mm;height:calc(297mm - 2px)}
+  body.print-doc,body.print-doc #printHost{margin:0;padding:0}
+  body.print-doc #printHost[data-k="flow"] .paper{height:auto;min-height:0;overflow:visible}
+  /* margin aman (≥12mm) untuk desain bawaan; template upload memakai area aman %-nya sendiri */
+  body.print-doc #printHost .paper.cert{padding:14mm 18mm}
+  body.print-doc #printHost .paper.letter{padding:20mm 20mm;font-size:11pt;line-height:1.55}
+  body.print-doc #printHost .paper.cert::before{inset:6mm}
+  body.print-doc #printHost .letter-sign{right:20mm;bottom:18mm}
+  body.print-doc #printHost .paper.dt{padding:0}
+  body.print-doc #printHost .dt-bg{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* Cetak halaman biasa (Ctrl+P): sembunyikan sidebar, topbar, subnav, tombol */
+  body:not(.print-doc) #sidebar-container,body:not(.print-doc) .topbar,body:not(.print-doc) .demo-banner,body:not(.print-doc) .crm-subnav-bar,
+  body:not(.print-doc) .page-actions,body:not(.print-doc) .toasts,body:not(.print-doc) .drawer-scrim,body:not(.print-doc) .drawer,body:not(.print-doc) .modal-wrap,
+  body:not(.print-doc) .btn,body:not(.print-doc) .toolbar,body:not(.print-doc) .pager{display:none!important}
+  body:not(.print-doc) .main{margin:0!important;padding:0!important;width:auto!important}
+  body:not(.print-doc) .page-content{padding:0!important}
+  body:not(.print-doc) .card{box-shadow:none;break-inside:avoid}
+  body:not(.print-doc) .tbl-wrap{max-height:none;overflow:visible}
 }
 
 /* Notification center (HR-100 3.9) */

@@ -2042,7 +2042,7 @@ function letterPaper(txt, signed, type) {
   const t = type && activeDtpl(type);
   if (t) return designPaper(t, { isi: txt });
   return `<div class="paper letter"><div class="brandline">ASTACODE · SOFTWARE HOUSE</div><div class="caption mb-12">Jl. Teknologi No. 1, Jakarta · hr@astacode.id</div><hr><pre style="font:inherit;white-space:pre-wrap;margin-top:12px">${esc(txt)}</pre>
-  <div style="position:absolute;right:32px;bottom:28px;text-align:center">${signed ? '<div class="sig">Rina A.</div>' : '<div style="height:36px"></div>'}<div style="border-top:1px solid var(--ink);padding-top:2px">${esc(S.settings.signer)}</div>${signed ? '<div class="row" style="justify-content:center;margin-top:4px"><div class="qr" style="width:36px;height:36px"></div><span class="caption">TTD digital</span></div>' : ''}</div></div>`;
+  <div class="letter-sign">${signed ? '<div class="sig">Rina A.</div>' : '<div style="height:36px"></div>'}<div style="border-top:1px solid var(--ink);padding-top:2px">${esc(S.settings.signer)}</div>${signed ? '<div class="row" style="justify-content:center;margin-top:4px"><div class="qr" style="width:36px;height:36px"></div><span class="caption">TTD digital</span></div>' : ''}</div></div>`;
 }
 function reviewPkl(id) {
   const p = PKL.find(x => x.id === id);
@@ -3012,14 +3012,16 @@ function previewDesign(t) {
   $('#dtClose').onclick = closeModal; $('#dtPrint').onclick = () => printPaper($('#dtPrintArea .paper'), t.orientation);
 }
 // Cetak satu kertas A4 (sertifikat/surat) tanpa UI lain.
-function printPaper(el, orientation = 'landscape') {
-  if (!el) return;
+/* Cetak dokumen A4 (HR-100 4.5): satu atau beberapa .paper (mis. sertifikat + transkrip) → 1 halaman A4 per kertas.
+   kind: 'doc' (tinggi tetap 1 halaman) atau 'flow' (slip: tinggi mengikuti isi). */
+function printPaper(el, orientation = 'landscape', kind = 'doc') {
+  const els = (el instanceof Element ? [el] : [...(el || [])]).filter(Boolean); if (!els.length) return;
   let host = $('#printHost'); if (!host) { host = document.createElement('div'); host.id = 'printHost'; document.body.appendChild(host); }
-  host.innerHTML = el.outerHTML; host.dataset.o = orientation;
+  host.innerHTML = els.map(x => x.outerHTML).join(''); host.dataset.o = orientation; host.dataset.k = kind;
   let st = $('#printPage'); if (!st) { st = document.createElement('style'); st.id = 'printPage'; document.head.appendChild(st); }
   st.textContent = `@page{size:A4 ${orientation};margin:0}`;
   document.body.classList.add('print-doc');
-  const done = () => { document.body.classList.remove('print-doc'); host.innerHTML = ''; window.removeEventListener('afterprint', done); };
+  const done = () => { document.body.classList.remove('print-doc'); host.innerHTML = ''; st.textContent = ''; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   window.print();
   setTimeout(done, 1500);
@@ -3072,7 +3074,7 @@ reg('sertifikat', 'Sertifikat PKL', ['Manajemen PKL', 'Sertifikat'], () => `
   };
   const hist = () => $('#certHist').innerHTML = CERTS.map(c => `<div class="row"><span class="fs-page"><i class=fi-rr-medal></i></span><div class="flex-1"><b>${esc(c.nama)}</b><div class="caption">${c.no} · ${fmtD(c.tgl)} · ${c.tampil ? 'dengan nilai' : 'tanpa nilai'}</div></div><button class="btn btn-sm" data-v="${c.no}">Verifikasi QR <span class="sim-badge">Simulasi</span></button></div>`).join('') || '<span class="muted">Belum ada.</span>';
   $('#cPes').onchange = draw; $('#tgGrades').onchange = draw; draw(); hist();
-  $('#certPrint').onclick = () => printPaper($('#certPrev .paper'), activeDtpl('sertifikat_pkl')?.orientation || 'landscape');
+  $('#certPrint').onclick = () => printPaper($$('#certPrev .paper'), activeDtpl('sertifikat_pkl')?.orientation || 'landscape');
   $('#certIssue').onclick = () => {
     const p = PKL.find(x => x.id == $('#cPes').value), g = $('#tgGrades').checked;
     if (logStats(p).pct < S.settings.logbookMin) { toast(`Logbook disetujui belum mencapai ${S.settings.logbookMin}% — sertifikat belum dapat diterbitkan`, 'error'); return; }
@@ -3157,7 +3159,7 @@ function slipModal(id, runId = payTab) {
   if (!s) return toast('Slip tidak tersedia untuk periode ini', 'warn');
   openModal('Slip Gaji — ' + s.e.nama, slipHtml(s, run),
     `<button class="btn" id="slipPrint"><i class=fi-rr-print></i> Cetak / PDF</button><button class="btn" id="slipDl"><i class=fi-rr-download></i> Unduh</button>${S.role === 'hr' || S.role === 'finance' ? '<button class="btn btn-primary" id="slipSend">Kirim via Email <span class="sim-badge">Simulasi</span></button>' : ''}`);
-  $('#slipPrint').onclick = () => { document.body.classList.add('print-slip'); window.print(); setTimeout(() => document.body.classList.remove('print-slip'), 300); };
+  $('#slipPrint').onclick = () => printPaper($('#modalBody .slip-paper'), 'portrait', 'flow');
   $('#slipDl').onclick = () => {
     const css = '<style>body{font-family:Inter,Arial,sans-serif;max-width:640px;margin:24px auto;color:#111}table{width:100%;border-collapse:collapse}td,th{padding:4px 0}.down{color:#B91C1C}.caption{color:#666;font-size:12px}dl{display:grid;grid-template-columns:130px 1fr;gap:4px}dd{margin:0}.brandline{font-weight:700;letter-spacing:.08em}</style>';
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<!DOCTYPE html><html lang="id"><meta charset="utf-8"><title>Slip ${esc(s.e.nama)} ${run.id}</title>${css}<body>${slipHtml(s, run)}</body></html>`], { type: 'text/html' }));
