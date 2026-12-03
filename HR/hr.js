@@ -2033,7 +2033,9 @@ function letterText(tplKey, p, nomor) {
   return TEMPLATES[tplKey].body.replace(/{{nama_siswa}}/g, p.nama).replace(/{{sekolah}}/g, p.instansi).replace(/{{tanggal_mulai}}/g, fmtD(p.mulai)).replace(/{{tanggal_selesai}}/g, fmtD(p.selesai)).replace(/{{nomor_surat}}/g, nomor || '—');
 }
 const nextNo = (k) => `${String(S.settings.letterNo++).padStart(3, '0')}/ASTA-HR/${k}/${TODAY.getFullYear()}`;
-function letterPaper(txt, signed) {
+function letterPaper(txt, signed, type) {
+  const t = type && activeDtpl(type);
+  if (t) return designPaper(t, { isi: txt });
   return `<div class="paper letter"><div class="brandline">ASTACODE · SOFTWARE HOUSE</div><div class="caption" style="margin-bottom:12px">Jl. Teknologi No. 1, Jakarta · hr@astacode.id</div><hr><pre style="font:inherit;white-space:pre-wrap;margin-top:12px">${esc(txt)}</pre>
   <div style="position:absolute;right:32px;bottom:28px;text-align:center">${signed ? '<div class="sig">Rina A.</div>' : '<div style="height:36px"></div>'}<div style="border-top:1px solid #333;padding-top:2px">${esc(S.settings.signer)}</div>${signed ? '<div class="row" style="justify-content:center;margin-top:4px"><div class="qr" style="width:36px;height:36px"></div><span class="caption">TTD digital</span></div>' : ''}</div></div>`;
 }
@@ -2084,11 +2086,11 @@ function reviewPkl(id) {
     audit(accept ? 'Terima' : 'Tolak', 'Pengajuan PKL', `${p.nama} · ${p.nomor}`);
     simToast(`Surat ${accept ? 'balasan' : 'penolakan'} dibuat & dikirim ke ${esc(p.kontak)}`, accept ? 'success' : 'warn');
     closeDrawer(); buildNav(); paintAll();
-    openModal('Surat ' + (accept ? 'Penerimaan' : 'Penolakan') + ' PKL', letterPaper(letterText(accept ? 'accept' : 'reject', p, p.nomor), true), '<button class="btn btn-primary" id="mDone">Tutup</button>'); $('#mDone').onclick = closeModal;
+    openModal('Surat ' + (accept ? 'Penerimaan' : 'Penolakan') + ' PKL', `<div id="letArea">${letterPaper(letterText(accept ? 'accept' : 'reject', p, p.nomor), true, accept ? 'surat_penerimaan_pkl' : 'surat_penolakan_pkl')}</div>`, '<button class="btn" id="mPrint"><i class=fi-rr-print></i> Cetak/PDF</button><button class="btn btn-primary" id="mDone">Tutup</button>'); $('#mDone').onclick = closeModal; $('#mPrint').onclick = () => printPaper($('#letArea .paper'), 'portrait');
   };
   if ($('#pAcc')) $('#pAcc').onclick = () => finish(true);
   if ($('#pRej')) $('#pRej').onclick = () => finish(false);
-  if ($('#pLet')) $('#pLet').onclick = () => openModal('Surat PKL', letterPaper(letterText(p.status === 'Ditolak' ? 'reject' : 'accept', p, p.nomor), true), '<button class="btn" onclick="window.print()">Cetak</button>');
+  if ($('#pLet')) $('#pLet').onclick = () => { const rej = p.status === 'Ditolak'; openModal('Surat PKL', `<div id="letArea">${letterPaper(letterText(rej ? 'reject' : 'accept', p, p.nomor), true, rej ? 'surat_penolakan_pkl' : 'surat_penerimaan_pkl')}</div>`, '<button class="btn" id="mPrint"><i class=fi-rr-print></i> Cetak/PDF</button>'); $('#mPrint').onclick = () => printPaper($('#letArea .paper'), 'portrait'); };
 }
 reg('pengajuan', 'Pengajuan PKL', ['Manajemen PKL', 'Pengajuan'], () => `
   <!-- Ringkasan Statistik Pengajuan PKL -->
@@ -2869,13 +2871,184 @@ reg('evaluasi_saya', 'Evaluasi Saya', ['Manajemen PKL', 'Evaluasi Saya'], () => 
   };
 });
 
+/* ===== Desain template sertifikat & surat (HR-100 3.8) =====
+   Prototype: PNG/JPG dikompres di browser lalu disimpan di localStorage (SIMULASI — backend: storage privat + virus scan, SEC-002).
+   PDF belum bisa dijadikan latar (perlu render/convert di backend, B-03). Posisi field memakai preset, bukan drag bebas. */
+const DTPL_KEY = 'asta.hr.templates.v1';
+const DTPL_TYPES = {
+  sertifikat_pkl: { nama: 'Sertifikat PKL', orientation: 'landscape', presets: { tengah: 'Rata tengah', kiri: 'Rata kiri' }, fields: ['nama', 'instansi', 'jurusan', 'periode', 'nomor', 'nilai', 'divisi', 'pembimbing', 'qr', 'ttd'], required: ['nama', 'nomor', 'periode'] },
+  surat_penerimaan_pkl: { nama: 'Surat Penerimaan PKL', orientation: 'portrait', presets: { surat: 'Kop di atas, isi di tengah' }, fields: ['isi', 'qr', 'ttd'], required: ['isi'] },
+  surat_penolakan_pkl: { nama: 'Surat Penolakan PKL', orientation: 'portrait', presets: { surat: 'Kop di atas, isi di tengah' }, fields: ['isi', 'qr', 'ttd'], required: ['isi'] }
+};
+const DTPL_FIELD = { nama: '{{nama}}', instansi: '{{instansi}}', jurusan: '{{jurusan}}', periode: '{{periode}}', nomor: '{{nomor}}', nilai: '{{nilai}}', divisi: '{{divisi}}', pembimbing: '{{pembimbing}}', qr: '{{qr}}', ttd: '{{ttd}}', isi: 'Isi surat (dari Template Surat)' };
+let DTPL = (() => { try { return JSON.parse(localStorage.getItem(DTPL_KEY) || 'null') || []; } catch (_) { return []; } })();
+const saveDtpl = () => { try { localStorage.setItem(DTPL_KEY, JSON.stringify(DTPL)); return true; } catch (e) { toast('Penyimpanan browser penuh — hapus template lama atau pakai gambar lebih kecil.', 'error'); return false; } };
+const activeDtpl = type => DTPL.find(t => t.type === type && t.is_active) || null;
+const sanitizeName = n => String(n).split(/[\\/]/).pop().replace(/[^\w.\- ]+/g, '_').replace(/\s+/g, '_').replace(/^\.+/, '').slice(0, 80) || 'template';
+const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+// Data overlay — data asli peserta/pengajuan
+const certData = (p, showGrades, no) => ({ nama: p.nama, instansi: p.instansi, jurusan: p.jurusan || '', periode: `${fmtD(p.mulai)} s.d. ${fmtD(p.selesai)}`, nomor: no, nilai: showGrades && p.score != null ? `Nilai akhir ${p.score} · ${predOf(p.score)}` : '', divisi: p.divisi || '', pembimbing: p.pembimbing || '' });
+const qrBox = () => '<div class="qr" title="QR verifikasi"></div>';
+const ttdBox = () => `<div class="dt-ttd"><div class="sig">Rina A.</div><div class="dt-sign">${esc(S.settings.signer)}</div></div>`;
+function designPaper(t, d) {
+  const on = k => (t.fields || []).includes(k), land = t.orientation === 'landscape';
+  const bg = `<img class="dt-bg" src="${t.data}" alt="">`;
+  if (t.type === 'sertifikat_pkl') {
+    return `<div class="paper dt ${land ? 'land' : 'port'} preset-${t.preset}">${bg}<div class="dt-safe">
+      ${on('nomor') ? `<div class="dt-no">No. ${esc(d.nomor)}</div>` : ''}
+      <div class="dt-body">${on('nama') ? `<div class="dt-nama">${esc(d.nama)}</div>` : ''}
+        ${on('instansi') || on('jurusan') ? `<div class="dt-line">${[on('instansi') && d.instansi, on('jurusan') && d.jurusan].filter(Boolean).map(esc).join(' — ')}</div>` : ''}
+        ${on('divisi') && d.divisi ? `<div class="dt-line">Divisi ${esc(d.divisi)}${on('pembimbing') && d.pembimbing ? ` · Pembimbing ${esc(d.pembimbing)}` : ''}</div>` : on('pembimbing') && d.pembimbing ? `<div class="dt-line">Pembimbing ${esc(d.pembimbing)}</div>` : ''}
+        ${on('periode') ? `<div class="dt-line">${esc(d.periode)}</div>` : ''}
+        ${on('nilai') && d.nilai ? `<div class="dt-line"><b>${esc(d.nilai)}</b></div>` : ''}</div>
+      <div class="dt-foot">${on('qr') ? qrBox() : '<span></span>'}${on('ttd') ? ttdBox() : ''}</div></div></div>`;
+  }
+  return `<div class="paper dt port letter-dt">${bg}<div class="dt-safe dt-letter">${on('isi') ? `<pre class="dt-text">${esc(d.isi)}</pre>` : ''}
+    <div class="dt-foot">${on('qr') ? qrBox() : '<span></span>'}${on('ttd') ? ttdBox() : ''}</div></div></div>`;
+}
+// Validasi file: ekstensi + MIME + magic bytes + ukuran + bisa didecode.
+async function readDesignFile(file, onStep) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!file.size) throw new Error('File kosong.');
+  if (file.size > 5 * 1024 * 1024) throw new Error(`Ukuran ${fmtSize(file.size)} melebihi batas 5 MB.`);
+  const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4E && head[3] === 0x47, isJpg = head[0] === 0xFF && head[1] === 0xD8 && head[2] === 0xFF;
+  const isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46;
+  if (ext === 'pdf' || file.type === 'application/pdf') {
+    if (!isPdf) throw new Error('File PDF rusak atau bukan PDF.');
+    const pages = ((await file.text()).match(/\/Type\s*\/Page(?!s)/g) || []).length;
+    throw new Error(pages > 1 ? `PDF berisi ${pages} halaman. Template harus satu halaman — dan di prototype PDF belum bisa dipakai sebagai latar.` : 'PDF belum bisa dipakai sebagai latar di prototype (konversi PDF → gambar diproses backend, B-03). Ekspor desain sebagai PNG/JPG lalu unggah ulang.');
+  }
+  if (!['png', 'jpg', 'jpeg'].includes(ext) || !['image/png', 'image/jpeg', ''].includes(file.type)) throw new Error('Format tidak didukung. Gunakan PNG atau JPG.');
+  if (!(isPng && ext === 'png') && !(isJpg && ext !== 'png')) throw new Error('Isi file tidak cocok dengan ekstensinya (file rusak atau diganti namanya).');
+  onStep('Membaca gambar…', 35);
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Gambar rusak dan tidak bisa dibaca.')); i.src = url; });
+  URL.revokeObjectURL(url);
+  onStep('Mengompres untuk penyimpanan lokal…', 70);
+  const w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1754 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  const data = c.toDataURL('image/jpeg', 0.85);
+  onStep('Selesai', 100);
+  const warn = [];
+  if (Math.max(w, h) < 1600) warn.push(`Resolusi ${w}×${h}px rendah — hasil cetak A4 bisa buram (disarankan sisi panjang ≥ 1600px).`);
+  const ratio = Math.max(w, h) / Math.min(w, h);
+  if (Math.abs(ratio - 1.414) > 0.12) warn.push(`Rasio ${ratio.toFixed(2)} tidak sesuai A4 (1,41) — gambar akan diregangkan.`);
+  return { data, w, h, size: file.size, mime: isPng ? 'image/png' : 'image/jpeg', orientation: w >= h ? 'landscape' : 'portrait', warn };
+}
+function dtplSample(type) {
+  if (type === 'sertifikat_pkl') { const p = PKL.find(x => x.id === 8) || PKL[0]; return certData(p, true, 'CERT/ASTA/2026/013'); }
+  const p = PKL.find(x => x.status === 'Menunggu') || PKL[0];
+  return { isi: letterText(type === 'surat_penerimaan_pkl' ? 'accept' : 'reject', p, '024/ASTA-HR/PKL/2026') };
+}
+function uploadDesign(type, replace) {
+  const T = DTPL_TYPES[type]; let file = null, res = null;
+  openModal(`${replace ? 'Ganti file' : 'Unggah desain'} — ${T.nama}`, `
+    <div class="banner warn" style="margin-bottom:12px"><i class=fi-rr-triangle-warning></i> <span><b>Simulasi:</b> file disimpan di browser ini (localStorage). Produksi memakai storage privat + pemindaian virus (SEC-002). PNG/JPG maks 5 MB, A4 ${T.orientation === 'landscape' ? 'landscape' : 'portrait'}; PDF belum bisa dipakai sebagai latar (B-03).</span></div>
+    <label class="dropzone" id="dzone" tabindex="0"><input type="file" id="dzFile" accept=".png,.jpg,.jpeg,.pdf" hidden><i class="fi-rr-cloud-upload"></i><b>Seret file ke sini</b><span class="caption">atau klik untuk memilih file</span></label>
+    <div id="dzStat" class="caption" role="status" aria-live="polite" style="margin-top:8px"></div>
+    <div class="dz-bar" hidden><i id="dzBar"></i></div>
+    <div id="dzMsg"></div>
+    ${replace ? '' : `<div class="form-grid" style="margin-top:12px"><div class="field"><label class="lbl" for="dtName">Nama template *</label><input class="input" id="dtName" value="${esc(T.nama)} ${DTPL.filter(t => t.type === type).length + 1}"><div class="err">Wajib diisi</div></div>
+      <div class="field"><label class="lbl" for="dtPreset">Preset posisi field</label><select class="input" id="dtPreset">${Object.entries(T.presets).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+      <div class="field full"><span class="lbl">Field yang ditampilkan</span><div class="row" style="flex-wrap:wrap;gap:6px">${T.fields.map(f => `<label class="chip"><input type="checkbox" data-fld="${f}" checked> ${DTPL_FIELD[f]}</label>`).join('')}</div></div></div>`}
+    <div id="dzPrev" style="margin-top:12px"></div>`,
+    '<button class="btn" id="dzCancel">Batal</button><button class="btn btn-primary" id="dzSave" disabled>Simpan</button>', true);
+  const cur = replace ? activeDtpl(type) : null;
+  const draft = () => ({ type, data: res.data, orientation: res.orientation, preset: cur?.preset || $('#dtPreset').value, fields: cur?.fields || $$('[data-fld]').filter(x => x.checked).map(x => x.dataset.fld) });
+  const preview = () => { if (!res) return; const d = draft(), miss = T.required.filter(f => !d.fields.includes(f));
+    $('#dzPrev').innerHTML = `${miss.length ? `<div class="banner warn"><i class=fi-rr-triangle-warning></i> <span>Field wajib tidak ditampilkan: ${miss.map(f => DTPL_FIELD[f]).join(', ')}. Dokumen bisa tidak sah.</span></div>` : ''}<div class="caption" style="margin-bottom:6px">Pratinjau dengan data asli (${type === 'sertifikat_pkl' ? 'peserta ' + esc(dtplSample(type).nama) : 'pengajuan terbaru'})</div>${designPaper(d, dtplSample(type))}`; };
+  const pick = async f => {
+    file = f; res = null; $('#dzSave').disabled = true; $('#dzMsg').innerHTML = ''; $('#dzPrev').innerHTML = '';
+    const bar = $('.dz-bar'); bar.hidden = false;
+    const step = (t, pct) => { $('#dzStat').textContent = `${sanitizeName(f.name)} · ${fmtSize(f.size)} — ${t}`; $('#dzBar').style.width = pct + '%'; };
+    step('Memvalidasi…', 10);
+    try {
+      res = await readDesignFile(f, step);
+      $('#dzMsg').innerHTML = res.warn.map(w => `<div class="banner warn" style="margin-top:8px"><i class=fi-rr-triangle-warning></i> <span>${esc(w)}</span></div>`).join('') +
+        (res.orientation !== T.orientation ? `<div class="banner warn" style="margin-top:8px"><i class=fi-rr-triangle-warning></i> <span>Orientasi ${res.orientation === 'landscape' ? 'landscape' : 'portrait'}, umumnya ${T.nama} memakai ${T.orientation}.</span></div>` : '');
+      $('#dzSave').disabled = false; preview();
+    } catch (err) {
+      bar.hidden = true; $('#dzStat').textContent = `${sanitizeName(f.name)} ditolak`;
+      $('#dzMsg').innerHTML = `<div class="banner danger" style="margin-top:8px"><i class=fi-rr-cross-circle></i> <span>${esc(err.message)}</span></div>`;
+    }
+  };
+  const dz = $('#dzone');
+  $('#dzFile').onchange = e => e.target.files[0] && pick(e.target.files[0]);
+  dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#dzFile').click(); } };
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
+  dz.ondragleave = () => dz.classList.remove('over');
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) pick(f); };
+  $$('[data-fld], #dtPreset').forEach(x => x.onchange = preview);
+  $('#dzCancel').onclick = closeModal;
+  $('#dzSave').onclick = () => {
+    if (!res) return;
+    const now = new Date().toISOString(), by = currentUser().nama, fname = sanitizeName(file.name);
+    if (cur) {
+      const prev = { ...cur };
+      Object.assign(cur, { file: fname, mime: res.mime, size: res.size, width: res.w, height: res.h, data: res.data, orientation: res.orientation, version: cur.version + 1, uploaded_by: by, updated_at: now });
+      if (!saveDtpl()) { Object.assign(cur, prev); return; }
+      audit('Ganti file', 'Template desain', `${cur.name} → ${fname} (v${cur.version})`);
+    } else {
+      const name = $('#dtName').value.trim(); $('#dtName').closest('.field').classList.toggle('has-err', !name); if (!name) return;
+      const t = { template_id: `TPL-${Date.now().toString(36).toUpperCase()}`, type, name, file: fname, mime: res.mime, size: res.size, width: res.w, height: res.h, data: res.data,
+        orientation: res.orientation, paper_size: 'A4', preset: $('#dtPreset').value, fields: draft().fields, version: 1, is_active: !activeDtpl(type), uploaded_by: by, updated_at: now };
+      DTPL.push(t);
+      if (!saveDtpl()) { DTPL.pop(); return; }
+      audit('Upload', 'Template desain', `${name} (${fname}, ${fmtSize(res.size)})${t.is_active ? ' — aktif' : ''}`);
+    }
+    emitEvent('document_template.uploaded', { type, file: fname });
+    closeModal(); toast('Template desain tersimpan', 'success'); render();
+  };
+}
+function previewDesign(t) {
+  openModal(`Pratinjau — ${t.name}`, `<div id="dtPrintArea">${designPaper(t, dtplSample(t.type))}</div>`, `<button class="btn" id="dtClose">Tutup</button><button class="btn btn-primary" id="dtPrint"><i class=fi-rr-print></i> Cetak/PDF</button>`, true);
+  $('#dtClose').onclick = closeModal; $('#dtPrint').onclick = () => printPaper($('#dtPrintArea .paper'), t.orientation);
+}
+// Cetak satu kertas A4 (sertifikat/surat) tanpa UI lain.
+function printPaper(el, orientation = 'landscape') {
+  if (!el) return;
+  let host = $('#printHost'); if (!host) { host = document.createElement('div'); host.id = 'printHost'; document.body.appendChild(host); }
+  host.innerHTML = el.outerHTML; host.dataset.o = orientation;
+  let st = $('#printPage'); if (!st) { st = document.createElement('style'); st.id = 'printPage'; document.head.appendChild(st); }
+  st.textContent = `@page{size:A4 ${orientation};margin:0}`;
+  document.body.classList.add('print-doc');
+  const done = () => { document.body.classList.remove('print-doc'); host.innerHTML = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  window.print();
+  setTimeout(done, 1500);
+}
+const designTab = () => `<div class="banner info"><i class=fi-rr-info></i> <span>Desain aktif dipakai otomatis oleh halaman <b>Sertifikat</b> dan surat di <b>Pengajuan PKL</b>. Jika belum ada desain aktif, dipakai desain bawaan. Posisi field memakai preset (editor geser bebas = versi lanjut).</span></div>
+  <div class="dt-grid">${Object.entries(DTPL_TYPES).map(([type, T]) => { const act = activeDtpl(type), all = DTPL.filter(t => t.type === type);
+    return `<div class="card"><div class="card-h"><h3>${T.nama}</h3>${act ? lz('Desain kustom', 'success') : lz('Desain bawaan', 'neutral')}</div><div class="card-b">
+      <div class="dt-thumb">${act ? designPaper(act, dtplSample(type)) : type === 'sertifikat_pkl' ? certHTML(PKL.find(x => x.id === 8), false, 'CERT/ASTA/2026/013', true) : letterPaper(dtplSample(type).isi, true, null)}</div>
+      ${act ? `<dl class="kv" style="margin-top:10px"><dt>File</dt><dd>${esc(act.file)} · ${fmtSize(act.size)} · ${act.width}×${act.height}px</dd><dt>Versi</dt><dd>v${act.version} · ${act.orientation === 'landscape' ? 'A4 landscape' : 'A4 portrait'}</dd><dt>Diunggah</dt><dd>${esc(act.uploaded_by)} · ${fmtTs(act.updated_at)}</dd></dl>` : '<div class="caption" style="margin-top:10px">Belum ada desain kustom aktif.</div>'}
+      ${canManageHR() ? `<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px"><button class="btn btn-sm btn-primary" data-dtup="${type}"><i class=fi-rr-upload></i> Upload</button>${act ? `<button class="btn btn-sm" data-dtrep="${type}">Ganti</button><button class="btn btn-sm" data-dtprev="${act.template_id}">Preview</button><button class="btn btn-sm" data-dtreset="${type}">Reset ke default</button>` : ''}</div>` : ''}
+      ${all.length ? `<div class="sep"></div><div class="caption" style="margin-bottom:4px">Semua desain (${all.length})</div>${all.map(t => `<div class="row dt-item"><div style="flex:1;min-width:0"><b>${esc(t.name)}</b><div class="caption">${esc(t.file)} · v${t.version} · ${fmtTs(t.updated_at)}</div></div>${t.is_active ? lz('Aktif', 'success') : canManageHR() ? `<button class="btn btn-sm" data-dtact="${t.template_id}">Aktifkan</button>` : ''}${canManageHR() ? `<button class="btn btn-sm" data-dtprev="${t.template_id}" aria-label="Preview ${esc(t.name)}">Preview</button><button class="btn btn-sm btn-danger" data-dtdel="${t.template_id}" aria-label="Hapus ${esc(t.name)}">Hapus</button>` : ''}</div>`).join('')}` : ''}
+    </div></div>`; }).join('')}</div>`;
+function bindDesignTab() {
+  const byId = id => DTPL.find(t => t.template_id === id);
+  $$('[data-dtup]').forEach(b => b.onclick = () => uploadDesign(b.dataset.dtup, false));
+  $$('[data-dtrep]').forEach(b => b.onclick = () => uploadDesign(b.dataset.dtrep, true));
+  $$('[data-dtprev]').forEach(b => b.onclick = () => previewDesign(byId(b.dataset.dtprev)));
+  $$('[data-dtact]').forEach(b => b.onclick = () => { const t = byId(b.dataset.dtact); DTPL.forEach(x => { if (x.type === t.type) x.is_active = x === t; }); t.updated_at = new Date().toISOString(); saveDtpl(); audit('Aktifkan', 'Template desain', t.name); toast(`${t.name} aktif`, 'success'); render(); });
+  $$('[data-dtreset]').forEach(b => b.onclick = () => { const ty = b.dataset.dtreset; DTPL.forEach(x => { if (x.type === ty) x.is_active = false; }); saveDtpl(); audit('Reset ke default', 'Template desain', DTPL_TYPES[ty].nama); toast(`${DTPL_TYPES[ty].nama} kembali ke desain bawaan`, 'info'); render(); });
+  $$('[data-dtdel]').forEach(b => b.onclick = () => {
+    const t = byId(b.dataset.dtdel);
+    openModal('Hapus template desain', `<p>Hapus <b>${esc(t.name)}</b> (${esc(t.file)})?${t.is_active ? ' Template ini sedang aktif — dokumen berikutnya akan memakai desain bawaan.' : ''}</p>`, '<button class="btn" id="dtN">Batal</button><button class="btn btn-danger" id="dtY">Hapus</button>');
+    $('#dtN').onclick = closeModal;
+    $('#dtY').onclick = () => { DTPL = DTPL.filter(x => x !== t); saveDtpl(); audit('Hapus', 'Template desain', `${t.name} (${t.file})`); closeModal(); toast('Template dihapus', 'info'); render(); };
+  });
+}
+
 /* ===== Sertifikat ===== */
-function certHTML(p, showGrades, no) {
-  const ev = EVALS[p.id] || {};
-  return `<div class="paper cert"><div class="brandline">ASTACODE · SOFTWARE HOUSE</div><h2 class="ct">SERTIFIKAT</h2><div class="caption">No. ${esc(no)}</div>
+function certHTML(p, showGrades, no, forceDefault) {
+  const ev = EVALS[p.id] || {}, t = !forceDefault && activeDtpl('sertifikat_pkl');
+  return `${t ? designPaper(t, certData(p, showGrades, no)) : `<div class="paper cert"><div class="brandline">ASTACODE · SOFTWARE HOUSE</div><h2 class="ct">SERTIFIKAT</h2><div class="caption">No. ${esc(no)}</div>
   <p style="margin-top:12px" class="muted">Diberikan kepada</p><div class="nm">${esc(p.nama)}</div>
   <p style="max-width:70%;margin:6px auto">${esc(p.instansi)} — telah menyelesaikan Praktik Kerja Lapangan pada divisi <b>${esc(p.divisi)}</b><br>${fmtD(p.mulai)} s.d. ${fmtD(p.selesai)}${showGrades ? `, dengan nilai akhir <b>${p.score ?? '-'}</b>` : ''}.</p>
-  <div class="row" style="justify-content:space-between;position:absolute;left:36px;right:36px;bottom:24px"><div class="qr" title="QR verifikasi"></div><div style="text-align:center"><div class="sig">Rina A.</div><div style="border-top:1px solid #333;font-size:11px">${esc(S.settings.signer)}</div></div></div></div>
+  <div class="row" style="justify-content:space-between;position:absolute;left:36px;right:36px;bottom:24px"><div class="qr" title="QR verifikasi"></div><div style="text-align:center"><div class="sig">Rina A.</div><div style="border-top:1px solid #333;font-size:11px">${esc(S.settings.signer)}</div></div></div></div>`}
   ${showGrades ? `<div class="paper cert" style="margin-top:12px;aspect-ratio:auto;padding-bottom:32px"><div class="brandline">TRANSKRIP NILAI KOMPETENSI</div><table class="transcript"><tr><th>Kompetensi</th><th>Bobot</th><th>Nilai</th></tr>${CRITERIA.map(c => `<tr><td>${c.k}</td><td>${c.w}%</td><td>${ev[c.k] ?? '-'}</td></tr>`).join('')}<tr><th colspan="2">Nilai Akhir</th><th>${p.score ?? '-'}</th></tr></table></div>` : ''}`;
 }
 reg('sertifikat', 'Sertifikat PKL', ['Manajemen PKL', 'Sertifikat'], () => `
@@ -2883,7 +3056,7 @@ reg('sertifikat', 'Sertifikat PKL', ['Manajemen PKL', 'Sertifikat'], () => `
     <div class="field"><label class="lbl" for="cPes">Peserta</label><select class="input" id="cPes">${PKL.filter(p => ['Aktif', 'Selesai'].includes(p.status)).map(p => `<option value="${p.id}">${esc(p.nama)} — ${esc(p.instansi)} · Evaluasi: ${evStatusOf(p.id)} · Logbook ${logStats(p).pct}%</option>`).join('')}</select></div>
     <div class="row field" style="justify-content:space-between;padding:10px;border:1px solid var(--border);border-radius:8px"><div><b>Transkrip Nilai</b><div class="caption" id="tgDesc"></div></div><label class="switch"><input type="checkbox" id="tgGrades" checked aria-label="Toggle transkrip nilai"><span></span></label></div>
     <div id="certPrev"></div></div>
-    <div class="drawer-foot" style="justify-content:flex-end"><button class="btn btn-primary" id="certIssue">Terbitkan Sertifikat</button></div></div>
+    <div class="drawer-foot" style="justify-content:flex-end"><button class="btn" id="certPrint"><i class=fi-rr-print></i> Cetak/PDF</button><button class="btn btn-primary" id="certIssue">Terbitkan Sertifikat</button></div></div>
   <div class="card"><div class="card-h"><h3>Riwayat dokumen terbit</h3></div><div class="card-b stack" id="certHist"></div></div></div>`, () => {
   const draw = () => {
     const p = PKL.find(x => x.id == $('#cPes').value), g = $('#tgGrades').checked;
@@ -2894,6 +3067,7 @@ reg('sertifikat', 'Sertifikat PKL', ['Manajemen PKL', 'Sertifikat'], () => `
   };
   const hist = () => $('#certHist').innerHTML = CERTS.map(c => `<div class="row"><span style="font-size:22px"><i class=fi-rr-medal></i></span><div style="flex:1"><b>${esc(c.nama)}</b><div class="caption">${c.no} · ${fmtD(c.tgl)} · ${c.tampil ? 'dengan nilai' : 'tanpa nilai'}</div></div><button class="btn btn-sm" data-v="${c.no}">Verifikasi QR <span class="sim-badge">Simulasi</span></button></div>`).join('') || '<span class="muted">Belum ada.</span>';
   $('#cPes').onchange = draw; $('#tgGrades').onchange = draw; draw(); hist();
+  $('#certPrint').onclick = () => printPaper($('#certPrev .paper'), activeDtpl('sertifikat_pkl')?.orientation || 'landscape');
   $('#certIssue').onclick = () => {
     const p = PKL.find(x => x.id == $('#cPes').value), g = $('#tgGrades').checked;
     if (logStats(p).pct < S.settings.logbookMin) { toast(`Logbook disetujui belum mencapai ${S.settings.logbookMin}% — sertifikat belum dapat diterbitkan`, 'error'); return; }
@@ -2997,18 +3171,22 @@ reg('payslip', 'Slip Gaji Saya', ['Payroll', 'Slip Gaji Saya'], () => {
 }, () => { const me = leaveEmp(); $$('[data-myslip]').forEach(b => b.onclick = () => slipModal(me.id, b.dataset.myslip)); });
 
 /* ===== Dokumen & Template ===== */
+let docTab = 'teks';
 reg('dokumen', 'Dokumen & Template', ['Dokumen & Template'], () => `
-  <div class="grid g-main"><div class="card"><div class="card-h"><h3>Editor template (rich-text)</h3><select class="input" id="tplSel" style="width:auto">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${t.nama}</option>`).join('')}</select></div><div class="card-b">
+  <div class="tabs emp-tabs" id="docTabs" role="tablist" aria-label="Dokumen">${[['teks', 'Template Surat'], ['desain', 'Desain Template']].map(([k, l]) => `<button role="tab" data-t="${k}" class="${docTab === k ? 'on' : ''}" aria-selected="${docTab === k}">${l}</button>`).join('')}</div>
+  ${docTab === 'desain' ? designTab() : `<div class="grid g-main"><div class="card"><div class="card-h"><h3>Editor template (rich-text)</h3><select class="input" id="tplSel" style="width:auto">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${t.nama}</option>`).join('')}</select></div><div class="card-b">
     <div class="row" style="margin-bottom:8px">${['{{nama_siswa}}', '{{sekolah}}', '{{tanggal_mulai}}', '{{tanggal_selesai}}', '{{nomor_surat}}'].map(v => `<button class="chip" data-var="${v}">${v}</button>`).join('')}</div>
     <textarea class="input" id="tplBody" style="min-height:300px;font-family:ui-monospace,monospace"></textarea>
     <div class="row" style="margin-top:12px"><button class="btn btn-primary" id="tplSave">Simpan template</button><button class="btn" id="tplReset">Pratinjau ulang</button></div></div></div>
-  <div class="card"><div class="card-h"><h3>Pratinjau</h3></div><div class="card-b" id="tplPrev"></div></div></div>`, () => {
+  <div class="card"><div class="card-h"><h3>Pratinjau</h3></div><div class="card-b" id="tplPrev"></div></div></div>`}`, () => {
+  $$('#docTabs button').forEach(b => b.onclick = () => { docTab = b.dataset.t; render(); });
+  if (docTab === 'desain') { bindDesignTab(); return; }
   const sample = { nama: 'Contoh Siswa', instansi: 'SMKN 1 Jakarta', mulai: dOff(14), selesai: dOff(104) };
   const load = () => { $('#tplBody').value = TEMPLATES[$('#tplSel').value].body; prev(); };
-  const prev = () => { const k = $('#tplSel').value; TEMPLATES[k]._d = $('#tplBody').value; const tmp = TEMPLATES[k].body; TEMPLATES[k].body = $('#tplBody').value; $('#tplPrev').innerHTML = letterPaper(letterText(k, sample, '001/ASTA-HR/PKL/2026'), true); TEMPLATES[k].body = tmp; };
+  const prev = () => { const k = $('#tplSel').value; TEMPLATES[k]._d = $('#tplBody').value; const tmp = TEMPLATES[k].body; TEMPLATES[k].body = $('#tplBody').value; $('#tplPrev').innerHTML = letterPaper(letterText(k, sample, '001/ASTA-HR/PKL/2026'), true, { accept: 'surat_penerimaan_pkl', reject: 'surat_penolakan_pkl' }[k]); TEMPLATES[k].body = tmp; };
   $('#tplSel').onchange = load; $('#tplBody').oninput = prev; $('#tplReset').onclick = prev;
   $$('[data-var]').forEach(b => b.onclick = () => { const t = $('#tplBody'), s = t.selectionStart; t.value = t.value.slice(0, s) + b.dataset.var + t.value.slice(t.selectionEnd); t.focus(); prev(); });
-  $('#tplSave').onclick = () => { TEMPLATES[$('#tplSel').value].body = $('#tplBody').value; audit('Ubah', 'Template', TEMPLATES[$('#tplSel').value].nama); toast('Template disimpan', 'success'); };
+  $('#tplSave').onclick = () => { const miss = ['{{nama_siswa}}', '{{nomor_surat}}'].filter(v => ['accept', 'reject'].includes($('#tplSel').value) && !$('#tplBody').value.includes(v)); if (miss.length) toast(`Peringatan: placeholder wajib ${miss.join(', ')} tidak ada di template`, 'warn'); TEMPLATES[$('#tplSel').value].body = $('#tplBody').value; audit('Ubah', 'Template', TEMPLATES[$('#tplSel').value].nama); toast('Template disimpan', 'success'); };
   load();
 });
 
@@ -3134,7 +3312,7 @@ reg('pengaturan', 'Pengaturan', ['Pengaturan'], () => `
       b.tabIndex = on ? 0 : -1;
     });
     paintAll();
-    if ($('#demoReset')) $('#demoReset').onclick = () => { [STORE_KEY, PAY_BRIDGE_KEY, 'asta.hr.leave.feed', EMP_FEED_KEY].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('hr_draft'); toast('Data demo direset', 'info'); setTimeout(() => location.reload(), 400); };
+    if ($('#demoReset')) $('#demoReset').onclick = () => { [STORE_KEY, PAY_BRIDGE_KEY, 'asta.hr.leave.feed', EMP_FEED_KEY, DTPL_KEY].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('hr_draft'); toast('Data demo direset', 'info'); setTimeout(() => location.reload(), 400); };
     const sv = $('#sSave'); if (!sv) { $$('[data-int]').forEach(c => c.onchange = () => { audit('Ubah', 'Integrasi', c.dataset.int); persistDemo(); simToast(c.dataset.int + (c.checked ? ' diaktifkan' : ' dinonaktifkan'), 'success'); }); return; }
     sv.onclick = () => save(() => {
       if (setTab === 'lokasi') { s.ssid = $('#sSsid').value; s.bssid = $('#sBssid').value; s.officeIp = $('#sIp').value; s.wfhRadius = +$('#sRad').value; }

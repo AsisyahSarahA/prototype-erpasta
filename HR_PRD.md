@@ -631,6 +631,20 @@ integration_sync_status(integration_key[pm_employee_feed|pm_leave_feed|pm_time_l
 
 Status dihitung dari kecocokan data, bukan sekadar flag: feed karyawan = jumlah karyawan aktif non-PKL yang diterima PM; feed cuti = jumlah cuti disetujui; time log = setiap `time_log_id` di Daily Log harus ada di PM; payroll = run & status di Finance sama dengan HR. Retry hanya HR (Finance boleh retry payroll), tercatat di audit dan event `integration.retry`. Prototype: feed karyawan `localStorage['asta.hr.employee.feed']`.
 
+**Desain template dokumen (HR-100 3.8):**
+
+```text
+document_templates(template_id, tenant_id, type[sertifikat_pkl|surat_penerimaan_pkl|surat_penolakan_pkl|surat_offer],
+                   name, file_id, mime[image/png|image/jpeg|application/pdf], width_px, height_px, orientation[portrait|landscape],
+                   paper_size DEFAULT 'A4', preset, fields_json, version, is_active, uploaded_by_user_id, updated_at)
+  UNIQUE(tenant_id, type) WHERE is_active
+files: storage privat  tenants/{tenant_id}/document-templates/{template_id}/v{version}.{ext}  (virus scan sebelum dipakai)
+```
+
+Endpoint: `GET /hr/document-templates?type=` · `POST /hr/document-templates` (multipart; validasi MIME + magic bytes, ≤ 5 MB, satu halaman untuk PDF) · `PUT /hr/document-templates/{id}/file` (ganti file, version+1) · `POST /hr/document-templates/{id}/activate` · `POST /hr/document-templates/reset?type=` · `DELETE /hr/document-templates/{id}`. RBAC: hanya HR Admin untuk tulis; HR/Finance/Manager baca.
+
+Kontrak render PDF: input `{template_id | default, type, data{nama, instansi, jurusan, periode, nomor, nilai, divisi, pembimbing, isi}, qr_url, signer}` → backend me-render latar (PDF halaman 1 dikonversi ke gambar, B-03) + overlay teks pada area aman (margin 8–10%) sesuai preset → PDF A4. Setiap upload/ganti/aktifkan/reset/hapus masuk audit log. Prototype: PNG/JPG dikompres di browser ke `localStorage['asta.hr.templates.v1']` (SIMULASI; SEC-002 storage & virus scan tetap blocker backend).
+
 Aturan: `start_date <= end_date`; cuti tahunan tidak boleh melebihi `remaining_days`; tidak boleh overlap dengan pengajuan lain yang belum ditolak; approval oleh HR/Manager. Cuti `Disetujui` memicu event `employee.availability.changed` (field `leave_hours_week`) ke PM. Prototype: feed `localStorage['asta.hr.leave.feed']` = `[{employee_id, nama, start_date, end_date, availability:'Cuti'}]`, dibaca `MP/vanilla/src/data/mockData.js` untuk mengisi `leaveHoursThisWeek`/`onLeave`.
 
 ### 17.2 Attendance, daily log, workload malam

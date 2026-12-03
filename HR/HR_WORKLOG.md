@@ -128,3 +128,13 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Catatan: MP belum membaca `asta.hr.employee.feed` (hanya feed cuti) — konsumsi oleh PM = keputusan pemilik modul PM.
 - Next step: 3.8 Upload desain sertifikat & surat.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 3.8 Upload desain sertifikat & surat
+- Task: Dokumen & Template kini punya tab Template Surat (teks) dan Desain Template. Per jenis (Sertifikat PKL, Surat Penerimaan, Surat Penolakan): kartu pratinjau, file/ukuran/resolusi/versi/pengunggah, tombol Upload, Ganti, Preview, Aktifkan, Hapus, Reset ke default (HR saja). Upload: dropzone + pemilih file + progres; validasi ekstensi, MIME, magic bytes, kosong, > 5 MB, gambar rusak; peringatan resolusi rendah, rasio non-A4, orientasi, field wajib; nama file disanitasi; pratinjau dengan data asli sebelum simpan; preset posisi field (rata tengah/kiri; surat: kop di atas).
+- Render: Sertifikat (halaman 1; transkrip tetap halaman 2) dan surat di Pengajuan PKL memakai desain aktif, fallback desain bawaan. Tombol Cetak/PDF A4 (landscape/portrait) via `printPaper()`. Editor teks memperingatkan bila `{{nama_siswa}}`/`{{nomor_surat}}` hilang.
+- Penyimpanan: PNG/JPG dikompres (sisi panjang ≤ 1754px, JPEG) ke `localStorage['asta.hr.templates.v1']` — SIMULASI, bertahan setelah reload; Reset demo ikut menghapus. Audit log mencatat upload/ganti/aktifkan/reset/hapus.
+- Belum: PDF tidak bisa dipakai sebagai latar (divalidasi, multi-halaman ditolak, lalu diminta ekspor PNG/JPG) → `[!]` B-03; editor geser field (versi lanjut) belum; storage privat + virus scan → SEC-002.
+- File berubah: `HR/hr.js`, `HR/hr.css`, `HR/hr.html` (cache v=10), `HR_PRD.md` (model `document_templates`, storage, endpoint, kontrak render, RBAC), checklist, worklog.
+- Validasi: `node --check`; Playwright (lihat log checklist 3.8); `git diff --check`.
+- Next step: 3.9 Notification center.
+- Blocker: B-03 (PDF overlay), SEC-002 (upload backend).

@@ -110,7 +110,7 @@ Membuat prototype HR:
 | 0 | Keputusan & baseline | `[x]` | Semua keputusan dikunci, dokumen diperbarui |
 | 1 | Trust & data integrity | `[x]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
-| 3 | Kelengkapan fitur | `[~]` (3.1–3.7 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
+| 3 | Kelengkapan fitur | `[~]` (3.1–3.8 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
 | 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
 
@@ -458,76 +458,76 @@ Membuat prototype HR:
 **Tujuan:** HR bisa mengganti desain sertifikat/surat dari UI tanpa mengubah kode.
 
 #### 3.8.1 — Definisi template
-- [ ] Jenis template:
+- [x] Jenis template:
   - `sertifikat_pkl`
   - `surat_penerimaan_pkl`
   - `surat_penolakan_pkl`
   - `surat_offer` (opsional)
-- [ ] Metadata: `template_id`, `type`, `name`, `file`, `mime`, `orientation`, `paper_size`, `version`, `is_active`, `uploaded_by`, `updated_at`.
-- [ ] Hanya satu template aktif per type.
+- [x] Metadata: `template_id`, `type`, `name`, `file`, `mime`, `orientation`, `paper_size`, `version`, `is_active`, `uploaded_by`, `updated_at`.
+- [x] Hanya satu template aktif per type.
 
 #### 3.8.2 — UI di “Dokumen & Template”
-- [ ] Tabs: “Template Surat” (teks) dan “Desain Template” (upload).
-- [ ] Kartu per template: preview, nama file, ukuran, versi, status aktif, tanggal upload.
-- [ ] Tombol: Upload, Ganti, Hapus, Reset ke default, Preview, Aktifkan.
+- [x] Tabs: “Template Surat” (teks) dan “Desain Template” (upload).
+- [x] Kartu per template: preview, nama file, ukuran, versi, status aktif, tanggal upload.
+- [x] Tombol: Upload, Ganti, Hapus, Reset ke default, Preview, Aktifkan.
 
 #### 3.8.3 — Upload component
-- [ ] Drag & drop + file picker.
-- [ ] Format: PNG, JPG, PDF (PDF untuk preview; overlay teks memakai gambar hasil render/convert).
-- [ ] Maksimal 5 MB.
-- [ ] Validasi MIME dan ekstensi.
-- [ ] Preview sebelum simpan.
-- [ ] Ganti file tanpa mengubah data lain.
-- [ ] Simpan ke `localStorage` untuk prototype (base64/object URL) atau IndexedDB jika terlalu besar.
-- [ ] Tampilkan progress/error yang jelas.
+- [x] Drag & drop + file picker.
+- [!] Format: PNG, JPG, PDF (PDF untuk preview; overlay teks memakai gambar hasil render/convert). — PNG/JPG selesai; PDF divalidasi (rusak/multi-halaman ditolak) lalu diminta ekspor PNG/JPG karena render PDF → gambar butuh backend (B-03).
+- [x] Maksimal 5 MB.
+- [x] Validasi MIME dan ekstensi.
+- [x] Preview sebelum simpan.
+- [x] Ganti file tanpa mengubah data lain.
+- [x] Simpan ke `localStorage` untuk prototype (base64/object URL) atau IndexedDB jika terlalu besar.
+- [x] Tampilkan progress/error yang jelas.
 
 #### 3.8.4 — Layout & field mapping
-- [ ] Dukung A4 portrait/landscape.
-- [ ] Placeholder teks:
+- [x] Dukung A4 portrait/landscape.
+- [x] Placeholder teks:
   - `{{nama}}`, `{{instansi}}`, `{{jurusan}}`, `{{periode}}`, `{{nomor}}`, `{{nilai}}`, `{{divisi}}`, `{{pembimbing}}`, `{{qr}}`, `{{ttd}}`.
-- [ ] Untuk MVP: posisi field memakai preset (bukan drag-drop bebas).
-- [ ] Untuk versi lanjut: editor drag field di atas preview, simpan posisi.
-- [ ] Pastikan area aman (safe margin) dan teks tidak menabrak border.
+- [x] Untuk MVP: posisi field memakai preset (bukan drag-drop bebas).
+- [ ] Untuk versi lanjut: editor drag field di atas preview, simpan posisi. (belum — MVP memakai preset)
+- [x] Pastikan area aman (safe margin) dan teks tidak menabrak border.
 
 #### 3.8.5 — Generate & preview
-- [ ] Halaman Sertifikat PKL memakai template aktif.
-- [ ] Halaman Pengajuan PKL (surat) memakai template aktif.
-- [ ] Preview menampilkan data asli peserta/pengajuan.
-- [ ] Tombol Cetak/PDF memakai template aktif.
-- [ ] Jika template belum ada, fallback ke desain default.
+- [x] Halaman Sertifikat PKL memakai template aktif.
+- [x] Halaman Pengajuan PKL (surat) memakai template aktif.
+- [x] Preview menampilkan data asli peserta/pengajuan.
+- [x] Tombol Cetak/PDF memakai template aktif.
+- [x] Jika template belum ada, fallback ke desain default.
 
 #### 3.8.6 — Validasi & edge case
-- [ ] File rusak/kosong ditolak.
-- [ ] Resolusi terlalu kecil diberi peringatan.
-- [ ] PDF multi-page: ambil halaman pertama atau tolak dengan pesan.
-- [ ] Template tanpa placeholder wajib diberi peringatan.
-- [ ] Nama file sanitasi; jangan simpan path berbahaya.
-- [ ] Hanya role HR yang bisa upload/hapus/aktifkan.
+- [x] File rusak/kosong ditolak.
+- [x] Resolusi terlalu kecil diberi peringatan.
+- [x] PDF multi-page: ambil halaman pertama atau tolak dengan pesan.
+- [x] Template tanpa placeholder wajib diberi peringatan.
+- [x] Nama file sanitasi; jangan simpan path berbahaya.
+- [x] Hanya role HR yang bisa upload/hapus/aktifkan.
 
 #### 3.8.7 — Audit & keamanan
-- [ ] Setiap upload/ganti/hapus/aktifkan masuk audit log.
-- [ ] Catat `uploaded_by`, `updated_at`, `version`.
-- [ ] Tandai “Simulasi” untuk penyimpanan lokal; backend nanti storage privat + virus scan.
-- [ ] Catat SEC-002 sebagai blocker backend.
+- [x] Setiap upload/ganti/hapus/aktifkan masuk audit log.
+- [x] Catat `uploaded_by`, `updated_at`, `version`.
+- [x] Tandai “Simulasi” untuk penyimpanan lokal; backend nanti storage privat + virus scan.
+- [x] Catat SEC-002 sebagai blocker backend.
 
 #### 3.8.8 — Data model backend (dokumentasi)
-- [ ] Tulis di `HR_PRD.md`:
+- [x] Tulis di `HR_PRD.md`:
   - tabel `document_templates`;
   - storage path;
   - endpoint upload/list/activate/delete;
   - kontrak render PDF;
   - RBAC.
-- [ ] Jangan implementasi backend sekarang.
+- [x] Jangan implementasi backend sekarang.
 
 #### 3.8.9 — Acceptance criteria
-- [ ] Upload desain baru → preview muncul.
-- [ ] Aktifkan template → sertifikat/surat berikutnya memakai desain baru.
-- [ ] Ganti template lagi tanpa mengubah kode.
-- [ ] Reset ke default berfungsi.
-- [ ] File invalid ditolak dengan pesan jelas.
-- [ ] Reload tidak menghilangkan template aktif.
-- [ ] Audit log mencatat perubahan.
-- [ ] Print/PDF tetap rapi di A4.
+- [x] Upload desain baru → preview muncul.
+- [x] Aktifkan template → sertifikat/surat berikutnya memakai desain baru.
+- [x] Ganti template lagi tanpa mengubah kode.
+- [x] Reset ke default berfungsi.
+- [x] File invalid ditolak dengan pesan jelas.
+- [x] Reload tidak menghilangkan template aktif.
+- [x] Audit log mencatat perubahan.
+- [x] Print/PDF tetap rapi di A4.
 
 **File utama:** `HR/hr.js`, `HR/hr.html`, `HR/hr.css`, `HR_PRD.md`  
 **Catatan:** kalau PDF overlay terlalu kompleks untuk prototype, gunakan PNG/JPG sebagai background + overlay HTML; PDF diterima sebagai preview dan diproses backend nanti. Tulis batas ini di UI.
@@ -551,7 +551,7 @@ Membuat prototype HR:
 - [x] Rekrutmen tambah pelamar + hire.
 - [x] PKL logbook + progress.
 - [x] Laporan dari data.
-- [ ] Template upload sertifikat/surat.
+- [x] Template upload sertifikat/surat (PDF sebagai latar `[!]` B-03).
 - [ ] Log diperbarui.
 
 ---
@@ -730,6 +730,7 @@ Membuat prototype HR:
 | 2026-12-03 | 3 | 3.5 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `sidebar.js`, `HR_PRD.md` | Playwright: Nadin isi logbook (aktivitas pendek & tanggal duplikat ditolak; bukti PNG) → perbaiki entri Revisi (link https) → HR minta revisi (komentar < 10 karakter ditolak) lalu setujui semua → progres Nadin 82% → 86% (56/65 hari); reload tetap; sertifikat Nadia (2%) terkunci, Fikri (91%) bisa tanpa nilai; dashboard & banner: Omar tanpa logbook minggu ini; notif pembimbing 2 logbook menunggu; employee/finance "Akses dibatasi", manager read-only; smoke 21 route × 6 role tanpa pageerror; 390px tanpa overflow (form di atas riwayat) | Route `#logbook` (PKL: isi/perbaiki + riwayat per minggu; pembimbing/HR: ringkasan peserta, filter, setujui/revisi, setujui massal); progres = hari disetujui / hari kerja periode; evaluasi ≥ 80% logbook, sertifikat ≥ 70% (Pengaturan › PKL) |
 | 2026-12-03 | 3 | 3.6 | Claude Code | `[x]` | `HR/hr.js` | Playwright: default 6 bulan (headcount 10, kehadiran 92,8%, payroll 2 periode Rp 183.778.409, funnel 7 pelamar); preset Bulan ini; rentang 2025 Q1 → 4 empty state; rentang terbalik → pesan error; tambah karyawan + cuti disetujui → headcount 10 → 11, cuti & payroll Desember ikut berubah; CSV 39 baris; 390px tanpa overflow | `bars` statis & KPI target dihapus; `reportData(range)`: headcount per tipe/tim, kehadiran per bulan (hari ini dari presensi, sebelumnya riwayat demo deterministik), cuti per jenis, biaya payroll per periode, funnel dari riwayat stage, puncak kuota PKL |
 | 2026-12-03 | 3 | 3.7 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html` | Playwright: panel Payroll menunjukkan Payroll HR⇄Finance Tersinkron + Time log PM→HR Gagal (4 time log Daily Log tidak ada di PM; retry tetap gagal dengan pesan); bridge Finance dirusak (run PR-2026-10) → Gagal, Coba lagi → Tersinkron; feed karyawan dihapus → drawer tab Proyek/PM Gagal, Coba lagi → Tersinkron (8 karyawan); Pengaturan › Integrasi menampilkan 4 integrasi internal + 7 eksternal; Manager tanpa tombol retry, Finance hanya retry payroll; smoke 22 route × 6 role tanpa pageerror | `INTEGRATIONS` (pm_emp, pm_leave, pm_time, fin_pay) dengan `check()` dari data nyata + `retry()`; `integPanel()` di Payroll, drawer karyawan (tab Proyek/PM & Payroll), Pengaturan; feed karyawan HR→PM ditulis ke `asta.hr.employee.feed` |
+| 2026-12-03 | 3 | 3.8 | Claude Code | `[x]` (PDF `[!]` B-03) | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `HR_PRD.md` | Playwright: Desain Template 3 kartu (bawaan); file palsu .png, file kosong, PDF 2 halaman, PDF 1 halaman ditolak dengan pesan jelas + tombol Simpan nonaktif; PNG 2000×1414 → pratinjau data asli Raka; field wajib dimatikan → peringatan; simpan → aktif; halaman Sertifikat memakai desain (Nadin) + transkrip halaman 2; Cetak/PDF → 1 halaman A4 landscape (842×595 pt); nama file berbahaya disanitasi; PNG 600px → peringatan resolusi; Aktifkan template lain & Ganti file → v2; reload tetap aktif; surat penerimaan dari Pengajuan memakai kop kustom; Reset ke default → desain bawaan; Finance tanpa tombol kelola; 390px tanpa overflow | Tab Template Surat / Desain Template; dropzone + progres; PNG/JPG dikompres (sisi panjang ≤1754px) ke localStorage `asta.hr.templates.v1`; preset posisi field; cetak A4 via `printPaper()`; peringatan placeholder wajib juga di editor teks |
 
 ---
 
@@ -756,7 +757,7 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 5. ~~**3.5** — PKL logbook~~ ✅ selesai 2026-12-03.
 6. ~~**3.6** — Laporan berbasis data~~ ✅ selesai 2026-12-03.
 7. ~~**3.7** — Integration status panel~~ ✅ selesai 2026-12-03.
-8. **3.8** — Upload desain sertifikat & surat.
+8. ~~**3.8** — Upload desain sertifikat & surat~~ ✅ selesai 2026-12-03 (PDF latar `[!]` B-03).
 9. **3.9** — Notification center.
 10. **3.10** — Gate Fase 3.
 
