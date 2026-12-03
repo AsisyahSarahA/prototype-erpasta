@@ -1814,7 +1814,7 @@ reg('lowongan', 'Lowongan', ['Rekrutmen', 'Lowongan'], () => `
 
 function careerPage() {
   openModal('Career Page Publik', `
-    <div class="pub card-b" style="border-radius:12px;padding:20px">
+    <div class="pub card-b" style="border-radius:var(--r-card);padding:20px">
       <h2>Bergabung dengan AstaCode</h2>
       <p class="muted mb-16">Software house dengan kultur fleksibel & kekeluargaan. Bangun karir terbaik Anda bersama tim engineering & desain kami.</p>
       ${JOBS.filter(j => j.status === 'Published').map(j => {

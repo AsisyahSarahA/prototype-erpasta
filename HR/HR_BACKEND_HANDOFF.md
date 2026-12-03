@@ -6,11 +6,12 @@
 
 | Hal | Nilai |
 |---|---|
-| Tag git (lokal) | `hr-100-baseline` di branch `dev-azi` (commit HR-100 5.7) |
+| Tag git (lokal, belum di-push atas keputusan user) | `hr-100-baseline` di branch `dev-azi` (commit penerimaan demo HR-100) |
 | Tanggal demo dibekukan | 2026-12-03 (November = Paid, Desember = Draft) |
 | Screenshot baseline | `HR/baseline/hr-100/` — 22 route desktop 1440 (HR), 2 route peran PKL, 8 route mobile 390; jam dibekukan 09:00 WIB |
 | QA otomatis | `HR/qa/` (lihat `HR/qa/README.md`) |
-| Cache bust aset | `hr.css?v=20`, `hr.js?v=20` |
+| Cache bust aset | `hr.css?v=21`, `hr.js?v=21` |
+| Radius | kartu 16 (sama dengan MP), tombol/input 8, modal 16 |
 
 Perubahan UI setelah baseline dibandingkan dengan screenshot ini; perbedaan yang disengaja dicatat di `HR/HR_WORKLOG.md`.
 
@@ -129,7 +130,7 @@ POST     /api/v1/integrations/finance/payroll-status  # webhook Finance → HR a
 - [x] Lintas modul: satu identitas per `employee_id`, satu master time log (PM), status payroll dua arah.
 - [x] Semua aksi eksternal berlabel Simulasi (SEC-004 sisi prototype).
 - [x] Dokumentasi: checklist HR-100, worklog, repair checklist, PRD, handoff ini.
-- [ ] Demo diterima user.
+- [x] Demo diterima user (2026-12-04).
 
 **Backend HR — selesai bila** (`HR_PRD.md` §25): semua route di §2 punya endpoint produksi; RBAC server-side; audit & idempotency; dokumen privat; payroll snapshot immutable; bridge PM/Finance dua arah dengan retry; migrasi seed dengan `source=prototype_seed`; acceptance test §23 lulus; screenshot baseline tetap setara.
 
@@ -143,5 +144,5 @@ POST     /api/v1/integrations/finance/payroll-status  # webhook Finance → HR a
 | SEC-004 | Integrasi nyata per tombol (prototype sudah berlabel Simulasi) | `[~]` |
 | B-03 | Render PDF latar template | `[!]` backend |
 | B-04 | Engine pajak/BPJS (prototype placeholder configurable) | `[!]` keputusan + backend |
-| B-06 | Bridge di `MP/vanilla` perlu konfirmasi pemilik modul PM | `[~]` koordinasi |
-| B-07 | Radius MP 16/10 vs HR 12/8 | `[~]` keputusan design system |
+| B-06 | Bridge di `MP/vanilla` (feed karyawan & time log) | `[x]` disetujui user 2026-12-04 |
+| B-07 | Radius kartu HR disamakan dengan MP (16) | `[x]` 2026-12-04 |

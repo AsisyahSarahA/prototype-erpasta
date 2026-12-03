@@ -112,7 +112,7 @@ Membuat prototype HR:
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
 | 3 | Kelengkapan fitur | `[x]` (3.1–3.10 selesai; PDF latar template `[!]` B-03) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[x]` (4.1–4.8 selesai) | Token, font, komponen, print, inline style bersih |
-| 5 | QA & freeze | `[~]` (5.1–5.7 selesai; 5.8: 3/4, menunggu penerimaan demo oleh user) | Matrix role/route, responsive, a11y, docs, baseline |
+| 5 | QA & freeze | `[x]` (5.1–5.8 selesai; demo diterima 2026-12-04) | Matrix role/route, responsive, a11y, docs, baseline |
 
 ---
 
@@ -143,7 +143,7 @@ Membuat prototype HR:
   - Kriteria: task 3.1 dan 3.8 masuk checklist.
 
 - [x] **0.6 — Kunci arah desain & navigasi**
-  - Nilai: Plus Jakarta + Inter, primary #305BA3, radius 12/8/16; sidebar + subnav ringkas.
+  - Nilai: Plus Jakarta + Inter, primary #305BA3, radius 16/8/16 (kartu 12 → 16 disamakan dengan MP, keputusan user 2026-12-04); sidebar + subnav ringkas.
   - Kriteria: tidak ada lagi diskusi “mau ikut CRM atau MP” saat eksekusi.
 
 - [x] **0.7 — Update dokumen project**
@@ -565,7 +565,7 @@ Membuat prototype HR:
   - font heading/body;
   - primary `#305BA3`;
   - semantic success/warning/danger/info;
-  - radius card 12, button/input 8, modal 16;
+  - radius card 16 (semula 12; disamakan dengan MP 2026-12-04), button/input 8, modal 16;
   - shadow card/popover;
   - spacing 4/8/12/16/20/24/32.
 - [x] Ganti hardcoded hex di `hr.js`/`hr.css` dengan token.
@@ -709,11 +709,11 @@ Ringkasan: 132 sel — 64 OK, 68 denied, 0 error. Semua route OK terjangkau dari
 - [x] Tulis “Definition of Done” final.
 - [x] Handoff ke backend: daftar route, data model, event, endpoint.
 
-### 5.8 — Gate Fase 5 (menunggu penerimaan demo)
+### 5.8 — Gate Fase 5 ✅ 2026-12-04
 - [x] Semua matrix lulus atau terdokumentasi.
 - [x] Tidak ada console error.
 - [x] Dokumentasi lengkap.
-- [ ] User menerima demo.
+- [x] User menerima demo (2026-12-04).
 
 ---
 
@@ -778,6 +778,7 @@ Ringkasan: 132 sel — 64 OK, 68 denied, 0 error. Semua route OK terjangkau dari
 | 2026-12-03 | 5 | 5.6 | Claude Code | `[x]` | `HR/HR_REPAIR_CHECKLIST.md`, `HR_PRD.md`, checklist, worklog | `git diff --check`; tautan CLAUDE.md/AGENTS.md → HR-100 sudah ada (0.7) | Ringkasan fase di worklog; repair checklist: progress + log HR-100; PRD §26 riwayat revisi HR-100 (cuti, template upload, kontrak time log baru); daftar `[!]` backend: SEC-001..004, B-02..B-05; DOC-004/006 sudah diputuskan `[x]` |
 | 2026-12-03 | 5 | 5.7 | Claude Code | `[x]` | `HR/HR_BACKEND_HANDOFF.md`, `HR/baseline/hr-100/`, `HR/qa/` | Baseline 31 screenshot (22 route desktop HR, 2 route PKL, 8 route mobile; jam dibekukan) tanpa pageerror/console error; skrip QA di `HR/qa/` dijalankan ulang dari repo (keyboard/ARIA 5/5, matrix 64/68/0) | Freeze: tag lokal `hr-100-baseline`. Handoff: route × role, pemetaan state → tabel, 18 event, endpoint tambahan di luar PRD §18 (cuti, logbook, template, render PDF, notifikasi, Employee 360, webhook PM/Finance), bridge localStorage → integrasi nyata, DoD final, item terbuka |
 | 2026-12-03 | 5 | 5.8 | Claude Code | `[~]` | checklist, worklog | Regresi penuh pada kode final: smoke 132 kunjungan; matrix 64 OK / 68 denied / 0 error; t (3.1), t360, t33, t34, t35, t36b, t37, t38, t39, t45 (print), a11y 0/0, t47 (visual QA, 0 isu), t52 (responsive, 0 isu), t53 13/13, t54 5/5, cross-module 8/8, baseline 31 gambar — 0 pageerror, 0 console error | 3 dari 4 gate terpenuhi. `t39` disesuaikan: sejak 5.5 time log tersinkron sehingga notifikasi "Sinkron gagal" kini disimulasikan dengan feed PM yang kehilangan log. **Menunggu: user menerima demo** — fase 5 belum ditandai `[x]` |
+| 2026-12-04 | 5 | 5.8 | Claude Code | `[x]` | `HR/hr.css`, `HR/hr.js`, `HR/hr.html`, `HR/baseline/hr-100/`, `HR/HR_BACKEND_HANDOFF.md`, `HR/HR_REPAIR_CHECKLIST.md` | Radius terukur di 11 route: semua `.card` 16px (49 elemen); smoke 132, a11y 0/0, responsive 4 viewport 0 isu; baseline 31 gambar diregenerasi tanpa pageerror/console error | **User menerima demo** → 5.8 & Fase 5 `[x]`. Keputusan user: B-06 bridge MP disetujui; B-07 radius kartu 12 → 16 (token `--r-card`, dropzone & career page ikut token; tombol/input tetap 8). Tag `hr-100-baseline` dipindah ke commit ini, **tidak di-push** (keputusan user) |
 
 ---
 
@@ -790,8 +791,8 @@ Ringkasan: 132 sel — 64 OK, 68 denied, 0 error. Semua route OK terjangkau dari
 | B-03 | PDF overlay template | `[!]` | Prototype pakai gambar background + overlay; PDF penuh butuh backend/pdf.js |
 | B-04 | Tax/BPJS | `[!]` | Placeholder/configurable; bukan tax engine |
 | B-05 | Backend storage template | `[!]` | Perlu tabel/storage privat + virus scan (SEC-002) |
-| B-06 | Bridge di `MP/vanilla` (feed karyawan HR → PM, feed time log PM → HR) | `[~]` | Dibuat di HR-100 5.5 agar tidak ada data bertentangan; perlu konfirmasi pemilik modul PM. Nama anggota demo PM kini mengikuti HR. |
-| B-07 | Radius MP (kartu 16 / tombol 10) vs HR (12 / 8) | `[~]` | Keputusan design system lintas modul (temuan 4.7) |
+| B-06 | Bridge di `MP/vanilla` (feed karyawan HR → PM, feed time log PM → HR) | `[x]` | Dibuat di HR-100 5.5 agar tidak ada data bertentangan; perlu konfirmasi pemilik modul PM. Nama anggota demo PM kini mengikuti HR. |
+| B-07 | Radius MP (kartu 16 / tombol 10) vs HR (12 / 8) | `[x]` | Keputusan user 2026-12-04: kartu HR = 16 seperti MP; tombol HR tetap 8 |
 | B-08 | SEC-001..004 (auth server-side, upload, data sensitif, integrasi nyata) | `[!]` | Lihat `HR/HR_REPAIR_CHECKLIST.md` §F; tidak ditandai selesai karena simulasi |
 
 ---
@@ -818,7 +819,9 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 16. ~~**5.5** — Cross-module~~ ✅ selesai 2026-12-03.
 17. ~~**5.6** — Dokumentasi~~ ✅ selesai 2026-12-03.
 18. ~~**5.7** — Baseline & handoff~~ ✅ selesai 2026-12-03 (tag lokal `hr-100-baseline`, `HR/HR_BACKEND_HANDOFF.md`).
-19. **5.8** — Gate Fase 5: matrix, console, dokumentasi ✅ 2026-12-03. **Sisa: user menerima demo** (demo di `HR/hr.html`, baseline `HR/baseline/hr-100/`, handoff `HR/HR_BACKEND_HANDOFF.md`). Setelah diterima: tandai 5.8 & Fase 5 `[x]`, lalu push tag `hr-100-baseline` bila disetujui.
+19. ~~**5.8** — Gate Fase 5~~ ✅ selesai 2026-12-04 (demo diterima user).
+
+**HR-100 selesai.** Sisa hanya item `[!]` backend (§11, `HR/HR_BACKEND_HANDOFF.md` §8). Tag `hr-100-baseline` lokal; push menunggu persetujuan user.
 
 **Cara memanggil:** cukup bilang **“lanjut HR-100”**.
 

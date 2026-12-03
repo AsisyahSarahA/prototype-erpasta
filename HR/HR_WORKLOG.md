@@ -279,3 +279,13 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - File berubah: checklist, worklog, `HR/qa/README.md` (koreksi jumlah cek cross-module 8).
 - Next step: demo ke user; setelah diterima tandai 5.8 dan Fase 5 `[x]`; push tag `hr-100-baseline` bila disetujui; konfirmasi pemilik PM atas bridge `MP/vanilla` (B-06) dan keputusan radius (B-07).
 - Blocker: penerimaan demo (user).
+
+### 2026-12-04 - Claude Code - HR-100 5.8 diterima + keputusan B-06/B-07
+- Keputusan user: demo HR-100 diterima; bridge di modul PM (`MP/vanilla`) disetujui; radius kartu disamakan menjadi 16; jangan push dulu.
+- Perubahan: token `--r-card` 12px → 16px (semua `.card`), dropzone & kartu career page memakai token; tombol/input tetap 8, modal 16. Cache `hr.css`/`hr.js` v=21. Baseline `HR/baseline/hr-100/` diregenerasi.
+- Status: 5.8 `[x]`, Fase 5 `[x]` — HR-100 selesai. B-06, B-07 `[x]`.
+- File berubah: `HR/hr.css`, `HR/hr.js`, `HR/hr.html`, `HR/baseline/hr-100/*`, `HR/HR_BACKEND_HANDOFF.md`, `HR/HR_REPAIR_CHECKLIST.md`, checklist, worklog.
+- Validasi: radius terukur 16px pada 49 kartu di 11 route; smoke 132, a11y 0/0, responsive 0 isu, baseline tanpa pageerror/console error; `node --check`.
+- Git: commit lokal + tag `hr-100-baseline` dipindah ke commit ini; **belum di-push** atas permintaan user.
+- Next step: backend (item `[!]` SEC-001..003, B-03, B-04, SEC-004 integrasi nyata).
+- Blocker: tidak ada.
