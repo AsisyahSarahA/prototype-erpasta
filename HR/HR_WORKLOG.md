@@ -93,3 +93,12 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Catatan: KPI/tabel payroll milik Finance sendiri (data Oktober, 6 karyawan) belum diganti dengan data HR — hanya banner bridge yang sinkron. Menyatukan tabel Finance = keputusan pemilik modul Finance.
 - Next step: 3.4 Rekrutmen.
 - Blocker: B-04 (tax engine) tetap; tidak ada blocker baru.
+
+### 2026-12-03 - Claude Code - HR-100 3.4 Rekrutmen
+- Task: Tombol "Tambah Pelamar" (HR) di Pipeline; form pelamar (nama, email, telepon, posisi, sumber, pendidikan, pengalaman, skill, upload CV PDF/DOC ≤2 MB + "Isi dari CV" simulasi) dengan validasi & cek duplikat email+posisi; career page memakai form yang sama (bukan lagi "Pelamar Baru N"). Drawer pelamar 5 tab: Profil, Riwayat stage (siapa/kapan/dari→ke), Interview (jadwal tanggal/jam/interviewer/mode/link, tandai Selesai/Batal), Scorecard (3 aspek + rekomendasi), Catatan. Offer (tipe, gaji/rate, mulai, atasan) → "Jadikan Karyawan" via `employeeIdentity()`; Hired terkunci, drag/keyboard ke Hired tanpa offer ditolak.
+- Data: seed pelamar diberi sumber, CV, riwayat stage, interview, scorecard, catatan. Pelamar & karyawan hasil hire disimpan di `asta.hr.demo.v1` (`apps`, `hires`). Payroll Draft kini hanya menghitung karyawan dengan tanggal mulai ≤ akhir bulan (hire Januari tidak mengubah payroll Desember). Employee 360: pesan payroll/onboarding untuk karyawan yang belum mulai.
+- File berubah: `HR/hr.js`, `HR/hr.css`, `HR/hr.html` (cache v=7), `HR_PRD.md`, checklist, worklog.
+- Validasi: `node --check`; Playwright alur lengkap (lihat log checklist 3.4); smoke 21 route × 6 role tanpa pageerror; 390px tanpa overflow; `git diff --check`.
+- Catatan: parsing CV dan unggah file tetap simulasi (file tidak disimpan, hanya nama); jadwal interview belum masuk Google Calendar (integrasi not_configured).
+- Next step: 3.5 PKL logbook.
+- Blocker: tidak ada.

@@ -71,7 +71,8 @@ function persistDemo() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify({
       v: 1, role: S.role, attendance: ATTENDANCE, logs: LOGS.slice(0, 60), night: NIGHT.map(n => ({ id: n.id, status: n.status })),
-      settings: S.settings, consent: S.consent, payrun: PAYRUN.map(r => ({ id: r.id, status: r.status, history: r.history, lines: r.lines })), leaves: LEAVES
+      settings: S.settings, consent: S.consent, payrun: PAYRUN.map(r => ({ id: r.id, status: r.status, history: r.history, lines: r.lines })), leaves: LEAVES,
+      apps: APP, hires: EMP.filter(e => e.from_app)
     }));
     syncLeaveFeed();
   } catch (e) { console.warn('persistDemo', e); }
@@ -88,6 +89,8 @@ function restoreDemo() {
     if (typeof d.consent === 'boolean') S.consent = d.consent;
     (d.payrun || []).forEach(r => { const t = PAYRUN.find(x => x.id === r.id); if (!t || t.frozen) return; t.status = r.status; if (Array.isArray(r.history)) t.history = r.history; if (Array.isArray(r.lines)) t.lines = r.lines; });
     if (Array.isArray(d.leaves) && d.leaves.length) LEAVES.splice(0, LEAVES.length, ...d.leaves);
+    if (Array.isArray(d.apps) && d.apps.length) APP.splice(0, APP.length, ...d.apps);
+    (d.hires || []).forEach(e => { if (!EMP.some(x => x.employee_id === e.employee_id)) EMP.push(employeeIdentity(e)); });
   } catch (e) { console.warn('restoreDemo', e); }
 }
 const syncAttendance = () => { S.attendance = ATTENDANCE[currentUser().user_id] || null; };
@@ -246,6 +249,27 @@ const PKL = [
   { id: 10, nama: 'Rizky Ramadhan', instansi: 'SMK Telkom Bandung', jurusan: 'TKJ', mulai: dOff(-75), selesai: dOff(-1), status: 'Selesai', divisi: 'Engineering', pembimbing: 'Bagas Prakoso', nomor: '007/ASTA-HR/PKL/2026', kontak: 'rizky@smktelkom.sch.id', mulaiLog: 12 }
 ];
 APP.forEach(a => { a.person_id ||= personId('APP', a.id); });
+// Rekrutmen (HR-100 3.4): sumber, CV, riwayat stage, interview, scorecard, catatan, offer.
+const APP_SOURCES = ['Career page', 'LinkedIn', 'Referral', 'Job fair', 'Lainnya'];
+const INTERVIEW_MODES = ['Online', 'Onsite', 'Telepon'];
+const appTs = (days, h = 10) => { const d = addDays(TODAY, days); d.setHours(h, 0, 0, 0); return d.toISOString(); };
+const SEED_INTERVIEWS = {
+  3: [{ id: 1, tgl: dOff(2), jam: '10:00', interviewer: 'Bagas Prakoso', mode: 'Online', link: 'https://meet.example.com/asta-chandra', status: 'Terjadwal' }],
+  4: [{ id: 1, tgl: dOff(-7), jam: '14:00', interviewer: 'Citra Maharani', mode: 'Onsite', link: '', status: 'Selesai' }],
+  5: [{ id: 1, tgl: dOff(-12), jam: '09:30', interviewer: 'Bagas Prakoso', mode: 'Online', link: 'https://meet.example.com/asta-eko', status: 'Selesai' },
+      { id: 2, tgl: dOff(-6), jam: '13:00', interviewer: 'Fajar Nugroho', mode: 'Onsite', link: '', status: 'Selesai' }]
+};
+APP.forEach((a, i) => {
+  a.sumber ||= APP_SOURCES[i % 4];
+  a.cv ||= `CV_${sl(a.nama)}.pdf`;
+  a.applied_at ||= dOff(-21 + i);
+  a.history ||= (a.stage === 'Rejected' ? ['Applied', 'Screening', 'Rejected'] : STAGES.slice(0, STAGES.indexOf(a.stage) + 1))
+    .map((to, k, p) => ({ from: k ? p[k - 1] : null, to, by: k ? 'Rina Anggraini' : a.sumber, at: appTs(-21 + i + k * 3) }));
+  a.interviews ||= SEED_INTERVIEWS[a.id] || [];
+  a.scores ||= a.skor ? { teknis: a.skor, komunikasi: a.skor, kultur: a.skor, rekomendasi: a.skor >= 4 ? 'Lanjut' : a.skor >= 3 ? 'Tahan' : 'Tolak', by: 'Bagas Prakoso', at: appTs(-5) } : null;
+  a.notes ||= a.id === 5 ? [{ by: 'Bagas Prakoso', at: appTs(-6, 15), text: 'Kuat di arsitektur microservice; ekspektasi gaji sesuai band Senior.' }] : [];
+  a.offer ||= null;
+});
 PKL.forEach(p => { p.person_id ||= personId('PKL', p.id); });
 
 /* ---------------- Identitas demo (satu sumber) ----------------
@@ -440,7 +464,8 @@ function publishPayroll(run = PAYRUN.find(r => !r.frozen)) {
   try { localStorage.setItem(PAY_BRIDGE_KEY, JSON.stringify(payload)); run.last_synced_at = now; run.sync_status = 'success'; }
   catch (err) { run.sync_status = 'error'; console.warn('publishPayroll', err); }
 }
-const slips = () => EMP.filter(e => e.tipe !== 'PKL').map(computePayslip);
+const DRAFT_END = iso(new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0));
+const slips = () => EMP.filter(e => e.tipe !== 'PKL' && e.masuk <= DRAFT_END).map(computePayslip);
 
 /* ---------------- UI primitives ---------------- */
 function toast(msg, type = 'info') {
@@ -1329,11 +1354,12 @@ function empDrawer(e, tab = 'pribadi') {
       ${LEAVES.filter(l => l.employee_id === e.employee_id).map(l => `<div class="row" style="padding:4px 0"><span>${LEAVE_TYPES[l.type]} · ${fmtD(l.start)}${l.end !== l.start ? ' – ' + fmtD(l.end) : ''}</span><span class="spacer"></span>${leaveBadge(l.status)}</div>`).join('') || '<div class="caption">Belum ada riwayat cuti.</div>'}`,
     payroll: () => { const h = empPayHistory(e); return h.length ? `<div class="kv" style="margin-bottom:10px"><dt>${e.tipe === 'Freelance' ? 'Hourly rate' : 'Gaji pokok'}</dt><dd class="num">${e.tipe === 'Freelance' ? rp(e.rate) + '/jam' : rp(e.gaji)}</dd></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Periode</th><th class="num">Gross</th><th class="num">Net</th><th>Status</th></tr></thead><tbody>${h.map(r => `<tr><td>${r.periode}</td><td class="num">${rp(r.gross)}</td><td class="num">${rp(r.net)}</td><td>${lz(r.status, r.status === 'Paid' ? 'success' : 'warning')}</td></tr>`).join('')}</tbody></table></div>
-      <div class="caption" style="margin-top:6px">Periode Draft = estimasi; finalisasi oleh Finance.</div>` : '<div class="caption">Peserta PKL tidak masuk payroll.</div>'; },
+      <div class="caption" style="margin-top:6px">Periode Draft = estimasi; finalisasi oleh Finance.</div>` : `<div class="caption">${e.tipe === 'PKL' ? 'Peserta PKL tidak masuk payroll.' : `Belum ada periode payroll — mulai bekerja ${fmtD(e.masuk)}.`}</div>`; },
     proyek: () => { const pr = empProjects(e); return pr.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Proyek</th><th>Peran</th><th class="num">Jam approved PM</th><th class="num">Jam daily log</th></tr></thead><tbody>${pr.map(m => `<tr><td><b>${esc(m.nama)}</b><div class="caption tabular">${m.project_id}</div></td><td>${esc(m.role)}</td><td class="num">${m.approved || '—'}</td><td class="num">${m.logged || '—'}</td></tr>`).join('')}</tbody></table></div>
       <div class="caption" style="margin-top:6px">Sumber: PM (project member & time log approved). HR hanya membaca.</div>` : '<div class="caption">Belum terdaftar di proyek PM.</div>'; },
     aset: () => { const a = EMP_360[e.id]?.aset || []; const baru = (parse(iso(TODAY)) - parse(e.masuk)) / 86400000 < 90;
-      const ob = [['Akun email & SSO', true], ['Akses tools (PM, Git)', true], ['Perangkat diserahkan', a.length > 0 || e.tipe !== 'Tetap'], ['Orientasi & NDA', !baru || e.tipe === 'PKL'], ['Review probation', !baru]];
+      const fresh = e.masuk > iso(TODAY);
+      const ob = [['Akun email & SSO', !fresh], ['Akses tools (PM, Git)', !fresh], ['Perangkat diserahkan', a.length > 0 || e.tipe !== 'Tetap'], ['Orientasi & NDA', !baru || e.tipe === 'PKL'], ['Review probation', !baru]];
       return `<h3 style="margin-bottom:8px">Aset</h3>${a.length ? a.map(x => `<div class="row" style="padding:4px 0"><i class=fi-rr-laptop></i> ${esc(x)}</div>`).join('') : '<div class="caption">Tidak ada aset perusahaan.</div>'}
       <div class="sep"></div><h3 style="margin-bottom:8px">Onboarding</h3>${ob.map(([l, ok]) => `<div class="row" style="padding:4px 0"><i class="${ok ? 'fi-rr-check-circle' : 'fi-rr-circle'}" aria-hidden="true"></i> ${l}<span class="spacer"></span>${lz(ok ? 'Selesai' : 'Belum', ok ? 'success' : 'warning')}</div>`).join('')}
       <div class="caption" style="margin-top:6px">Read-only di prototype.</div>`; }
@@ -1647,31 +1673,16 @@ function careerPage() {
                 <p class="caption" style="margin-top:8px;color:#334155">${esc(j.deskripsi || '')}</p>
               </div>
               <button class="btn btn-primary" data-apply="${j.id}" style="padding:8px 18px">
-                <i class="fi-rr-paper-plane"></i> Lamar Posisi Ini <span class="sim-badge">Simulasi</span>
+                <i class="fi-rr-paper-plane"></i> Lamar Posisi Ini
               </button>
             </div>
           </div>`;
       }).join('')}
     </div>`, '', true);
 
-  $$('[data-apply]').forEach(b => b.onclick = () => {
-    toast('Form lamaran terkirim (demo). Pelamar masuk ke pipeline “Applied”.', 'success');
-    APP.push({
-      id: Date.now(),
-      nama: 'Pelamar Baru ' + (APP.length + 1),
-      job: +b.dataset.apply,
-      stage: 'Applied',
-      skor: 0,
-      email: 'baru@mail.com',
-      hp: '0812-9999-8888',
-      edu: 'S1 Teknik Informatika',
-      exp: '2 th Pengalaman',
-      skill: 'Sesuai Kualifikasi Lowongan'
-    });
-    closeModal();
-    paintAll();
-  });
+  $$('[data-apply]').forEach(b => b.onclick = () => applicantForm({ jobId: +b.dataset.apply, pub: true }));
 }
+
 
 /* ===== Pipeline (Kanban) ===== */
 reg('pipeline', 'Pipeline Pelamar', ['Rekrutmen', 'Pipeline Pelamar'], () => `
@@ -1683,8 +1694,9 @@ reg('pipeline', 'Pipeline Pelamar', ['Rekrutmen', 'Pipeline Pelamar'], () => `
       const items = APP.filter(a => a.stage === st && (!jf || a.job === jf));
       return `<div class="col" data-stage="${st}"><div class="col-h"><span>${st}</span><span class="wip">${items.length}</span></div>
         ${items.map(a => `<div class="kcard" draggable="${canManageHR()}" data-id="${a.id}" tabindex="0" role="button" aria-label="${esc(a.nama)}, stage ${esc(st)}. Enter untuk detail, panah kiri/kanan untuk pindah stage."><div class="t">${esc(a.nama)}</div><div class="caption">${esc(JOBS.find(j => j.id === a.job)?.judul || '')}</div>
-        <div style="margin-top:6px">${a.skill.split(',').slice(0, 2).map(s => `<span class="tag">${esc(s.trim())}</span>`).join('')}</div>
-        <div class="row" style="margin-top:6px">${av(a.nama, 1)}<span class="spacer"></span><span class="caption">${a.skor ? '<i class=fi-rr-star></i> ' + a.skor : 'Belum dinilai'}</span></div></div>`).join('')}</div>`;
+        <div style="margin-top:6px">${(a.skill || '').split(',').filter(x => x.trim()).slice(0, 2).map(s => `<span class="tag">${esc(s.trim())}</span>`).join('')}</div>
+        ${nextInterview(a) ? `<div class="caption kc-iv"><i class=fi-rr-calendar></i> ${fmtD(nextInterview(a).tgl)} ${esc(nextInterview(a).jam)}</div>` : ''}
+        <div class="row" style="margin-top:6px">${av(a.nama, 1)}<span class="caption">${esc(a.sumber)}</span><span class="spacer"></span><span class="caption">${a.skor ? '<i class=fi-rr-star></i> ' + a.skor : 'Belum dinilai'}</span></div></div>`).join('')}</div>`;
     }).join('');
     $$('.kcard').forEach(c => {
       c.ondragstart = e => { if (!canManageHR()) { e.preventDefault(); return; } e.dataTransfer.setData('text', c.dataset.id); c.classList.add('drag'); };
@@ -1696,10 +1708,8 @@ reg('pipeline', 'Pipeline Pelamar', ['Rekrutmen', 'Pipeline Pelamar'], () => `
         e.preventDefault();
         const a = APP.find(x => x.id == c.dataset.id), i = STAGES.indexOf(a.stage);
         const j = Math.max(0, Math.min(STAGES.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)));
-        if (j === i) return;
-        a.stage = STAGES[j];
-        audit('Pindah stage', 'Pelamar', `${a.nama} → ${a.stage}`);
-        toast(`${a.nama} → ${a.stage}`, a.stage === 'Rejected' ? 'warn' : 'success');
+        if (j === i || !moveStage(a, STAGES[j], 'Keyboard')) return;
+        toast(`${esc(a.nama)} → ${a.stage}`, a.stage === 'Rejected' ? 'warn' : 'success');
         draw();
         setTimeout(() => { const el = $(`.kcard[data-id="${a.id}"]`); if (el) el.focus(); }, 30);
       };
@@ -1707,34 +1717,211 @@ reg('pipeline', 'Pipeline Pelamar', ['Rekrutmen', 'Pipeline Pelamar'], () => `
     $$('.col').forEach(col => {
       col.ondragover = e => { e.preventDefault(); col.classList.add('over'); };
       col.ondragleave = () => col.classList.remove('over');
-      col.ondrop = e => { e.preventDefault(); if (!canManageHR()) return; const a = APP.find(x => x.id == e.dataTransfer.getData('text')); if (!a || a.stage === col.dataset.stage) return draw(); a.stage = col.dataset.stage; audit('Pindah stage', 'Pelamar', `${a.nama} → ${a.stage}`); toast(`${a.nama} → ${a.stage}`, a.stage === 'Rejected' ? 'warn' : 'success'); draw(); };
+      col.ondrop = e => { e.preventDefault(); if (!canManageHR()) return; const a = APP.find(x => x.id == e.dataTransfer.getData('text')); col.classList.remove('over'); if (a && moveStage(a, col.dataset.stage, 'Drag & drop')) toast(`${esc(a.nama)} → ${a.stage}`, a.stage === 'Rejected' ? 'warn' : 'success'); draw(); };
     });
   };
   $('#pipeJob').onchange = draw; draw();
 });
-function applicantDrawer(a, redraw) {
-  const job = JOBS.find(j => j.id === a.job);
+/* ===== Rekrutmen: pelamar, stage, interview, offer → hire (HR-100 3.4) ===== */
+const canInterview = () => ['hr', 'manager'].includes(S.role);
+const nextInterview = a => a.interviews.filter(v => v.status === 'Terjadwal').sort((x, y) => (x.tgl + x.jam).localeCompare(y.tgl + y.jam))[0];
+const appJob = a => JOBS.find(j => j.id === a.job);
+function moveStage(a, to, note = '') {
+  if (!a || a.stage === to) return false;
+  if (a.stage === 'Hired') { toast(`${a.nama} sudah menjadi karyawan ${a.employee_id || ''}; stage tidak bisa diubah.`, 'warn'); return false; }
+  if (to === 'Hired' && !a.employee_id) { toast('Hired hanya lewat "Jadikan Karyawan" setelah offer dibuat.', 'warn'); return false; }
+  a.history.push({ from: a.stage, to, by: currentUser().nama, at: demoNow().toISOString(), note });
+  audit('Pindah stage', 'Pelamar', `${a.nama}: ${a.stage} → ${to}`);
+  emitEvent('applicant.stage_changed', { applicant_id: a.id, person_id: a.person_id, from: a.stage, to });
+  a.stage = to;
+  persistDemo();
+  return true;
+}
+function applicantForm({ jobId, pub } = {}) {
+  const jobs = JOBS.filter(j => j.status === 'Published');
+  const f = (id, label, input, err = '', full = '') => `<div class="field ${full}"><label class="lbl" for="${id}">${label}</label>${input}${err ? `<div class="err">${err}</div>` : ''}</div>`;
+  openModal(pub ? 'Lamar Posisi' : 'Tambah Pelamar', `
+    ${pub ? '<div class="banner info" style="margin-bottom:12px"><i class=fi-rr-info></i> <span>Form lamaran publik. Lamaran masuk ke pipeline HR pada stage <b>Applied</b>.</span></div>' : ''}
+    <form id="appForm" class="form-grid" novalidate>
+      ${f('apNama', 'Nama lengkap *', '<input class="input" id="apNama" autocomplete="name">', 'Minimal 3 karakter')}
+      ${f('apEmail', 'Email *', '<input class="input" id="apEmail" type="email" autocomplete="email">', 'Email tidak valid atau sudah melamar posisi ini')}
+      ${f('apHp', 'Telepon / WhatsApp *', '<input class="input" id="apHp" inputmode="tel" placeholder="0812-xxxx-xxxx">', 'Minimal 9 digit angka')}
+      ${f('apJob', 'Posisi *', `<select class="input" id="apJob">${jobs.map(j => `<option value="${j.id}" ${j.id === jobId ? 'selected' : ''}>${esc(j.judul)}</option>`).join('')}</select>`, 'Pilih posisi yang dibuka')}
+      ${pub ? '' : f('apSrc', 'Sumber', `<select class="input" id="apSrc">${APP_SOURCES.map(s => `<option>${s}</option>`).join('')}</select>`)}
+      ${f('apEdu', 'Pendidikan terakhir', '<input class="input" id="apEdu" placeholder="S1 Informatika — Universitas …">')}
+      ${f('apExp', 'Pengalaman', '<input class="input" id="apExp" placeholder="3 th Backend">')}
+      ${f('apSkill', 'Skill (pisahkan koma)', '<input class="input" id="apSkill" placeholder="Node.js, PostgreSQL">', '', pub ? '' : 'full')}
+      ${f('apCv', 'CV (PDF/DOC, maks 2 MB) *', `<input class="input" id="apCv" type="file" accept=".pdf,.doc,.docx"><div class="row" style="margin-top:6px;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-sm" id="apParse"><i class="fi-rr-magic-wand"></i> Isi dari CV <span class="sim-badge">Simulasi</span></button><span class="caption" id="apCvInfo">Belum ada file</span></div>`, 'Unggah CV berformat PDF/DOC maksimal 2 MB', 'full')}
+    </form>`,
+    `<button class="btn" id="apCancel">Batal</button><button class="btn btn-primary" id="apSave"><i class="fi-rr-paper-plane"></i> ${pub ? 'Kirim Lamaran' : 'Simpan Pelamar'}</button>`);
+  const cvFile = () => $('#apCv').files[0];
+  const cvOk = () => { const c = cvFile(); return !!c && /\.(pdf|docx?)$/i.test(c.name) && c.size <= 2 * 1024 * 1024; };
+  $('#apCv').onchange = () => { const c = cvFile(); $('#apCvInfo').textContent = c ? `${c.name} · ${Math.max(1, Math.round(c.size / 1024))} KB${cvOk() ? '' : ' — format/ukuran tidak valid'}` : 'Belum ada file'; };
+  $('#apParse').onclick = () => {
+    if (!cvOk()) { $('#apCv').closest('.field').classList.add('has-err'); return; }
+    const j = JOBS.find(x => x.id === +$('#apJob').value);
+    if (!$('#apNama').value.trim()) $('#apNama').value = cvFile().name.replace(/\.[^.]+$/, '').replace(/^cv[_\s-]*/i, '').replace(/[_-]+/g, ' ').trim();
+    if (!$('#apSkill').value.trim() && j) $('#apSkill').value = (j.skills || []).slice(0, 3).map(s => s.name).join(', ');
+    if (!$('#apExp').value.trim()) $('#apExp').value = `${j?.level === 'Senior' ? 5 : 2} th ${j?.tim || ''}`.trim();
+    simToast('Data diisi dari nama file CV & kebutuhan lowongan — periksa kembali sebelum menyimpan', 'info');
+  };
+  $('#apCancel').onclick = closeModal;
+  $('#apSave').onclick = () => {
+    const nama = $('#apNama').value.trim(), email = $('#apEmail').value.trim().toLowerCase(), hp = $('#apHp').value.trim(), job = +$('#apJob').value;
+    const dup = APP.some(x => x.email.toLowerCase() === email && x.job === job && x.stage !== 'Rejected');
+    const chk = { apNama: nama.length >= 3, apEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && !dup, apHp: hp.replace(/\D/g, '').length >= 9, apJob: !!job, apCv: cvOk() };
+    Object.entries(chk).forEach(([id, ok]) => $('#' + id).closest('.field').classList.toggle('has-err', !ok));
+    const bad = Object.keys(chk).find(k => !chk[k]);
+    if (bad) { $('#' + bad).focus(); return; }
+    const id = Math.max(0, ...APP.map(x => x.id)) + 1, at = demoNow().toISOString(), sumber = pub ? 'Career page' : $('#apSrc').value;
+    const a = {
+      id, person_id: personId('APP', id), nama, email, hp, job, stage: 'Applied', skor: 0, sumber, applied_at: iso(TODAY),
+      edu: $('#apEdu').value.trim() || '—', exp: $('#apExp').value.trim() || '—', skill: $('#apSkill').value.trim(), cv: cvFile().name,
+      history: [{ from: null, to: 'Applied', by: pub ? 'Career page' : currentUser().nama, at }], interviews: [], scores: null, notes: [], offer: null
+    };
+    APP.push(a);
+    audit('Tambah', 'Pelamar', `${nama} — ${appJob(a)?.judul || ''} (${sumber})`);
+    emitEvent('applicant.created', { applicant_id: id, person_id: a.person_id, job_id: job, source: sumber });
+    persistDemo();
+    closeModal();
+    toast(pub ? `Lamaran ${esc(nama)} terkirim. Terima kasih!` : `${esc(nama)} ditambahkan ke stage Applied`, 'success');
+    if (currentRoute() === 'pipeline' || currentRoute() === 'lowongan') render();
+  };
+}
+function offerForm(a, done) {
+  const j = appJob(a), o = a.offer || {};
+  const start = (() => { const d = new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 1); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); return iso(d); })();
+  const leads = EMP.filter(e => e.status === 'Aktif' && e.tipe === 'Tetap');
+  openModal(`Offer — ${a.nama}`, `<form class="form-grid" novalidate>
+    <div class="field"><label class="lbl" for="oTipe">Tipe</label><select class="input" id="oTipe">${['Tetap', 'Freelance'].map(t => `<option ${o.tipe === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="field"><label class="lbl" for="oNom" id="oNomL">Gaji pokok / bulan *</label><input class="input" id="oNom" type="number" min="0" step="50000" value="${o.nominal || (j?.level === 'Senior' ? 14000000 : 9000000)}"><div class="err">Isi nominal lebih dari 0</div></div>
+    <div class="field"><label class="lbl" for="oMulai">Tanggal mulai *</label><input class="input" id="oMulai" type="date" min="${iso(TODAY)}" value="${o.mulai || start}"><div class="err">Tanggal mulai tidak boleh sebelum hari ini</div></div>
+    <div class="field"><label class="lbl" for="oAtasan">Atasan</label><select class="input" id="oAtasan">${leads.map(e => `<option ${(o.atasan || 'Bagas Prakoso') === e.nama ? 'selected' : ''}>${esc(e.nama)}</option>`).join('')}</select></div>
+    <div class="field full"><label class="lbl" for="oCat">Catatan offer</label><input class="input" id="oCat" value="${esc(o.catatan || '')}" placeholder="Benefit, masa probation, dll."></div>
+  </form>`, '<button class="btn" id="oCancel">Batal</button><button class="btn btn-primary" id="oSave">Simpan Offer</button>');
+  const lbl = () => { $('#oNomL').textContent = $('#oTipe').value === 'Freelance' ? 'Hourly rate *' : 'Gaji pokok / bulan *'; };
+  $('#oTipe').onchange = lbl; lbl();
+  $('#oCancel').onclick = closeModal;
+  $('#oSave').onclick = () => {
+    const nominal = +$('#oNom').value, mulai = $('#oMulai').value;
+    const okN = nominal > 0, okM = !!mulai && mulai >= iso(TODAY);
+    $('#oNom').closest('.field').classList.toggle('has-err', !okN); $('#oMulai').closest('.field').classList.toggle('has-err', !okM);
+    if (!okN || !okM) return;
+    a.offer = { tipe: $('#oTipe').value, nominal, mulai, atasan: $('#oAtasan').value, catatan: $('#oCat').value.trim(), by: currentUser().nama, at: demoNow().toISOString() };
+    audit('Offer', 'Pelamar', `${a.nama} — ${a.offer.tipe} ${rp(nominal)}, mulai ${fmtD(mulai)}`);
+    if (a.stage !== 'Offering') moveStage(a, 'Offering', 'Offer dibuat');
+    persistDemo();
+    closeModal(); toast(`Offer untuk ${esc(a.nama)} tersimpan`, 'success'); done();
+  };
+}
+function hireApplicant(a) {
+  if (!a.offer) { toast('Buat offer terlebih dahulu', 'warn'); return null; }
+  const existing = EMP.find(e => e.email.toLowerCase() === a.email.toLowerCase());
+  const job = appJob(a), o = a.offer;
+  const emp = existing || employeeIdentity({
+    id: Math.max(0, ...EMP.map(e => e.id)) + 1, person_id: a.person_id, nama: a.nama, email: a.email, tipe: o.tipe, tim: job?.tim || '-', jabatan: job?.judul || '-',
+    atasan: o.atasan || '-', gaji: o.tipe === 'Tetap' ? o.nominal : 0, tunj: 0, rate: o.tipe === 'Freelance' ? o.nominal : 0, status: 'Aktif', masuk: o.mulai,
+    skills: a.skill ? a.skill.split(',').map(s => s.trim()).filter(Boolean) : [], from_app: a.id
+  });
+  if (!existing) EMP.push(emp);
+  a.employee_id = emp.employee_id; a.user_id = emp.user_id;
+  moveStage(a, 'Hired', existing ? `Terhubung ke ${emp.employee_id}` : `Dibuat ${emp.employee_id}`);
+  audit('Konversi', 'Pelamar → Karyawan', `${a.nama} (${emp.employee_id})`);
+  emitEvent('employee.hired', { applicant_id: a.id, person_id: a.person_id, employee_id: emp.employee_id, user_id: emp.user_id, start_date: emp.masuk });
+  persistDemo();
+  return { emp, existing: !!existing };
+}
+const APP_TABS = [['profil', 'Profil'], ['riwayat', 'Riwayat stage'], ['interview', 'Interview'], ['scorecard', 'Scorecard'], ['catatan', 'Catatan']];
+function applicantDrawer(a, redraw = render, tab = 'profil') {
+  const job = appJob(a), hr = canManageHR(), iv = canInterview(), closed = ['Hired', 'Rejected'].includes(a.stage);
+  const reopen = t => { redraw(); applicantDrawer(a, redraw, t); };
+  const kv = rows => `<dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const empLink = a.employee_id ? EMP.find(e => e.employee_id === a.employee_id) : null;
+  const SC = [['teknis', 'Teknis'], ['komunikasi', 'Komunikasi'], ['kultur', 'Kultur fit']];
+  const P = {
+    profil: () => `${kv([['Email', esc(a.email)], ['Telepon', esc(a.hp)], ['Posisi', esc(job?.judul || '—')], ['Sumber', esc(a.sumber)], ['Melamar', fmtD(a.applied_at)],
+      ['Pendidikan', esc(a.edu)], ['Pengalaman', esc(a.exp)], ['Skill', a.skill ? `<span class="skill-tags">${a.skill.split(',').map(s => `<span class="skill-tag">${esc(s.trim())}</span>`).join('')}</span>` : '—'],
+      ['CV', `<i class=fi-rr-clip></i> ${esc(a.cv)} <a href="#" data-cv>Lihat <span class="sim-badge">Simulasi</span></a>`], ['ID', `<span class="tabular">${a.person_id}${a.employee_id ? ' · ' + a.employee_id : ''}</span>`]])}
+      ${a.offer ? `<div class="sep"></div><h3 style="margin-bottom:8px">Offer</h3>${kv([['Tipe', esc(a.offer.tipe)], [a.offer.tipe === 'Freelance' ? 'Hourly rate' : 'Gaji pokok', `<span class="num">${rp(a.offer.nominal)}${a.offer.tipe === 'Freelance' ? '/jam' : ''}</span>`], ['Mulai', fmtD(a.offer.mulai)], ['Atasan', esc(a.offer.atasan)], ['Dibuat', `${esc(a.offer.by)} · ${fmtTs(a.offer.at)}`]].concat(a.offer.catatan ? [['Catatan', esc(a.offer.catatan)]] : []))}` : ''}
+      ${empLink ? `<div class="banner ok" style="margin-top:10px"><i class=fi-rr-check-circle></i> <span>Tercatat sebagai karyawan <b>${empLink.employee_id}</b> (${esc(empLink.tipe)}), mulai ${fmtD(empLink.masuk)}. <a href="#" data-emp>Buka profil karyawan</a></span></div>` : ''}`,
+    riwayat: () => `<ul class="timeline">${a.history.slice().reverse().map(h => `<li><div><b>${h.from ? `${esc(h.from)} → ${esc(h.to)}` : `Masuk ${esc(h.to)}`}</b></div><div class="caption">${esc(h.by)} · ${fmtTs(h.at)}${h.note ? ' · ' + esc(h.note) : ''}</div></li>`).join('')}</ul>`,
+    interview: () => `${a.interviews.length ? a.interviews.map(v => `<div class="iv-row"><div><b>${fmtD(v.tgl)} · ${esc(v.jam)}</b> ${lz(v.status, { Terjadwal: 'info', Selesai: 'success', Batal: 'neutral' }[v.status])}
+        <div class="caption">${esc(v.interviewer)} · ${esc(v.mode)}${v.link ? ` · <a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.link)}</a>` : ''}</div></div>
+        ${v.status === 'Terjadwal' && iv ? `<div class="row" style="gap:6px"><button class="btn btn-sm" data-ivdone="${v.id}">Selesai</button><button class="btn btn-sm" data-ivcancel="${v.id}">Batal</button></div>` : ''}</div>`).join('') : '<div class="caption">Belum ada jadwal interview.</div>'}
+      ${hr && !closed ? `<div class="sep"></div><h3 style="margin-bottom:8px">Jadwalkan interview</h3><div class="form-grid">
+        <div class="field"><label class="lbl" for="ivTgl">Tanggal *</label><input class="input" type="date" id="ivTgl" min="${iso(TODAY)}" value="${dOff(1)}"><div class="err">Tanggal minimal hari ini</div></div>
+        <div class="field"><label class="lbl" for="ivJam">Jam *</label><input class="input" type="time" id="ivJam" value="10:00"><div class="err">Isi jam</div></div>
+        <div class="field"><label class="lbl" for="ivBy">Interviewer</label><select class="input" id="ivBy">${EMP.filter(e => e.status === 'Aktif' && e.tipe === 'Tetap').map(e => `<option ${e.nama === 'Bagas Prakoso' ? 'selected' : ''}>${esc(e.nama)}</option>`).join('')}</select></div>
+        <div class="field"><label class="lbl" for="ivMode">Mode</label><select class="input" id="ivMode">${INTERVIEW_MODES.map(m => `<option>${m}</option>`).join('')}</select></div>
+        <div class="field full"><label class="lbl" for="ivLink">Link meeting (wajib untuk Online)</label><input class="input" id="ivLink" placeholder="https://meet…"><div class="err">Link https:// wajib untuk interview online</div></div>
+      </div><button class="btn btn-primary btn-sm" id="ivSave"><i class="fi-rr-calendar"></i> Simpan jadwal</button>` : ''}`,
+    scorecard: () => `${a.scores ? `<div class="caption" style="margin-bottom:8px">Terakhir diisi ${esc(a.scores.by)} · ${fmtTs(a.scores.at)} · rata-rata <b>${a.skor}</b>/5 · rekomendasi <b>${esc(a.scores.rekomendasi)}</b></div>` : '<div class="caption" style="margin-bottom:8px">Belum ada penilaian.</div>'}
+      ${SC.map(([k, l]) => `<div class="field"><label class="lbl" for="sc-${k}">${l}: <b id="v-${k}">${a.scores?.[k] ?? 3}</b>/5</label><input type="range" min="1" max="5" step="0.5" value="${a.scores?.[k] ?? 3}" id="sc-${k}" style="width:100%" ${iv && !closed ? '' : 'disabled'}></div>`).join('')}
+      <div class="field"><label class="lbl" for="scRek">Rekomendasi</label><select class="input" id="scRek" ${iv && !closed ? '' : 'disabled'}>${['Lanjut', 'Tahan', 'Tolak'].map(r => `<option ${a.scores?.rekomendasi === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+      ${iv && !closed ? '<button class="btn btn-primary btn-sm" id="scSave">Simpan scorecard</button>' : ''}`,
+    catatan: () => `${a.notes.length ? a.notes.slice().reverse().map(n => `<div class="note-row"><div class="caption">${esc(n.by)} · ${fmtTs(n.at)}</div><div>${esc(n.text)}</div></div>`).join('') : '<div class="caption">Belum ada catatan.</div>'}
+      ${iv ? `<div class="field" style="margin-top:10px"><label class="lbl" for="aNote">Tambah catatan</label><textarea class="input" id="aNote" placeholder="Tulis catatan untuk tim rekrutmen…"></textarea><div class="err">Catatan kosong</div></div><button class="btn btn-sm" id="aNoteSave">Simpan catatan</button>` : ''}`
+  };
   openDrawer(a.nama, `
-    <div class="person" style="margin-bottom:12px">${av(a.nama)}<div><h3>${esc(a.nama)}</h3><div class="caption">${esc(job?.judul)}</div></div><span class="spacer"></span>${lz(a.stage, a.stage === 'Hired' ? 'success' : a.stage === 'Rejected' ? 'danger' : 'primary')}</div>
-    <div class="banner ok"><i class=fi-rr-robot></i> <span>Auto-parsing resume (ATS) selesai</span></div>
-    <dl class="kv"><dt>Email</dt><dd>${esc(a.email)}</dd><dt>Telepon</dt><dd>${esc(a.hp)}</dd><dt>Pendidikan</dt><dd>${esc(a.edu)}</dd><dt>Pengalaman</dt><dd>${esc(a.exp)}</dd><dt>Skill</dt><dd>${a.skill.split(',').map(s => `<span class="tag">${esc(s.trim())}</span>`).join('')}</dd></dl>
-    <div class="sep"></div><h3 style="margin-bottom:8px">Scorecard interviewer</h3>
-    ${['Teknis', 'Komunikasi', 'Kultur fit'].map(k => `<div class="field"><label class="lbl" for="sc-${sl(k)}">${k}: <b id="v-${sl(k)}">${a.skor || 3}</b>/5</label><input type="range" min="1" max="5" step="0.5" value="${a.skor || 3}" id="sc-${sl(k)}" style="width:100%"></div>`).join('')}
-    <div class="field"><label class="lbl" for="aNote">Catatan kolaboratif</label><textarea class="input" id="aNote" placeholder="Tulis catatan…"></textarea></div>`,
-    canManageHR() ? `<button class="btn btn-danger" id="aRej">Tolak</button><button class="btn" id="aSave">Simpan skor</button>${a.stage === 'Offering' || a.stage === 'Hired' ? '<button class="btn btn-success" id="aHire">Jadikan Karyawan</button>' : ''}` : '');
-  const sc = ['Teknis', 'Komunikasi', 'Kultur fit'];
-  sc.forEach(k => $('#sc-' + sl(k)).oninput = e => $('#v-' + sl(k)).textContent = e.target.value);
-  if ($('#aSave')) $('#aSave').onclick = () => { a.skor = +(sc.reduce((s, k) => s + +$('#sc-' + sl(k)).value, 0) / 3).toFixed(1); toast('Skor rata-rata ' + a.skor, 'success'); redraw(); closeDrawer(); };
-  if ($('#aRej')) $('#aRej').onclick = () => { a.stage = 'Rejected'; audit('Reject', 'Pelamar', a.nama); toast('Pelamar ditolak', 'warn'); redraw(); closeDrawer(); };
+    <div class="person" style="margin-bottom:12px">${av(a.nama)}<div><h3>${esc(a.nama)}</h3><div class="caption">${esc(job?.judul || '—')} · ${esc(a.sumber)}</div></div><span class="spacer"></span>${lz(a.stage, a.stage === 'Hired' ? 'success' : a.stage === 'Rejected' ? 'danger' : 'primary')}</div>
+    ${nextInterview(a) ? `<div class="banner info" style="margin-bottom:10px"><i class=fi-rr-calendar></i> <span>Interview berikutnya ${fmtD(nextInterview(a).tgl)} ${esc(nextInterview(a).jam)} dengan ${esc(nextInterview(a).interviewer)}</span></div>` : ''}
+    <div class="tabs emp-tabs" id="appTabs" role="tablist" aria-label="Detail pelamar">${APP_TABS.map(([k, l]) => `<button type="button" role="tab" id="at-${k}" data-t="${k}" aria-controls="appPanel">${l}</button>`).join('')}</div>
+    <div id="appPanel" role="tabpanel"></div>`,
+    hr && !closed ? `<button class="btn btn-danger" id="aRej">Tolak</button>${['Interview', 'Technical Test', 'Offering'].includes(a.stage) ? `<button class="btn" id="aOffer">${a.offer ? 'Ubah offer' : 'Buat offer'}</button>` : ''}${a.stage === 'Offering' && a.offer ? '<button class="btn btn-success" id="aHire">Jadikan Karyawan</button>' : ''}` : '');
+  const draw = () => {
+    $('#appPanel').innerHTML = P[tab]();
+    $('#appPanel').setAttribute('aria-labelledby', 'at-' + tab);
+    $$('#appTabs button').forEach(b => { const on = b.dataset.t === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    $$('#appPanel i[class^="fi-"]').forEach(i => i.setAttribute('aria-hidden', 'true'));
+    const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+    on('[data-cv]', ev => { ev.preventDefault(); simToast(`Membuka ${a.cv} (dicatat di audit log)`, 'info'); audit('Lihat CV', 'Pelamar', a.nama); });
+    on('[data-emp]', ev => { ev.preventDefault(); closeDrawer(); location.hash = 'karyawan'; setTimeout(() => empDrawer(empLink), 80); });
+    SC.forEach(([k]) => { const r = $('#sc-' + k); if (r) r.oninput = () => { $('#v-' + k).textContent = r.value; }; });
+    on('#scSave', () => {
+      const s = Object.fromEntries(SC.map(([k]) => [k, +$('#sc-' + k).value]));
+      a.scores = { ...s, rekomendasi: $('#scRek').value, by: currentUser().nama, at: demoNow().toISOString() };
+      a.skor = +((s.teknis + s.komunikasi + s.kultur) / 3).toFixed(1);
+      audit('Scorecard', 'Pelamar', `${a.nama}: ${a.skor} (${a.scores.rekomendasi})`); persistDemo();
+      toast(`Scorecard tersimpan · rata-rata ${a.skor}`, 'success'); reopen('scorecard');
+    });
+    on('#aNoteSave', () => {
+      const t = $('#aNote').value.trim(); $('#aNote').closest('.field').classList.toggle('has-err', !t); if (!t) return;
+      a.notes.push({ by: currentUser().nama, at: demoNow().toISOString(), text: t }); persistDemo(); toast('Catatan tersimpan', 'success'); reopen('catatan');
+    });
+    on('#ivSave', () => {
+      const v = { tgl: $('#ivTgl').value, jam: $('#ivJam').value, interviewer: $('#ivBy').value, mode: $('#ivMode').value, link: $('#ivLink').value.trim() };
+      const chk = { ivTgl: !!v.tgl && v.tgl >= iso(TODAY), ivJam: !!v.jam, ivLink: v.mode !== 'Online' || /^https:\/\/\S+$/.test(v.link) };
+      Object.entries(chk).forEach(([id, ok]) => $('#' + id).closest('.field').classList.toggle('has-err', !ok));
+      if (Object.values(chk).includes(false)) return;
+      a.interviews.push({ id: Math.max(0, ...a.interviews.map(x => x.id)) + 1, ...v, status: 'Terjadwal' });
+      audit('Jadwal interview', 'Pelamar', `${a.nama} — ${fmtD(v.tgl)} ${v.jam}, ${v.interviewer} (${v.mode})`);
+      emitEvent('interview.scheduled', { applicant_id: a.id, date: v.tgl, time: v.jam, interviewer: v.interviewer, mode: v.mode });
+      if (['Applied', 'Screening'].includes(a.stage)) moveStage(a, 'Interview', 'Interview dijadwalkan');
+      persistDemo(); toast(`Interview ${fmtD(v.tgl)} ${v.jam} dijadwalkan`, 'success'); reopen('interview');
+    });
+    $$('[data-ivdone],[data-ivcancel]').forEach(b => b.onclick = () => {
+      const v = a.interviews.find(x => x.id == (b.dataset.ivdone || b.dataset.ivcancel)); v.status = b.dataset.ivdone ? 'Selesai' : 'Batal';
+      audit('Interview ' + v.status.toLowerCase(), 'Pelamar', `${a.nama} — ${fmtD(v.tgl)}`); persistDemo();
+      toast(`Interview ditandai ${v.status}${v.status === 'Selesai' ? ' — isi scorecard' : ''}`, 'info'); reopen(v.status === 'Selesai' ? 'scorecard' : 'interview');
+    });
+  };
+  $$('#appTabs button').forEach(b => {
+    b.onclick = () => { tab = b.dataset.t; draw(); };
+    b.onkeydown = ev => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+      ev.preventDefault();
+      const all = $$('#appTabs button'), i = all.indexOf(b);
+      const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? all.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+      tab = all[j].dataset.t; draw(); all[j].focus();
+    };
+  });
+  draw();
+  if ($('#aRej')) $('#aRej').onclick = () => { if (moveStage(a, 'Rejected', 'Ditolak dari detail pelamar')) toast(`${esc(a.nama)} ditolak`, 'warn'); closeDrawer(); redraw(); };
+  if ($('#aOffer')) $('#aOffer').onclick = () => offerForm(a, () => reopen('profil'));
   if ($('#aHire')) $('#aHire').onclick = () => {
-    const existing = EMP.find(e => e.email === a.email);
-    if (existing) { a.stage = 'Hired'; a.employee_id = existing.employee_id; a.user_id = existing.user_id; toast(`${a.nama} sudah terhubung ke ${existing.employee_id}`, 'info'); redraw(); closeDrawer(); return; }
-    const id = Math.max(0, ...EMP.map(e => e.id)) + 1;
-    const emp = employeeIdentity({ id, person_id: a.person_id || personId('APP', a.id), nama: a.nama, email: a.email, tipe: 'Tetap', tim: job?.tim || '-', jabatan: job?.judul || '-', atasan: '-', gaji: 0, tunj: 0, rate: 0, status: 'Aktif', masuk: iso(TODAY) });
-    a.stage = 'Hired'; a.employee_id = emp.employee_id; a.user_id = emp.user_id;
-    EMP.push(emp);
-    audit('Konversi', 'Pelamar → Karyawan', `${a.nama} (${emp.employee_id})`);
-    toast(`${a.nama} kini tercatat sebagai karyawan ${emp.employee_id} (tanpa input ulang)`, 'success'); redraw(); closeDrawer();
+    const r = hireApplicant(a); if (!r) return;
+    toast(r.existing ? `${esc(a.nama)} sudah terhubung ke ${r.emp.employee_id}` : `${esc(a.nama)} kini karyawan ${r.emp.employee_id} (mulai ${fmtD(r.emp.masuk)}) — tanpa input ulang`, 'success');
+    reopen('profil');
   };
 }
 
@@ -2727,6 +2914,7 @@ function bindActions(id) {
   on('#btnAddEmp', () => { openModal('Tambah Karyawan', empForm(), '<button class="btn" id="mCancel">Batal</button><button class="btn btn-primary" id="mSave">Simpan</button>'); $('#mCancel').onclick = closeModal; $('#mSave').onclick = () => { if (saveEmp()) { closeModal(); paintAll(); } }; });
   on('#btnAddJob', () => openJob());
   on('#btnCareer', careerPage);
+  on('#btnAddApp', () => applicantForm());
   on('#btnNewPkl', publicPklForm);
   on('#btnPublicForm', publicPklForm);
 }
@@ -2739,6 +2927,7 @@ Object.keys(R).forEach(k => { const r = R[k]; if (typeof r.actions === 'function
 const ACTIONS = {
   karyawan: () => S.role === 'hr' ? `<button class="btn btn-primary" id="btnAddEmp"><i class="fi-rr-plus"></i> Tambah Karyawan</button>` : '',
   lowongan: () => `<button class="btn btn-outline" id="btnCareer"><i class="fi-rr-globe"></i> Pratinjau Career Page</button>${S.role === 'hr' ? '<button class="btn btn-primary" id="btnAddJob"><i class="fi-rr-plus"></i> Tambah Lowongan</button>' : ''}`,
+  pipeline: () => S.role === 'hr' ? '<button class="btn btn-primary" id="btnAddApp"><i class="fi-rr-user-add"></i> Tambah Pelamar</button>' : '',
   pengajuan: () => S.role === 'hr' ? `<button class="btn btn-primary" id="btnNewPkl"><i class="fi-rr-plus"></i> Form Pengajuan PKL</button><button class="btn btn-outline" id="btnPublicForm"><i class="fi-rr-globe"></i> Portal Publik</button>` : ''
 };
 Object.entries(ACTIONS).forEach(([k, f]) => R[k].actions = f);

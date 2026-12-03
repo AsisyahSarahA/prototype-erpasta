@@ -110,7 +110,7 @@ Membuat prototype HR:
 | 0 | Keputusan & baseline | `[x]` | Semua keputusan dikunci, dokumen diperbarui |
 | 1 | Trust & data integrity | `[x]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
-| 3 | Kelengkapan fitur | `[~]` (3.1–3.3 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
+| 3 | Kelengkapan fitur | `[~]` (3.1–3.4 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
 | 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
 
@@ -401,14 +401,14 @@ Membuat prototype HR:
 - **Validasi:** ubah status di Finance; reload HR; cek status dan total.
 
 ### 3.4 — Rekrutmen
-- [ ] Tombol “Tambah Pelamar” di halaman Pipeline.
-- [ ] Form pelamar: nama, email, telepon, posisi, sumber, CV.
-- [ ] Import CV (simulasi parsing) atau minimal upload file.
-- [ ] Candidate drawer tabs: Profil, Stage history, Interview, Scorecard, Catatan.
-- [ ] Stage history: siapa memindahkan, kapan, dari → ke.
-- [ ] Jadwal interview (tanggal, interviewer, mode, link).
-- [ ] Offer/hire: konversi ke karyawan dengan `employeeIdentity()`.
-- [ ] Career page: form lamaran nyata, bukan “Pelamar Baru N”.
+- [x] Tombol “Tambah Pelamar” di halaman Pipeline.
+- [x] Form pelamar: nama, email, telepon, posisi, sumber, CV.
+- [x] Import CV (simulasi parsing) atau minimal upload file.
+- [x] Candidate drawer tabs: Profil, Stage history, Interview, Scorecard, Catatan.
+- [x] Stage history: siapa memindahkan, kapan, dari → ke.
+- [x] Jadwal interview (tanggal, interviewer, mode, link).
+- [x] Offer/hire: konversi ke karyawan dengan `employeeIdentity()`.
+- [x] Career page: form lamaran nyata, bukan “Pelamar Baru N”.
 - **File:** `HR/hr.js`, `HR/hr.css`, `HR_PRD.md`
 - **Kriteria selesai:** pelamar bisa ditambah, diinterview, dipindah stage, dan di-hire tanpa data placeholder.
 
@@ -548,7 +548,7 @@ Membuat prototype HR:
 - [x] Cuti & Izin end-to-end.
 - [x] Employee 360 tabs.
 - [x] Payroll breakdown + sync.
-- [ ] Rekrutmen tambah pelamar + hire.
+- [x] Rekrutmen tambah pelamar + hire.
 - [ ] PKL logbook + progress.
 - [ ] Laporan dari data.
 - [ ] Template upload sertifikat/surat.
@@ -726,6 +726,7 @@ Membuat prototype HR:
 | 2026-12-03 | 3 | 3.1 | OpenCode + Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `sidebar.js`, `MP/vanilla/src/data/mockData.js`, `HR_PRD.md` | E2E Playwright: Karyawan ajukan → overlap ditolak → HR setujui → feed/dashboard/notif; 6 role tanpa pageerror; 390px tanpa overflow; PM feed diuji di Node | Route `#cuti`, saldo 12 hari, kalender tim, approval HR/Manager, feed `asta.hr.leave.feed` dibaca PM (`leaveHoursThisWeek`/`onLeave`); notif keputusan untuk pemohon; notif PKL hanya HR/Manager |
 | 2026-12-03 | 3 | 3.2 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `HR_PRD.md` | Playwright: 7 tab tiap karyawan, panah ←/→ wrap, Manager tanpa tab Payroll, 390px tanpa overflow, tanpa pageerror | Drawer 7 tab (pribadi, kontrak, dokumen, cuti, payroll, proyek/PM, aset & onboarding); `contractInfo()` alert ≤30/≤60 hari; banner kontrak di halaman Karyawan (HR, non-PKL); seed `EMP_360` + `PM_PROJECT_MEMBERS` diperluas |
 | 2026-12-03 | 3 | 3.3 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `finance/finance.js`, `finance/index.html`, `HR_PRD.md` | Playwright 2 tab (HR + Finance): HR kirim Review → Finance tak bisa lompat ke Paid → Approve (HR berubah live via `storage`) → Paid → reload HR tetap Paid; THP Rp 91.782.409 sama di kedua modul; ubah PPh setelah Paid tidak mengubah angka; smoke 21 route × 6 role tanpa pageerror; 390px tanpa overflow | Breakdown expand per baris; potongan BPJS/PPh placeholder di Pengaturan › Komponen Payroll; snapshot November dibekukan; riwayat approval; panel Sinkron ke Finance; slip cetak/unduh; Slip Gaji Saya per user (bukan hardcode Dewi) |
+| 2026-12-03 | 3 | 3.4 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `HR_PRD.md` | Playwright: form kosong/CV .txt/email duplikat ditolak → pelamar masuk Applied → interview Online tanpa link ditolak → jadwal tersimpan (stage → Interview) → Selesai → scorecard + catatan → panah kanan → offer (tanggal lampau ditolak) → Jadikan Karyawan EMP-011 mulai 4 Jan 2027 → Hired terkunci → reload tetap; career page publik masuk Applied (sumber Career page, tanpa nama placeholder); Manager bisa scorecard/catatan, tidak bisa tambah/pindah/hire; payroll Desember tidak berubah (Rp 91.782.409); smoke 21 route × 6 role tanpa pageerror; 390px tanpa overflow | Tombol Tambah Pelamar; form + upload CV (PDF/DOC ≤2 MB) + isi dari CV (simulasi); drawer 5 tab (Profil, Riwayat stage, Interview, Scorecard, Catatan); offer (tipe, gaji/rate, mulai, atasan) → hire via `employeeIdentity()`; pelamar & hire disimpan di demo store; payroll Draft hanya karyawan yang mulai ≤ akhir bulan |
 
 ---
 
@@ -748,7 +749,7 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 1. ~~**3.1** — Cuti & Izin v1~~ ✅ selesai 2026-12-03.
 2. ~~**3.2** — Employee 360~~ ✅ selesai 2026-12-03.
 3. ~~**3.3** — Payroll breakdown & sinkron Finance~~ ✅ selesai 2026-12-03.
-4. **3.4** — Rekrutmen (job detail, hire → employee).
+4. ~~**3.4** — Rekrutmen (job detail, hire → employee)~~ ✅ selesai 2026-12-03.
 5. **3.5** — PKL logbook.
 6. **3.6** — Laporan berbasis data.
 7. **3.7** — Integration status panel.

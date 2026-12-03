@@ -597,6 +597,20 @@ payroll_deduction_settings(tenant_id, bpjs_kes_pct, bpjs_tk_pct, pph21_pct, pph_
 
 Aturan: DRAFT dihitung live oleh HR; HR mengirim REVIEW (baris dibekukan); Finance hanya APPROVED lalu PAID, tidak boleh melompat. Perubahan pengaturan potongan hanya memengaruhi run DRAFT. Prototype: `localStorage['asta.hr.payroll.sync']` = payload run + `lines` + `history`; Finance (`finance/finance.js`) membaca/menulis status, HR mendengarkan event `storage` dan menganggap status bridge lebih tinggi daripada penyimpanan demo lokal.
 
+**Rekrutmen (HR-100 3.4):**
+
+```text
+applicants(applicant_id, person_id, job_id, name, email, phone, source[Career page|LinkedIn|Referral|Job fair|Lainnya],
+           education, experience, skills, cv_file_id, stage, applied_at, employee_id NULL)
+applicant_stage_history(applicant_id, from_stage NULL, to_stage, actor_user_id, note, at)
+interviews(interview_id, applicant_id, date, time, interviewer_employee_id, mode[Online|Onsite|Telepon], meeting_link, status[Terjadwal|Selesai|Batal])
+scorecards(applicant_id, technical, communication, culture_fit, recommendation[Lanjut|Tahan|Tolak], actor_user_id, at)
+applicant_notes(applicant_id, actor_user_id, text, at)
+offers(applicant_id, employment_type[Tetap|Freelance], amount, start_date, manager_employee_id, note, actor_user_id, at)
+```
+
+Aturan: email + posisi unik untuk lamaran aktif; CV PDF/DOC maks 2 MB (parsing CV = simulasi, backend nanti); interview Online wajib link https; menjadwalkan interview dari Applied/Screening memindahkan stage ke Interview; Hired hanya lewat offer → konversi (`employeeIdentity()`, `person_id` dipertahankan, email yang sudah ada dihubungkan, bukan diduplikasi); Hired terkunci; setiap perpindahan stage dicatat (siapa, kapan, dari → ke) dan memancarkan event `applicant.stage_changed` / `employee.hired`. HR mengelola pelamar; Manager boleh scorecard & catatan. Karyawan baru masuk payroll Draft hanya bila tanggal mulai ≤ akhir periode.
+
 Aturan: `start_date <= end_date`; cuti tahunan tidak boleh melebihi `remaining_days`; tidak boleh overlap dengan pengajuan lain yang belum ditolak; approval oleh HR/Manager. Cuti `Disetujui` memicu event `employee.availability.changed` (field `leave_hours_week`) ke PM. Prototype: feed `localStorage['asta.hr.leave.feed']` = `[{employee_id, nama, start_date, end_date, availability:'Cuti'}]`, dibaca `MP/vanilla/src/data/mockData.js` untuk mengisi `leaveHoursThisWeek`/`onLeave`.
 
 ### 17.2 Attendance, daily log, workload malam
