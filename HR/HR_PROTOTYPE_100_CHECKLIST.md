@@ -110,7 +110,7 @@ Membuat prototype HR:
 | 0 | Keputusan & baseline | `[x]` | Semua keputusan dikunci, dokumen diperbarui |
 | 1 | Trust & data integrity | `[x]` | Identitas, tanggal, KPI, presensi, payroll konsisten |
 | 2 | IA, RBAC, responsive | `[x]` | Navigasi role-aware, mobile & a11y dasar lulus |
-| 3 | Kelengkapan fitur | `[~]` (3.1–3.2 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
+| 3 | Kelengkapan fitur | `[~]` (3.1–3.3 selesai) | Cuti, employee 360, payroll, rekrutmen, PKL logbook, template upload |
 | 4 | Design system polish | `[ ]` | Token, font, komponen, print, inline style bersih |
 | 5 | QA & freeze | `[ ]` | Matrix role/route, responsive, a11y, docs, baseline |
 
@@ -385,17 +385,17 @@ Membuat prototype HR:
 - **Kriteria selesai:** HR bisa menjawab “siapa orang ini, kontraknya sampai kapan, project apa, gajinya berapa” dari satu drawer.
 
 ### 3.3 — Payroll breakdown & sinkron Finance
-- [ ] Tabel payroll bisa expand per karyawan:
+- [x] Tabel payroll bisa expand per karyawan:
   - gaji pokok;
   - tunjangan;
   - insentif workload malam;
   - potongan (absence/BPJS/PPh placeholder);
   - take-home pay.
-- [ ] Komponen potongan configurable di Pengaturan (minimal BPJS/PPh sebagai placeholder, bukan tax engine).
-- [ ] Approval history: siapa, kapan, status.
-- [ ] Panel “Sinkron ke Finance”: last sync, status, link ke Finance.
-- [ ] Slip gaji: print/PDF, komponen lengkap, tombol download.
-- [ ] Status `DRAFT → REVIEW → APPROVED → PAID` konsisten dengan Finance.
+- [x] Komponen potongan configurable di Pengaturan (minimal BPJS/PPh sebagai placeholder, bukan tax engine).
+- [x] Approval history: siapa, kapan, status.
+- [x] Panel “Sinkron ke Finance”: last sync, status, link ke Finance.
+- [x] Slip gaji: print/PDF, komponen lengkap, tombol download.
+- [x] Status `DRAFT → REVIEW → APPROVED → PAID` konsisten dengan Finance.
 - **File:** `HR/hr.js`, `HR/hr.html`, `finance/finance.js` (jika perlu)
 - **Kriteria selesai:** HR dan Finance melihat angka/status yang sama.
 - **Validasi:** ubah status di Finance; reload HR; cek status dan total.
@@ -547,7 +547,7 @@ Membuat prototype HR:
 ### 3.10 — Gate Fase 3
 - [x] Cuti & Izin end-to-end.
 - [x] Employee 360 tabs.
-- [ ] Payroll breakdown + sync.
+- [x] Payroll breakdown + sync.
 - [ ] Rekrutmen tambah pelamar + hire.
 - [ ] PKL logbook + progress.
 - [ ] Laporan dari data.
@@ -725,6 +725,7 @@ Membuat prototype HR:
 | 2026-12-03 | 2 | 2.9 | OpenCode | `[x]` | file ini | gate Fase 2 lengkap | Lanjut Fase 3 |
 | 2026-12-03 | 3 | 3.1 | OpenCode + Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `sidebar.js`, `MP/vanilla/src/data/mockData.js`, `HR_PRD.md` | E2E Playwright: Karyawan ajukan → overlap ditolak → HR setujui → feed/dashboard/notif; 6 role tanpa pageerror; 390px tanpa overflow; PM feed diuji di Node | Route `#cuti`, saldo 12 hari, kalender tim, approval HR/Manager, feed `asta.hr.leave.feed` dibaca PM (`leaveHoursThisWeek`/`onLeave`); notif keputusan untuk pemohon; notif PKL hanya HR/Manager |
 | 2026-12-03 | 3 | 3.2 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `HR_PRD.md` | Playwright: 7 tab tiap karyawan, panah ←/→ wrap, Manager tanpa tab Payroll, 390px tanpa overflow, tanpa pageerror | Drawer 7 tab (pribadi, kontrak, dokumen, cuti, payroll, proyek/PM, aset & onboarding); `contractInfo()` alert ≤30/≤60 hari; banner kontrak di halaman Karyawan (HR, non-PKL); seed `EMP_360` + `PM_PROJECT_MEMBERS` diperluas |
+| 2026-12-03 | 3 | 3.3 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.css`, `HR/hr.html`, `finance/finance.js`, `finance/index.html`, `HR_PRD.md` | Playwright 2 tab (HR + Finance): HR kirim Review → Finance tak bisa lompat ke Paid → Approve (HR berubah live via `storage`) → Paid → reload HR tetap Paid; THP Rp 91.782.409 sama di kedua modul; ubah PPh setelah Paid tidak mengubah angka; smoke 21 route × 6 role tanpa pageerror; 390px tanpa overflow | Breakdown expand per baris; potongan BPJS/PPh placeholder di Pengaturan › Komponen Payroll; snapshot November dibekukan; riwayat approval; panel Sinkron ke Finance; slip cetak/unduh; Slip Gaji Saya per user (bukan hardcode Dewi) |
 
 ---
 
@@ -746,7 +747,7 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 
 1. ~~**3.1** — Cuti & Izin v1~~ ✅ selesai 2026-12-03.
 2. ~~**3.2** — Employee 360~~ ✅ selesai 2026-12-03.
-3. **3.3** — Payroll breakdown & sinkron Finance.
+3. ~~**3.3** — Payroll breakdown & sinkron Finance~~ ✅ selesai 2026-12-03.
 4. **3.4** — Rekrutmen (job detail, hire → employee).
 5. **3.5** — PKL logbook.
 6. **3.6** — Laporan berbasis data.

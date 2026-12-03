@@ -84,3 +84,12 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - Catatan: riwayat payroll per karyawan memakai `computePayslip` yang sama untuk Nov & Des (prototype, belum ada snapshot per periode) — dikerjakan di 3.3.
 - Next step: 3.3 Payroll breakdown & sinkron Finance.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 3.3 Payroll breakdown & sinkron Finance
+- Task: Payroll per baris bisa di-expand (pendapatan/potongan/THP), kolom gaji/tunjangan/insentif/potongan/THP; potongan BPJS Kes/JHT/PPh 21 (placeholder) di Pengaturan › Komponen Payroll; snapshot November dibekukan (angka beda dari Desember); riwayat approval; panel "Sinkron ke Finance"; slip lengkap + Cetak/PDF (print hanya slip) + Unduh HTML; "Slip Gaji Saya" mengikuti user aktif dan menampilkan semua periode; Employee 360 payroll memakai snapshot per periode.
+- Bridge: `asta.hr.payroll.sync` sekarang berisi run `PR-2026-12`, total, `lines`, `history`. HR publish saat Draft/berubah; baris dibekukan saat Review. Finance: ID run diperbaiki (sebelumnya `PR-2026-10`), urutan status ditegakkan (Review dari HR, Finance hanya Approved → Paid), ringkasan bridge `#hrPayrollBridge` di halaman Payroll Finance. HR mendengar `storage` → status berubah live; status bridge menang atas penyimpanan demo. Reset demo ikut menghapus bridge + feed cuti.
+- File berubah: `HR/hr.js`, `HR/hr.css`, `HR/hr.html` (cache v=6), `finance/finance.js`, `finance/index.html`, `HR_PRD.md`, checklist, worklog.
+- Validasi: `node --check` hr.js & finance.js; Playwright 2 tab HR+Finance (lihat log checklist 3.3); smoke 21 route × 6 role tanpa pageerror; 390px tanpa overflow; `git diff --check`.
+- Catatan: KPI/tabel payroll milik Finance sendiri (data Oktober, 6 karyawan) belum diganti dengan data HR — hanya banner bridge yang sinkron. Menyatukan tabel Finance = keputusan pemilik modul Finance.
+- Next step: 3.4 Rekrutmen.
+- Blocker: B-04 (tax engine) tetap; tidak ada blocker baru.

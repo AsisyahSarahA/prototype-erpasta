@@ -398,3 +398,17 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0}
 .emp-tabs button.on,.emp-tabs button.on:hover{background:var(--primary);border-color:var(--primary);color:#fff}
 .skill-tags{display:flex;flex-wrap:wrap;gap:4px}
 .skill-tag{display:inline-block;padding:2px 8px;border-radius:10px;background:var(--neutral-bg);color:var(--text-primary);font-size:12px}
+/* ---------- Payroll breakdown (3.3) ---------- */
+tr.pay-detail td{background:var(--bg-main);padding:12px 16px}
+.pay-break{display:grid;grid-template-columns:1fr 1fr auto;gap:16px;align-items:start;font-size:13px}
+.pay-break .row{padding:2px 0}
+.pay-thp{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:150px}
+.pay-thp b{font-size:18px}
+.pay-hist{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.slip-paper{aspect-ratio:auto;min-height:420px}
+@media (max-width:768px){.pay-break{grid-template-columns:1fr}.pay-thp{align-items:flex-start}}
+@media print{
+  body.print-slip *{visibility:hidden}
+  body.print-slip .modal .slip-paper,body.print-slip .modal .slip-paper *{visibility:visible}
+  body.print-slip .modal .slip-paper{position:fixed;inset:0;margin:0;box-shadow:none;border:0}
+}

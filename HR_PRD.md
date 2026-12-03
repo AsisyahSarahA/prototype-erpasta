@@ -585,6 +585,18 @@ onboarding_tasks(employee_id, task, done_at)
 
 Alert kontrak: `end_date - today <= 30` → danger, `<= 60` → warning (PKL dikecualikan dari banner karyawan; ditangani modul PKL). Tab Payroll hanya untuk HR/Finance; riwayat payroll dan jam proyek dibaca dari Finance/PM, bukan disalin ke HR.
 
+**Payroll bridge HR ⇄ Finance (HR-100 3.3):**
+
+```text
+payroll_runs(payroll_run_id, period, status[DRAFT|REVIEW|APPROVED|PAID], total_gross, total_deduction,
+             total_net, employee_count, journal_entry_id, last_synced_at, sync_status)
+payroll_lines(payroll_run_id, employee_id, items_json, deductions_json, gross, deduction, net)  -- dibekukan saat REVIEW
+payroll_approvals(payroll_run_id, status, actor_user_id, module[HR|Finance], at)
+payroll_deduction_settings(tenant_id, bpjs_kes_pct, bpjs_tk_pct, pph21_pct, pph_freelance_pct)  -- placeholder, bukan tax engine (B-04)
+```
+
+Aturan: DRAFT dihitung live oleh HR; HR mengirim REVIEW (baris dibekukan); Finance hanya APPROVED lalu PAID, tidak boleh melompat. Perubahan pengaturan potongan hanya memengaruhi run DRAFT. Prototype: `localStorage['asta.hr.payroll.sync']` = payload run + `lines` + `history`; Finance (`finance/finance.js`) membaca/menulis status, HR mendengarkan event `storage` dan menganggap status bridge lebih tinggi daripada penyimpanan demo lokal.
+
 Aturan: `start_date <= end_date`; cuti tahunan tidak boleh melebihi `remaining_days`; tidak boleh overlap dengan pengajuan lain yang belum ditolak; approval oleh HR/Manager. Cuti `Disetujui` memicu event `employee.availability.changed` (field `leave_hours_week`) ke PM. Prototype: feed `localStorage['asta.hr.leave.feed']` = `[{employee_id, nama, start_date, end_date, availability:'Cuti'}]`, dibaca `MP/vanilla/src/data/mockData.js` untuk mengisi `leaveHoursThisWeek`/`onLeave`.
 
 ### 17.2 Attendance, daily log, workload malam

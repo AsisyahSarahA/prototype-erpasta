@@ -29,11 +29,12 @@
   };
 
   const HR_PAYROLL_PAYLOAD = {
-    payroll_run_id: 'PR-2026-10',
+    payroll_run_id: 'PR-2026-12',
+    periode: 'Desember 2026',
     source_module: 'HR',
     status: 'DRAFT',
     currency: 'IDR',
-    journal_entry_id: 'JE-PR-2026-10',
+    journal_entry_id: 'JE-PR-2026-12',
     allocations: { fixed_salary: 'OPEX', freelancer: 'HPP_PROJECT' }
   };
 
@@ -1886,18 +1887,59 @@
 
   // Sinkronkan seluruh data payroll dengan modul HR
   window.syncPayrollFromHrModule = function() {
-    window.financePayrollSync = { ...HR_PAYROLL_PAYLOAD, last_synced_at: new Date().toISOString(), sync_status: 'success' };
+    window.financePayrollSync = { ...HR_PAYROLL_PAYLOAD, ...readHrPayrollBridge() };
+    renderHrPayrollBridge();
     window.showFinanceToast('🔄 Menyinkronkan data master pegawai & grade jabatan dari Modul HR Astacode...', 'info');
     setTimeout(() => {
       window.showFinanceToast('✅ 6 Karyawan Tetap & Struktur Gaji Pokok resmi tersinkronisasi 100% dengan HR!', 'success');
     }, 800);
   };
-  function setHrPayrollStatus(status) {
-    const payload = { ...HR_PAYROLL_PAYLOAD, status, last_synced_at: new Date().toISOString(), sync_status: 'success' };
-    localStorage.setItem('asta.hr.payroll.sync', JSON.stringify(payload));
-    window.financePayrollSync = payload;
-    window.showFinanceToast(`Payroll HR ${status}. Status akan terbaca kembali oleh HR saat modul dibuka ulang.`, 'success');
+  // Bridge HR ⇄ Finance (HR-100 3.3): HR menulis angka & baris payroll; Finance hanya mengubah status
+  // mengikuti alur DRAFT → REVIEW → APPROVED → PAID dan menambah riwayat approval.
+  const HR_PAYROLL_KEY = 'asta.hr.payroll.sync';
+  const HR_PAYROLL_FLOW = ['DRAFT', 'REVIEW', 'APPROVED', 'PAID'];
+  function readHrPayrollBridge() {
+    try { return JSON.parse(localStorage.getItem(HR_PAYROLL_KEY) || 'null') || {}; } catch (_) { return {}; }
   }
+  function renderHrPayrollBridge() {
+    const el = document.getElementById('hrPayrollBridge');
+    if (!el) return;
+    const b = readHrPayrollBridge();
+    if (!b.payroll_run_id || b.payroll_run_id !== HR_PAYROLL_PAYLOAD.payroll_run_id) {
+      el.innerHTML = '<i class="fa-solid fa-plug-circle-xmark"></i> Belum ada data payroll dari HR — buka modul HR untuk mengirim draft.';
+      return;
+    }
+    const rp = n => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+    const at = b.last_synced_at ? new Date(b.last_synced_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+    const last = (b.history || []).slice(-1)[0];
+    el.innerHTML = `<i class="fa-solid fa-link"></i> <b>${b.payroll_run_id}</b> · ${b.periode || ''} · Status <b>${b.status}</b> · THP ${rp(b.total_net)} (${b.employee_count || 0} orang) · potongan ${rp(b.total_deduction)} · sinkron ${at}${last ? ` · terakhir: ${last.status} oleh ${last.actor}` : ''}`;
+  }
+  function setHrPayrollStatus(status) {
+    const b = readHrPayrollBridge();
+    if (b.payroll_run_id !== HR_PAYROLL_PAYLOAD.payroll_run_id) {
+      window.showFinanceToast('Data payroll HR belum tersedia. Buka modul HR terlebih dahulu.', 'warning');
+      return;
+    }
+    const cur = String(b.status || 'DRAFT').toUpperCase(), expected = HR_PAYROLL_FLOW[HR_PAYROLL_FLOW.indexOf(cur) + 1];
+    if (status !== expected) {
+      window.showFinanceToast(expected ? `Status saat ini ${cur}. Langkah berikutnya: ${expected}.` : 'Payroll sudah PAID.', 'warning');
+      return;
+    }
+    if (status === 'REVIEW') {
+      window.showFinanceToast('REVIEW dikirim oleh HR (tombol "Kirim ke Finance" di modul HR).', 'warning');
+      return;
+    }
+    const title = { REVIEW: 'Review', APPROVED: 'Approved', PAID: 'Paid' }[status];
+    const now = new Date().toISOString();
+    const payload = { ...HR_PAYROLL_PAYLOAD, ...b, status, last_synced_at: now, sync_status: 'success',
+      history: [...(b.history || []), { status: title, actor: 'Finance', module: 'Finance', at: now }] };
+    localStorage.setItem(HR_PAYROLL_KEY, JSON.stringify(payload));
+    window.financePayrollSync = payload;
+    renderHrPayrollBridge();
+    window.showFinanceToast(`Payroll HR ${payload.periode || payload.payroll_run_id}: ${status}. Modul HR yang terbuka ikut diperbarui.`, 'success');
+  }
+  document.addEventListener('DOMContentLoaded', renderHrPayrollBridge);
+  window.addEventListener('storage', e => { if (e.key === HR_PAYROLL_KEY) renderHrPayrollBridge(); });
   window.reviewHrPayroll = () => setHrPayrollStatus('REVIEW');
   window.approveHrPayroll = () => setHrPayrollStatus('APPROVED');
   window.payHrPayroll = () => setHrPayrollStatus('PAID');
