@@ -673,13 +673,13 @@ Ringkasan: 132 sel — 64 OK, 68 denied, 0 error. Semua route OK terjangkau dari
 - [x] Cek topbar, subnav, KPI, tabel, modal, drawer, kanban, kalender.
 - [x] Tidak ada horizontal scroll yang tidak disengaja (Kanban scroll di dalam board, disengaja).
 
-### 5.3 — Data integrity
-- [ ] Headcount = jumlah karyawan aktif.
-- [ ] Kuota PKL tidak over.
-- [ ] Total payroll = jumlah slip.
-- [ ] Jumlah approval = badge.
-- [ ] Presensi per user benar.
-- [ ] Template aktif benar.
+### 5.3 — Data integrity ✅ 2026-12-03
+- [x] Headcount = jumlah karyawan aktif.
+- [x] Kuota PKL tidak over.
+- [x] Total payroll = jumlah slip.
+- [x] Jumlah approval = badge.
+- [x] Presensi per user benar.
+- [x] Template aktif benar.
 
 ### 5.4 — Accessibility
 - [ ] Tab order logis.
@@ -772,6 +772,7 @@ Ringkasan: 132 sel — 64 OK, 68 denied, 0 error. Semua route OK terjangkau dari
 | 2026-12-03 | 4 | 4.8 | Claude Code | `[x]` | checklist, worklog | Regresi penuh Fase 4 (Playwright, file://): smoke 22 route × 6 role; tes 3.1–3.9 (cuti, Employee 360, payroll HR⇄Finance, rekrutmen, logbook, laporan, integrasi, template, notifikasi); print 4.5 (slip 1 hal portrait, sertifikat+transkrip 2 hal landscape, surat 1 hal, template upload ikut tercetak); audit a11y 4.6 (kontras 0 gagal, fokus 0 tanpa gaya); visual QA 4.7 (0 isu); semua tanpa pageerror | Fase 4 selesai. Catatan: radius MP (16/10) ≠ spesifikasi HR (12/8) — keputusan design system lintas modul |
 | 2026-12-03 | 5 | 5.1 | Claude Code | `[x]` | checklist, worklog | Playwright (file://, data demo bersih): 22 route × 6 role = 132 sel → 64 OK, 68 akses ditolak, 0 error/pageerror/console error, 0 halaman kosong; hasil sesuai `ROLE_ACCESS`/`ROLE_ONLY`; semua route OK terjangkau dari subnav/menu Lainnya/sidebar (0 hanya-command-palette); menu tidak menautkan halaman yang ditolak (0) | Tabel hasil di §5.1 |
 | 2026-12-03 | 5 | 5.2 | Claude Code | `[x]` | checklist, worklog | Playwright 21 route × 390×844, 768×1024, 1440×900, 1500×1000 + drawer karyawan, modal Tambah Karyawan, menu Lainnya: overflow halaman 0, elemen topbar keluar layar 0, tinggi topbar ≤ 64px, drawer/modal di dalam viewport; KPI 2 kolom (390/768) → 4 kolom (1440/1500); subnav 4 item + Lainnya (390) / 7 + Lainnya; Kanban 7 kolom scroll di dalam `.board` (`overflow-x:auto`, disengaja); kalender kuota 2/3/4/4 kolom muat; screenshot dicek visual | Tidak ada perubahan kode; 0 isu |
+| 2026-12-03 | 5 | 5.3 | Claude Code | `[x]` | `HR/hr.js`, `HR/hr.html` | Playwright 13 cek lulus: headcount Laporan 10 = 10 baris AKTIF di Karyawan; kalender kuota tiap bulan ≤ maks; terima Qonita (puncak harian 4/5) berhasil, kuota diturunkan ke 3 → muncul peringatan + tombol Terima Putra nonaktif + status tetap Menunggu; THP KPI = Σ kolom = Σ 8 slip = bridge Finance (Rp 91.782.409); badge subnav = item yang bisa diputuskan untuk 6 role (HR cuti 2/klaim 1/pengajuan 1/evaluasi 2/logbook 8; Manager cuti 2/klaim 1; Pembimbing evaluasi 1/logbook 2; PKL revisi 1); presensi Dewi tidak mengubah presensi Rina (HR), rekap tim menampilkan Dewi Hadir Onsite; 2 template sertifikat → tepat 1 aktif dan dipakai halaman Sertifikat; smoke + t39 + matrix 5.1 ulang tanpa pageerror | Perbaikan: `badges()` memakai kunci route `cuti` (sebelumnya `leave` → badge Cuti tak pernah tampil) dan sadar peran (karyawan tidak melihat antrean cuti orang lain; pengajuan PKL hanya HR; logbook untuk HR juga); peringatan saat kuota PKL diturunkan di bawah okupansi bulan berjalan |
 
 ---
 
@@ -804,7 +805,8 @@ Fase 0–2 selesai. Lanjut **Fase 3 — Kelengkapan fitur**:
 11. ~~**4.1–4.8** — Fase 4 Design system polish~~ ✅ selesai 2026-12-03 (token, tipografi, komponen, inline style 363 → 125, print A4, WCAG AA, visual QA).
 12. ~~**5.1** — Matrix route × role~~ ✅ selesai 2026-12-03 (64 OK / 68 denied / 0 error).
 13. ~~**5.2** — Responsive~~ ✅ selesai 2026-12-03 (4 viewport, 0 isu).
-14. **5.3** — Data integrity.
+14. ~~**5.3** — Data integrity~~ ✅ selesai 2026-12-03 (13 cek; badge Cuti diperbaiki).
+15. **5.4** — Accessibility.
 
 **Cara memanggil:** cukup bilang **“lanjut HR-100”**.
 

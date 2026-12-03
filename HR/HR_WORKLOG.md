@@ -224,3 +224,11 @@ File ini adalah **jembatan konteks** antara OpenCode dan Claude Code. Keduanya W
 - File berubah: checklist, worklog (tanpa perubahan kode).
 - Next step: 5.3 Data integrity.
 - Blocker: tidak ada.
+
+### 2026-12-03 - Claude Code - HR-100 5.3 Data integrity
+- Task: Tes otomatis `t53` (13 cek): headcount, kuota PKL (kalender + penerimaan saat penuh), total payroll vs slip vs bridge Finance, badge vs antrean yang bisa diputuskan per role (membuka drawer untuk memastikan hak putus), presensi per user, template aktif tunggal.
+- Bug ditemukan & diperbaiki: (1) `badges()` memakai kunci `leave` padahal route `cuti` → badge Cuti di subnav tidak pernah tampil; (2) badge tidak sadar peran — Karyawan dihitung antrean cuti semua orang, Manager mendapat badge pengajuan PKL padahal hanya HR yang memutuskan, HR tidak mendapat badge logbook; (3) menurunkan kuota PKL di bawah okupansi berjalan tanpa peringatan → kini toast peringatan.
+- File berubah: `HR/hr.js`, `HR/hr.html` (cache v=19), checklist, worklog.
+- Validasi: `node --check`; t53 13/13 lulus; smoke 132 kunjungan, t39 notifikasi, t (cuti), matrix 5.1 ulang tanpa pageerror.
+- Next step: 5.4 Accessibility.
+- Blocker: tidak ada.

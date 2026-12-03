@@ -706,7 +706,12 @@ const NAV = [
   { id: 'profil', ico: '<i class=fi-rr-user></i>', label: 'Profil Pengguna' }
 ];
 const allowed = id => { if (ROLE_ONLY[id] && !ROLE_ONLY[id].includes(S.role)) return false; const a = ROLE_ACCESS[S.role]; return a.includes('*') || a.includes(id); };
-const badges = () => ({ pengajuan: PKL.filter(p => p.status === 'Menunggu').length, evaluasi: evPending(), workload: NIGHT.filter(n => n.status === 'Pending').length, leave: LEAVES.filter(l => l.status === 'Menunggu').length, logbook: S.role === 'pkl' ? logsOf(ME_PKL_ID).filter(l => l.status === 'Revisi').length : S.role === 'pembimbing' ? logPending() : 0 });
+// Badge = jumlah item yang bisa DIPUTUSKAN peran aktif; kunci = id route (HR-100 5.3: sebelumnya kunci 'leave' ≠ route 'cuti').
+const badges = () => {
+  const hrm = ['hr', 'manager'].includes(S.role), lv = hrm ? LEAVES.filter(l => l.status === 'Menunggu').length : 0;
+  return { pengajuan: S.role === 'hr' ? PKL.filter(p => p.status === 'Menunggu').length : 0, /* hanya HR yang memutuskan pengajuan PKL */ evaluasi: evPending(), workload: hrm ? NIGHT.filter(n => n.status === 'Pending').length : 0, cuti: lv, leave: lv,
+    logbook: S.role === 'pkl' ? logsOf(ME_PKL_ID).filter(l => l.status === 'Revisi').length : logPending() };
+};
 // Badge lonceng = jumlah notifikasi belum dibaca (notifUnread, HR-100 3.9).
 function buildNav() {
   const b = badges(), cur = currentRoute();
@@ -3325,7 +3330,8 @@ reg('pengaturan', 'Pengaturan', ['Pengaturan'], () => `
       if (setTab === 'lokasi') { s.ssid = $('#sSsid').value; s.bssid = $('#sBssid').value; s.officeIp = $('#sIp').value; s.wfhRadius = +$('#sRad').value; }
       if (setTab === 'kebijakan') { s.nightThreshold = $('#sTh').value; s.compensation = $('#sComp').value; s.claimMode = $('#sApp').value; s.incentiveRate = +$('#sRate').value; s.incentiveMax = +$('#sMax').value; }
       if (setTab === 'payroll') { const n = (id, max) => Math.min(max, Math.max(0, +$(id).value || 0)); s.bpjsKes = n('#sKes', 10); s.bpjsTk = n('#sTk', 10); s.pph21 = n('#sPph', 35); s.pphFreelance = n('#sPphF', 35); const d = PAYRUN.find(r => !r.frozen && r.status === 'Draft'); if (d) publishPayroll(d); }
-      if (setTab === 'pkl') { s.quotaMax = Math.max(1, +$('#sQ').value); s.pkgRule = $('#sScope').value; s.autoReject = $('#sAuto').checked; s.signer = $('#sSign').value; s.evalThreshold = Math.min(100, Math.max(0, +$('#sEval').value)); s.logbookMin = Math.min(100, Math.max(0, +$('#sLbMin').value)); }
+      if (setTab === 'pkl') { s.quotaMax = Math.max(1, +$('#sQ').value);
+        { const pk = monthStats(TODAY.getFullYear(), TODAY.getMonth()).peak; if (pk > s.quotaMax) toast(`Peringatan: okupansi bulan ini sudah ${pk} peserta (> kuota ${s.quotaMax}). Peserta aktif tidak dibatalkan; kuota baru berlaku untuk penerimaan berikutnya.`, 'warn'); } s.pkgRule = $('#sScope').value; s.autoReject = $('#sAuto').checked; s.signer = $('#sSign').value; s.evalThreshold = Math.min(100, Math.max(0, +$('#sEval').value)); s.logbookMin = Math.min(100, Math.max(0, +$('#sLbMin').value)); }
     });
   };
   $$('#setTabs button').forEach(b => {
